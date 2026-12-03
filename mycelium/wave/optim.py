@@ -38,17 +38,45 @@ def complex_newton_schulz(
   if mode == "quintic":
     a, b, c = 3.4445, -4.7750, 2.0315
     for _ in range(steps):
-      a_mat = x @ x.H
-      b_mat = a_mat * b + (a_mat @ a_mat) * c
-      x = x * a + (b_mat @ x)
+      a_mat = (x @ x.H).contiguous()
+      b_mat = (a_mat * b + (a_mat @ a_mat).contiguous() * c).contiguous()
+      x = (x * a + (b_mat @ x).contiguous()).contiguous()
   elif mode == "cubic":
     for _ in range(steps):
-      a_mat = x @ x.H
-      x = x * 1.5 - (a_mat @ x) * 0.5
+      a_mat = (x @ x.H).contiguous()
+      x = (x * 1.5 - (a_mat @ x).contiguous() * 0.5).contiguous()
   else:
     raise ValueError(f"Unknown NS mode: {mode}")
 
   return x.H if transposed else x
+
+
+def complex_newton_schulz_batched(
+  g: ComplexTensor,
+  steps: int = 5,
+  mode: str = "quintic",
+  eps: float = 1e-7,
+) -> ComplexTensor:
+  """Batched Newton-Schulz orthogonalization on (B, m, n) ComplexTensors with m <= n."""
+  if g.ndim != 3:
+    raise ValueError(f"complex_newton_schulz_batched expects 3D ComplexTensor, got shape {g.shape}")
+  # Per-matrix Frobenius norm along (-2, -1)
+  frob = (g.abs2().sum(axis=(-2, -1), keepdim=True) + eps * eps).sqrt()
+  x = (g / frob).contiguous()
+
+  if mode == "quintic":
+    a, b, c = 3.4445, -4.7750, 2.0315
+    for _ in range(steps):
+      a_mat = (x @ x.H).contiguous()
+      b_mat = (a_mat * b + (a_mat @ a_mat).contiguous() * c).contiguous()
+      x = (x * a + (b_mat @ x).contiguous()).contiguous()
+  elif mode == "cubic":
+    for _ in range(steps):
+      a_mat = (x @ x.H).contiguous()
+      x = (x * 1.5 - (a_mat @ x).contiguous() * 0.5).contiguous()
+  else:
+    raise ValueError(f"Unknown NS mode: {mode}")
+  return x
 
 
 class ComplexMuon:
@@ -69,22 +97,38 @@ class ComplexMuon:
       if p.ndim != 2:
         raise ValueError(f"ComplexMuon requires 2D ComplexTensor params, got {p.shape}")
     self.lr = lr
+    self.lr_t = Tensor([lr], dtype=dtypes.float32).realize()
     self.momentum = momentum
     self.ns_steps = ns_steps
     self.ns_mode = ns_mode
     self.weight_decay = weight_decay
     self.nesterov = nesterov
     self.bufs: List[ComplexTensor] = [
-      ComplexTensor.zeros(*p.shape, dtype=p.dtype) for p in self.params
+      ComplexTensor.zeros(*p.shape, dtype=p.dtype).realize() for p in self.params
     ]
+
+  def set_lr(self, lr: float):
+    self.lr = float(lr)
+    self.lr_t.assign(Tensor([self.lr], dtype=dtypes.float32)).realize()
 
   def zero_grad(self):
     for p in self.params:
       p.re.grad = None
       p.im.grad = None
 
-  def step(self):
+  def grad_tensors(self) -> List[Tensor]:
+    out: List[Tensor] = []
+    for p in self.params:
+      if p.re.grad is not None:
+        out.append(p.re.grad)
+      if p.im.grad is not None:
+        out.append(p.im.grad)
+    return out
+
+  def step(self, realize: bool = True) -> List[Tensor]:
     to_realize: List[Tensor] = []
+    # Group active 2D params by canonical (min(m, n), max(m, n)) shape for batched Newton-Schulz
+    groups: dict = {}
     for i, p in enumerate(self.params):
       if p.re.grad is None and p.im.grad is None:
         continue
@@ -92,28 +136,53 @@ class ComplexMuon:
       g_im = p.im.grad if p.im.grad is not None else Tensor.zeros_like(p.im)
       g = ComplexTensor(g_re.detach(), g_im.detach())
 
-      buf = self.bufs[i] * self.momentum + g
-      self.bufs[i] = ComplexTensor(buf.re.contiguous(), buf.im.contiguous())
-      upd_in = (g + self.bufs[i] * self.momentum) if self.nesterov else self.bufs[i]
+      buf_re = (self.bufs[i].re * self.momentum + g.re).contiguous()
+      buf_im = (self.bufs[i].im * self.momentum + g.im).contiguous()
+      self.bufs[i].re.assign(buf_re)
+      self.bufs[i].im.assign(buf_im)
+      to_realize.extend([self.bufs[i].re, self.bufs[i].im])
 
-      orth = complex_newton_schulz(upd_in, steps=self.ns_steps, mode=self.ns_mode)
-      # Aspect-ratio scaling matching standard Muon
-      scale = max(1.0, p.shape[0] / p.shape[1]) ** 0.5
-      step_lr = self.lr * scale
+      upd_in = ComplexTensor(
+        g.re + buf_re * self.momentum,
+        g.im + buf_im * self.momentum,
+      ) if self.nesterov else ComplexTensor(buf_re, buf_im)
 
-      if self.weight_decay != 0.0:
-        new_re = p.re.detach() * (1.0 - self.lr * self.weight_decay) - orth.re * step_lr
-        new_im = p.im.detach() * (1.0 - self.lr * self.weight_decay) - orth.im * step_lr
+      m, n = p.shape
+      transposed = m > n
+      canon = upd_in.H if transposed else upd_in
+      key = canon.shape
+      groups.setdefault(key, []).append((i, p, canon, transposed))
+
+    for _, items in groups.items():
+      if len(items) == 1:
+        _, p, canon, transposed = items[0]
+        orth = complex_newton_schulz(canon, steps=self.ns_steps, mode=self.ns_mode)
+        orth_list = [orth.H if transposed else orth]
       else:
-        new_re = p.re.detach() - orth.re * step_lr
-        new_im = p.im.detach() - orth.im * step_lr
+        stacked = ComplexTensor.stack([it[2] for it in items], dim=0)
+        orth_b = complex_newton_schulz_batched(stacked, steps=self.ns_steps, mode=self.ns_mode)
+        orth_list = []
+        for idx_g, (_, _, _, transposed) in enumerate(items):
+          o_i = orth_b[idx_g]
+          orth_list.append(o_i.H if transposed else o_i)
 
-      p.re.assign(new_re)
-      p.im.assign(new_im)
-      to_realize.extend([p.re, p.im, self.bufs[i].re, self.bufs[i].im])
+      for (_, p, _, _), orth in zip(items, orth_list):
+        scale = max(1.0, p.shape[0] / p.shape[1]) ** 0.5
+        step_lr = self.lr_t * scale
+        if self.weight_decay != 0.0:
+          decay = 1.0 - self.lr_t * self.weight_decay
+          new_re = p.re.detach() * decay - orth.re * step_lr
+          new_im = p.im.detach() * decay - orth.im * step_lr
+        else:
+          new_re = p.re.detach() - orth.re * step_lr
+          new_im = p.im.detach() - orth.im * step_lr
+        p.re.assign(new_re)
+        p.im.assign(new_im)
+        to_realize.extend([p.re, p.im])
 
-    if to_realize:
+    if realize and to_realize:
       Tensor.realize(*to_realize)
+    return to_realize
 
 
 class ComplexCoupledAdamW:
@@ -152,23 +221,34 @@ class ComplexCoupledAdamW:
         self.real_params.append(t)
 
     self.lr = lr
+    self.lr_t = Tensor([lr], dtype=dtypes.float32).realize()
     self.b1 = b1
     self.b2 = b2
     self.eps = eps
     self.weight_decay = weight_decay
     self.t = 0
+    self.b1_pow = Tensor([1.0], dtype=dtypes.float32).realize()
+    self.b2_pow = Tensor([1.0], dtype=dtypes.float32).realize()
 
-    # Complex state: complex m, shared real v
+    # Complex state: complex m, shared real v (pre-realized for @TinyJit in-place .assign)
     self.c_m: List[ComplexTensor] = [
-      ComplexTensor.zeros(*p.shape, dtype=p.dtype) for p in self.complex_params
+      ComplexTensor.zeros(*p.shape, dtype=p.dtype).realize() for p in self.complex_params
     ]
     self.c_v: List[Tensor] = [
-      Tensor.zeros(*p.shape, dtype=p.dtype) for p in self.complex_params
+      Tensor.zeros(*p.shape, dtype=p.dtype).realize() for p in self.complex_params
     ]
 
     # Real state
-    self.r_m: List[Tensor] = [Tensor.zeros(*p.shape, dtype=p.dtype) for p in self.real_params]
-    self.r_v: List[Tensor] = [Tensor.zeros(*p.shape, dtype=p.dtype) for p in self.real_params]
+    self.r_m: List[Tensor] = [
+      Tensor.zeros(*p.shape, dtype=p.dtype).realize() for p in self.real_params
+    ]
+    self.r_v: List[Tensor] = [
+      Tensor.zeros(*p.shape, dtype=p.dtype).realize() for p in self.real_params
+    ]
+
+  def set_lr(self, lr: float):
+    self.lr = float(lr)
+    self.lr_t.assign(Tensor([self.lr], dtype=dtypes.float32)).realize()
 
   def zero_grad(self):
     for p in self.complex_params:
@@ -177,11 +257,27 @@ class ComplexCoupledAdamW:
     for p in self.real_params:
       p.grad = None
 
-  def step(self):
+  def grad_tensors(self) -> List[Tensor]:
+    out: List[Tensor] = []
+    for p in self.complex_params:
+      if p.re.grad is not None:
+        out.append(p.re.grad)
+      if p.im.grad is not None:
+        out.append(p.im.grad)
+    for p in self.real_params:
+      if p.grad is not None:
+        out.append(p.grad)
+    return out
+
+  def step(self, realize: bool = True) -> List[Tensor]:
     self.t += 1
-    bc1 = 1.0 - (self.b1 ** self.t)
-    bc2 = 1.0 - (self.b2 ** self.t)
-    to_realize: List[Tensor] = []
+    new_b1_pow = (self.b1_pow * self.b1).contiguous()
+    new_b2_pow = (self.b2_pow * self.b2).contiguous()
+    self.b1_pow.assign(new_b1_pow)
+    self.b2_pow.assign(new_b2_pow)
+    bc1 = 1.0 - new_b1_pow
+    bc2 = 1.0 - new_b2_pow
+    to_realize: List[Tensor] = [self.b1_pow, self.b2_pow]
 
     # 1. Complex-coupled parameters
     for i, p in enumerate(self.complex_params):
@@ -190,22 +286,24 @@ class ComplexCoupledAdamW:
       g_re = p.re.grad.detach() if p.re.grad is not None else Tensor.zeros_like(p.re)
       g_im = p.im.grad.detach() if p.im.grad is not None else Tensor.zeros_like(p.im)
 
-      m_re = self.c_m[i].re * self.b1 + g_re * (1.0 - self.b1)
-      m_im = self.c_m[i].im * self.b1 + g_im * (1.0 - self.b1)
+      m_re = (self.c_m[i].re * self.b1 + g_re * (1.0 - self.b1)).contiguous()
+      m_im = (self.c_m[i].im * self.b1 + g_im * (1.0 - self.b1)).contiguous()
       # Shared variance from |g|^2 = g_re^2 + g_im^2
       g_abs2 = g_re * g_re + g_im * g_im
-      v = self.c_v[i] * self.b2 + g_abs2 * (1.0 - self.b2)
+      v = (self.c_v[i] * self.b2 + g_abs2 * (1.0 - self.b2)).contiguous()
 
-      self.c_m[i] = ComplexTensor(m_re.contiguous(), m_im.contiguous())
-      self.c_v[i] = v.contiguous()
+      self.c_m[i].re.assign(m_re)
+      self.c_m[i].im.assign(m_im)
+      self.c_v[i].assign(v)
 
       denom = (v / bc2).sqrt() + self.eps
-      eff_scale = (self.lr / bc1) / denom
+      eff_scale = (self.lr_t / bc1) / denom
       wd = 0.0 if (id(p.re) in self.no_decay_ids or id(p.im) in self.no_decay_ids) else self.weight_decay
 
       if wd != 0.0:
-        new_re = p.re.detach() * (1.0 - self.lr * wd) - m_re * eff_scale
-        new_im = p.im.detach() * (1.0 - self.lr * wd) - m_im * eff_scale
+        decay = 1.0 - self.lr_t * wd
+        new_re = p.re.detach() * decay - m_re * eff_scale
+        new_im = p.im.detach() * decay - m_im * eff_scale
       else:
         new_re = p.re.detach() - m_re * eff_scale
         new_im = p.im.detach() - m_im * eff_scale
@@ -218,18 +316,22 @@ class ComplexCoupledAdamW:
       if p.grad is None:
         continue
       g = p.grad.detach()
-      m = self.r_m[i] * self.b1 + g * (1.0 - self.b1)
-      v = self.r_v[i] * self.b2 + (g * g) * (1.0 - self.b2)
-      self.r_m[i] = m.contiguous()
-      self.r_v[i] = v.contiguous()
+      m = (self.r_m[i] * self.b1 + g * (1.0 - self.b1)).contiguous()
+      v = (self.r_v[i] * self.b2 + (g * g) * (1.0 - self.b2)).contiguous()
+      self.r_m[i].assign(m)
+      self.r_v[i].assign(v)
 
       denom = (v / bc2).sqrt() + self.eps
-      step_scale = self.lr / bc1
+      step_scale = self.lr_t / bc1
       wd = 0.0 if id(p) in self.no_decay_ids else self.weight_decay
 
-      new_p = p.detach() * (1.0 - self.lr * wd) - step_scale * (m / denom)
+      if wd != 0.0:
+        new_p = p.detach() * (1.0 - self.lr_t * wd) - step_scale * (m / denom)
+      else:
+        new_p = p.detach() - step_scale * (m / denom)
       p.assign(new_p)
       to_realize.extend([p, self.r_m[i], self.r_v[i]])
 
-    if to_realize:
+    if realize and to_realize:
       Tensor.realize(*to_realize)
+    return to_realize

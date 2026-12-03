@@ -88,8 +88,8 @@ class ButterflyMZI:
     y1_re = s_th * rot_re + c_th * x1_re
     y1_im = s_th * rot_im + c_th * x1_im
 
-    out_re = Tensor.stack(y0_re, y1_re, dim=-2).reshape(*lead_shape, self.dim)
-    out_im = Tensor.stack(y0_im, y1_im, dim=-2).reshape(*lead_shape, self.dim)
+    out_re = Tensor.stack(y0_re, y1_re, dim=-2).reshape(*lead_shape, self.dim).contiguous()
+    out_im = Tensor.stack(y0_im, y1_im, dim=-2).reshape(*lead_shape, self.dim).contiguous()
     return ComplexTensor(out_re, out_im)
 
   def _apply_stage_inverse(self, z: ComplexTensor, stride: int, theta: Tensor, phi: Tensor) -> ComplexTensor:
@@ -119,8 +119,8 @@ class ButterflyMZI:
     x0_re = c_ph * t0_re + s_ph * t0_im
     x0_im = -s_ph * t0_re + c_ph * t0_im
 
-    out_re = Tensor.stack(x0_re, x1_re, dim=-2).reshape(*lead_shape, self.dim)
-    out_im = Tensor.stack(x0_im, x1_im, dim=-2).reshape(*lead_shape, self.dim)
+    out_re = Tensor.stack(x0_re, x1_re, dim=-2).reshape(*lead_shape, self.dim).contiguous()
+    out_im = Tensor.stack(x0_im, x1_im, dim=-2).reshape(*lead_shape, self.dim).contiguous()
     return ComplexTensor(out_re, out_im)
 
   def __call__(self, z: ComplexTensor) -> ComplexTensor:
@@ -280,6 +280,45 @@ class StrangStep:
     phi = self.phi_rj()
     rot = ComplexTensor(phi.cos(), phi.sin())
     return z * rot
+
+  def as_linear_matrix(
+    self,
+    sigma_override: Optional[Tensor] = None,
+    use_lead_lag: bool = False,
+  ) -> ComplexTensor:
+    """Materialize exact (D, D) Strang linear operator M = [e^{i phi_rj}] * U_half * exp(-sigma*dt) * U_half.
+
+    Mathematically identical to calling `u_half -> exp(-sigma*dt) -> u_half [-> lead_lag]`,
+    preserving exact unitarity and full autograd to (thetas, phis, psi, sigma_raw, phi_rj_raw),
+    while letting multi-breath loops reuse M across all breaths with a single matmul per beat.
+    """
+    u = self.u_half.as_matrix()  # (D, D): (U z) = z @ U^T
+    sig = self.sigma() if sigma_override is None else sigma_override
+    decay = (-sig * self.dt).exp()
+    m = (u * decay.reshape(1, self.dim)) @ u
+    if use_lead_lag:
+      phi = self.phi_rj()
+      m = m * ComplexTensor(phi.cos(), phi.sin())
+    return m.contiguous()
+
+  def apply_linear_matrix(
+    self,
+    z: ComplexTensor,
+    mat: ComplexTensor,
+    use_agc: bool = False,
+    use_velocity_floor: bool = False,
+    pilot_dir: Optional[ComplexTensor] = None,
+  ) -> ComplexTensor:
+    """Apply pre-materialized exact Strang operator `mat` plus AGC and velocity floor."""
+    z_prev = z
+    out = z @ mat.T
+    if use_agc:
+      out = apply_agc(out, agc_cap=self.agc_cap)
+    if use_velocity_floor:
+      out = apply_velocity_floor(
+        z_prev, out, r_min=self.r_min, v_min=self.v_min, pilot_dir=pilot_dir
+      )
+    return out
 
   def __call__(
     self,

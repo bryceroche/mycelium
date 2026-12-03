@@ -29,6 +29,14 @@ from mycelium.wave.exit_gate import (
   random_refusal_aurc,
   evaluate_refusal_gate,
 )
+from mycelium.wave.arith_data import (
+  ArithDataset,
+  build_day1_splits,
+  decode_answer_np,
+  TASK_NAMES,
+)
+from mycelium.wave.solver import WaveV23Solver, WaveBeatBlock
+from mycelium.wave.baseline import LoopedTransformerBaseline, RealMuon, match_baseline_dims
 
 __all__ = [
   "ComplexTensor",
@@ -56,4 +64,13 @@ __all__ = [
   "compute_aurc",
   "random_refusal_aurc",
   "evaluate_refusal_gate",
+  "ArithDataset",
+  "build_day1_splits",
+  "decode_answer_np",
+  "TASK_NAMES",
+  "WaveV23Solver",
+  "WaveBeatBlock",
+  "LoopedTransformerBaseline",
+  "RealMuon",
+  "match_baseline_dims",
 ]
