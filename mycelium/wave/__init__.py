@@ -1,0 +1,59 @@
+"""Mycelium Wave (V2.3) — Pure Differentiable Wave-Physics Primitives (tinygrad-native)."""
+from mycelium.wave.complex_tensor import ComplexTensor, ComplexLinear
+from mycelium.wave.unitary import (
+  ButterflyMZI,
+  StrangStep,
+  apply_agc,
+  apply_velocity_floor,
+)
+from mycelium.wave.optim import (
+  ComplexMuon,
+  ComplexCoupledAdamW,
+  complex_newton_schulz,
+)
+from mycelium.wave.clock import TemporalClock, t6_rotate_around_anchor
+from mycelium.wave.prism import SpectralEntryPrism, contrastive_operator_loss
+from mycelium.wave.memory import (
+  CuttingBoard,
+  PremiseBank,
+  PerBreathNotebook,
+  repulsive_pack_step,
+  min_slot_phase_gap_deg,
+  confidence_brier_loss,
+  confidence_bce_loss,
+)
+from mycelium.wave.exit_gate import (
+  CalibratedExitGate,
+  compute_ece,
+  compute_aurc,
+  random_refusal_aurc,
+  evaluate_refusal_gate,
+)
+
+__all__ = [
+  "ComplexTensor",
+  "ComplexLinear",
+  "ButterflyMZI",
+  "StrangStep",
+  "apply_agc",
+  "apply_velocity_floor",
+  "ComplexMuon",
+  "ComplexCoupledAdamW",
+  "complex_newton_schulz",
+  "TemporalClock",
+  "t6_rotate_around_anchor",
+  "SpectralEntryPrism",
+  "contrastive_operator_loss",
+  "CuttingBoard",
+  "PremiseBank",
+  "PerBreathNotebook",
+  "repulsive_pack_step",
+  "min_slot_phase_gap_deg",
+  "confidence_brier_loss",
+  "confidence_bce_loss",
+  "CalibratedExitGate",
+  "compute_ece",
+  "compute_aurc",
+  "random_refusal_aurc",
+  "evaluate_refusal_gate",
+]
