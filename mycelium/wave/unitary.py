@@ -159,13 +159,22 @@ def apply_agc(
   z: ComplexTensor,
   agc_cap: float = 2.0,
   eps: float = 1e-6,
+  soft: bool = False,
 ) -> ComplexTensor:
-  """Per-sample / per-lane Automatic Gain Control capping RMS at `agc_cap`.
+  """Per-sample / per-lane Automatic Gain Control bounded by `agc_cap`.
+
+  When `soft=False` (default): hard RMS cap min(agc_cap / rms, 1.0).
+  When `soft=True`: smooth saturation r_out = agc_cap * tanh(rms / agc_cap),
+  preserving linear dynamic range for rms < agc_cap and non-zero radial gradients
+  everywhere without pinning at the ceiling.
 
   Purely acts on wave energy |z|; never touches decoupled confidence scalars c_i.
   """
   rms = (z.abs2().mean(axis=-1, keepdim=True) + eps).sqrt()
-  scale = (agc_cap / rms).minimum(1.0)
+  if soft:
+    scale = (agc_cap * (rms / agc_cap).tanh()) / rms
+  else:
+    scale = (agc_cap / rms).minimum(1.0)
   return z * scale
 
 
@@ -242,6 +251,7 @@ class StrangStep:
     r_min: float = 0.1,
     v_min: float = 0.05,
     agc_cap: float = 2.0,
+    soft_agc: bool = False,
   ):
     self.dim = dim
     self.dt = dt
@@ -249,6 +259,7 @@ class StrangStep:
     self.r_min = r_min
     self.v_min = v_min
     self.agc_cap = agc_cap
+    self.soft_agc = soft_agc
     self.phi_rj_min_rad = math.radians(phi_rj_min_deg)
 
     self.u_half = ButterflyMZI(dim, n_passes=n_passes)
@@ -313,7 +324,7 @@ class StrangStep:
     z_prev = z
     out = z @ mat.T
     if use_agc:
-      out = apply_agc(out, agc_cap=self.agc_cap)
+      out = apply_agc(out, agc_cap=self.agc_cap, soft=self.soft_agc)
     if use_velocity_floor:
       out = apply_velocity_floor(
         z_prev, out, r_min=self.r_min, v_min=self.v_min, pilot_dir=pilot_dir
@@ -343,7 +354,7 @@ class StrangStep:
       out = self.apply_lead_lag(out)
     # Optional per-lane AGC & origin-safe velocity floor
     if use_agc:
-      out = apply_agc(out, agc_cap=self.agc_cap)
+      out = apply_agc(out, agc_cap=self.agc_cap, soft=self.soft_agc)
     if use_velocity_floor:
       out = apply_velocity_floor(
         z_prev, out, r_min=self.r_min, v_min=self.v_min, pilot_dir=pilot_dir

@@ -431,13 +431,31 @@ def train_and_eval_wave(
   band_dim: int,
   ffn_dim: int,
   batch_indices: np.ndarray,
+  agc_cap: float = 6.0,
+  soft_agc: bool = True,
+  cb_repel_wt: float = 0.85,
+  cb_target_gap_deg: float = 35.0,
+  cb_repel_loss_wt: float = 0.25,
+  physics_lr_mult: float = 10.0,
 ) -> Tuple[WaveV23Solver, Dict[str, object]]:
   Tensor.manual_seed(seed)
-  model = WaveV23Solver(band_dim=band_dim, ffn_dim=ffn_dim)
+  model = WaveV23Solver(
+    band_dim=band_dim,
+    ffn_dim=ffn_dim,
+    agc_cap=agc_cap,
+    soft_agc=soft_agc,
+    cb_repel_wt=cb_repel_wt,
+    cb_target_gap_deg=cb_target_gap_deg,
+  )
   from tinygrad.nn.state import get_parameters
   Tensor.realize(*get_parameters(model))
   n_params = model.count_parameters()
-  opt_muon, opt_adam = model.build_optimizers(muon_lr=muon_lr, adam_lr=adam_lr, weight_decay=weight_decay)
+  opt_muon, opt_adam = model.build_optimizers(
+    muon_lr=muon_lr,
+    adam_lr=adam_lr,
+    weight_decay=weight_decay,
+    physics_lr_mult=physics_lr_mult,
+  )
 
   @TinyJit
   def train_step(xg: Tensor, xp: Tensor, xr: Tensor, yd: Tensor, ys: Tensor, yc: Tensor, op: Tensor):
@@ -445,7 +463,7 @@ def train_and_eval_wave(
       opt_muon.zero_grad()
       opt_adam.zero_grad()
       out = model.forward(xg, xp, xr)
-      loss, parts = model.compute_loss(out, yd, ys, yc, op)
+      loss, parts = model.compute_loss(out, yd, ys, yc, op, cb_repel_loss_wt=cb_repel_loss_wt)
       loss.backward()
       # Phase 1: realize ALL grads + loss outputs together in a single backward schedule
       grads = opt_muon.grad_tensors() + opt_adam.grad_tensors()
@@ -471,7 +489,11 @@ def train_and_eval_wave(
   warmup = max(50, steps // 15)
   history: List[Dict[str, object]] = []
 
-  print(f"\n[WAVE V2.3] params={n_params:,} | dim={model.dim} (4x{band_dim}), ffn={ffn_dim} | steps={steps}, bs={batch_size}")
+  print(
+    f"\n[WAVE V2.3] params={n_params:,} | dim={model.dim} (4x{band_dim}), ffn={ffn_dim} | "
+    f"agc_cap={agc_cap} ({'soft' if soft_agc else 'hard'}) cb_repel={cb_repel_wt}@{cb_target_gap_deg}deg "
+    f"phys_lr={physics_lr_mult}x | steps={steps}, bs={batch_size}"
+  )
   t0 = time.perf_counter()
 
   # Step 0/1 gradient health check before main loop
@@ -765,6 +787,12 @@ def main():
   parser.add_argument("--adam-lr", type=float, default=2.5e-3, help="Peak AdamW LR for both models")
   parser.add_argument("--wd", type=float, default=1e-2, help="AdamW weight decay (strictly 0 on MZI angles)")
   parser.add_argument("--seed", type=int, default=2026, help="Shared random seed for splits & batch order")
+  parser.add_argument("--agc-cap", type=float, default=6.0, help="Wave AGC ceiling")
+  parser.add_argument("--hard-agc", action="store_true", help="Use hard min-clamp AGC instead of smooth tanh AGC")
+  parser.add_argument("--cb-repel-wt", type=float, default=0.85, help="CuttingBoard forward repulsive packing weight")
+  parser.add_argument("--cb-target-gap", type=float, default=35.0, help="CuttingBoard target slot phase gap (deg)")
+  parser.add_argument("--cb-repel-loss-wt", type=float, default=0.25, help="Differentiable CuttingBoard repulsion loss weight")
+  parser.add_argument("--physics-lr-mult", type=float, default=10.0, help="LR multiplier for phi_rj and sigma physics dials")
   parser.add_argument("--out", type=str, default="results/wave_day1_falsification.json", help="Output JSON path")
   args = parser.parse_args()
 
@@ -794,6 +822,12 @@ def main():
     band_dim=args.band_dim,
     ffn_dim=args.ffn_dim,
     batch_indices=batch_indices,
+    agc_cap=args.agc_cap,
+    soft_agc=not args.hard_agc,
+    cb_repel_wt=args.cb_repel_wt,
+    cb_target_gap_deg=args.cb_target_gap,
+    cb_repel_loss_wt=args.cb_repel_loss_wt,
+    physics_lr_mult=args.physics_lr_mult,
   )
 
   _, base_res = train_and_eval_baseline(

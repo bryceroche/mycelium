@@ -59,7 +59,8 @@ class WaveBeatBlock:
     dt: float = 0.5,
     sigma_init: float = 0.02,
     sigma_max: float = 0.25,
-    agc_cap: float = 2.0,
+    agc_cap: float = 6.0,
+    soft_agc: bool = True,
     r_min: float = 0.1,
     v_min: float = 0.02,
     use_gauss: bool = True,
@@ -67,6 +68,7 @@ class WaveBeatBlock:
     self.dim = dim
     self.ffn_dim = ffn_dim
     self.agc_cap = agc_cap
+    self.soft_agc = soft_agc
 
     # 1. Conservative-dissipative Strang step (Butterfly MZI + Heaviside damping + lead-lag + AGC + floor)
     self.strang = StrangStep(
@@ -80,6 +82,7 @@ class WaveBeatBlock:
       r_min=r_min,
       v_min=v_min,
       agc_cap=agc_cap,
+      soft_agc=soft_agc,
     )
 
     # Periodic T8 beat phase coupling strength per channel
@@ -181,7 +184,7 @@ class WaveBeatBlock:
     # Phase-preserving modSiLU amplitude gate + complex bilinear wave multiplication
     v_gate = (v_h.abs(eps=1e-6) + self.mod_bias).sigmoid()
     inter = u_kerr * (v_h * v_gate)
-    z = apply_agc(z + self.ffn_o(inter), agc_cap=self.agc_cap).contiguous()
+    z = apply_agc(z + self.ffn_o(inter), agc_cap=self.agc_cap, soft=self.soft_agc).contiguous()
     return z
 
 
@@ -203,7 +206,10 @@ class WaveV23Solver:
     n_premises: int = 4,
     n_slots: int = 16,
     coarse_classes: int = N_COARSE_CLASSES,
-    agc_cap: float = 2.0,
+    agc_cap: float = 6.0,
+    soft_agc: bool = True,
+    cb_repel_wt: float = 0.85,
+    cb_target_gap_deg: float = 35.0,
     use_gauss: bool = True,
   ):
     self.dim = band_dim * n_bands
@@ -217,6 +223,9 @@ class WaveV23Solver:
     self.n_premises = n_premises
     self.n_slots = n_slots
     self.agc_cap = agc_cap
+    self.soft_agc = soft_agc
+    self.cb_repel_wt = cb_repel_wt
+    self.cb_target_gap_deg = cb_target_gap_deg
 
     # 1. Spectral Entry Prism (4 learned bands + Matryoshka Band 0 + Concept/Op split)
     self.prism = SpectralEntryPrism(
@@ -257,7 +266,13 @@ class WaveV23Solver:
     self.op_phi_w.requires_grad = True
 
     # 5. CuttingBoard (B, 16, D) + complex slot seeds + write projection
-    self.cutting_board = CuttingBoard(n_slots=n_slots, dim=self.dim, c_temp=1.0, repel_wt=0.25)
+    self.cutting_board = CuttingBoard(
+      n_slots=n_slots,
+      dim=self.dim,
+      c_temp=1.0,
+      repel_wt=cb_repel_wt,
+      target_gap_deg=cb_target_gap_deg,
+    )
     self.slot_seed = ComplexTensor.randn(1, n_slots, self.dim, scale=0.3, requires_grad=True)
     self.cb_write = ComplexLinear(self.dim, self.dim, bias=True, use_gauss=use_gauss)
 
@@ -271,6 +286,7 @@ class WaveV23Solver:
         sigma_init=0.02,
         sigma_max=0.25,
         agc_cap=agc_cap,
+        soft_agc=soft_agc,
         use_gauss=use_gauss,
       )
       for _ in range(beats_per_breath)
@@ -303,11 +319,18 @@ class WaveV23Solver:
       out.extend(b.mzi_angle_params())
     return out
 
+  def physics_dial_params(self) -> List[Tensor]:
+    out: List[Tensor] = []
+    for b in self.beats:
+      out.extend(b.strang.physics_dial_params())
+    return out
+
   def build_optimizers(
     self,
     muon_lr: float = 1.5e-2,
     adam_lr: float = 2.5e-3,
     weight_decay: float = 1e-2,
+    physics_lr_mult: float = 10.0,
   ) -> Tuple[ComplexMuon, ComplexCoupledAdamW]:
     """Partition ALL parameters cleanly into ComplexMuon (2D complex) + ComplexCoupledAdamW (zero WD on MZI)."""
     muon_params: List[ComplexTensor] = [self.cb_write.weight]
@@ -349,6 +372,7 @@ class WaveV23Solver:
     for t in self.mzi_angle_params():
       assert id(t) in no_decay_ids, "MZI angle tensor missing from zero-WD group!"
 
+    lr_mult_map = {id(t): float(physics_lr_mult) for t in self.physics_dial_params()}
     opt_muon = ComplexMuon(muon_params, lr=muon_lr, momentum=0.95, ns_steps=5, ns_mode="quintic", weight_decay=0.0)
     opt_adam = ComplexCoupledAdamW(
       complex_params=complex_adam_params,
@@ -358,6 +382,7 @@ class WaveV23Solver:
       b1=0.9,
       b2=0.99,
       weight_decay=weight_decay,
+      lr_mult_map=lr_mult_map,
     )
     return opt_muon, opt_adam
 
@@ -374,7 +399,7 @@ class WaveV23Solver:
 
     # 1. Spectral Entry Prism
     z, tier7_anchor, op_embed, coarse_logits = self.prism(x_global)
-    z = apply_agc(z, agc_cap=self.agc_cap)
+    z = apply_agc(z, agc_cap=self.agc_cap, soft=self.soft_agc)
 
     # 2. Immutable Premise Bank (B, 4, D)
     prem_re = (x_premises.reshape(bsz * self.n_premises, -1) @ self.prem_proj_re).reshape(bsz, self.n_premises, self.dim)
@@ -437,7 +462,7 @@ class WaveV23Solver:
       )
       slot_c_probs, slot_c_logits = self.cutting_board.score_confidence(slots)
       slots, slot_c_probs = self.cutting_board.soft_evict(slots, slot_c_logits, min_gate=0.15)
-      slots = apply_agc(self.cutting_board.pack(slots), agc_cap=self.agc_cap).contiguous()
+      slots = apply_agc(self.cutting_board.pack(slots), agc_cap=self.agc_cap, soft=self.soft_agc).contiguous()
       slot_c_probs_list.append(slot_c_probs)
 
       # Append-only Notebook entry with unitary T6 60 deg/breath rotation around Tier 7 anchor
@@ -490,6 +515,7 @@ class WaveV23Solver:
     sep_wt: float = 0.1,
     coarse_wt: float = 0.15,
     conf_wt: float = 0.5,
+    cb_repel_loss_wt: float = 0.25,
   ) -> Tuple[Tensor, Dict[str, Tensor]]:
     """Compute unified Day-1 V2.3 training loss with oracle-supervised c_i and Matryoshka Band-0."""
     digit_logits: Tensor = out["digit_logits"]    # type: ignore
@@ -500,6 +526,7 @@ class WaveV23Solver:
     slot_c_all: Tensor = out["slot_c_mean"]       # type: ignore  (B, 6, 16)
     coarse_logits: Tensor = out["coarse_logits"]  # type: ignore
     op_embed: Tensor = out["op_embed"]            # type: ignore
+    final_slots: ComplexTensor = out["final_slots"]  # type: ignore
 
     bsz = y_digits.shape[0]
     digit_ce = digit_logits.reshape(bsz * N_OUT_DIGITS, 10).sparse_categorical_crossentropy(
@@ -526,6 +553,7 @@ class WaveV23Solver:
     coarse_ce = coarse_logits.sparse_categorical_crossentropy(y_coarse)
     ortho_loss = self.prism.band_orthogonality_loss()
     sep_loss = contrastive_operator_loss(op_embed, op_label)
+    cb_repel_loss = self.cutting_board.repulsion_loss(final_slots) if cb_repel_loss_wt > 0.0 else Tensor(0.0, dtype=dtypes.float32)
 
     total = (
       digit_ce
@@ -534,6 +562,7 @@ class WaveV23Solver:
       + coarse_wt * coarse_ce
       + ortho_wt * ortho_loss
       + sep_wt * sep_loss
+      + cb_repel_loss_wt * cb_repel_loss
     )
     return total, {
       "total": total,
@@ -543,4 +572,5 @@ class WaveV23Solver:
       "coarse_ce": coarse_ce,
       "ortho": ortho_loss,
       "sep": sep_loss,
+      "cb_repel": cb_repel_loss,
     }

@@ -208,9 +208,11 @@ class ComplexCoupledAdamW:
     b2: float = 0.999,
     eps: float = 1e-8,
     weight_decay: float = 0.01,
+    lr_mult_map: Optional[dict] = None,
   ):
     self.complex_params: List[ComplexTensor] = list(complex_params)
     self.no_decay_ids: Set[int] = {id(t) for t in no_decay_params}
+    self.lr_mult_map: dict = dict(lr_mult_map) if lr_mult_map is not None else {}
 
     # Deduplicate real_params + no_decay_params preserving order
     seen: Set[int] = set()
@@ -322,11 +324,12 @@ class ComplexCoupledAdamW:
       self.r_v[i].assign(v)
 
       denom = (v / bc2).sqrt() + self.eps
-      step_scale = self.lr_t / bc1
+      lr_mult = float(self.lr_mult_map.get(id(p), 1.0))
+      step_scale = (self.lr_t * lr_mult) / bc1
       wd = 0.0 if id(p) in self.no_decay_ids else self.weight_decay
 
       if wd != 0.0:
-        new_p = p.detach() * (1.0 - self.lr_t * wd) - step_scale * (m / denom)
+        new_p = p.detach() * (1.0 - self.lr_t * lr_mult * wd) - step_scale * (m / denom)
       else:
         new_p = p.detach() - step_scale * (m / denom)
       p.assign(new_p)

@@ -92,11 +92,19 @@ class CuttingBoard:
   retain gradients and can recover. Confidence c_i is never modified by AGC.
   """
 
-  def __init__(self, n_slots: int = 16, dim: int = 64, c_temp: float = 1.0, repel_wt: float = 0.35):
+  def __init__(
+    self,
+    n_slots: int = 16,
+    dim: int = 64,
+    c_temp: float = 1.0,
+    repel_wt: float = 0.35,
+    target_gap_deg: float = 25.0,
+  ):
     self.n_slots = n_slots
     self.dim = dim
     self.c_temp = c_temp
     self.repel_wt = repel_wt
+    self.target_gap_deg = target_gap_deg
 
     # Learned confidence scorer from complex slot state -> scalar logit
     scale = 1.0 / math.sqrt(2 * dim)
@@ -127,8 +135,34 @@ class CuttingBoard:
     gate = (min_gate + (1.0 - min_gate) * c).unsqueeze(-1)
     return slots * gate, c
 
-  def pack(self, slots: ComplexTensor, repel_wt: Optional[float] = None) -> ComplexTensor:
-    return repulsive_pack_step(slots, repel_wt=self.repel_wt if repel_wt is None else repel_wt)
+  def pack(
+    self,
+    slots: ComplexTensor,
+    repel_wt: Optional[float] = None,
+    target_gap_deg: Optional[float] = None,
+  ) -> ComplexTensor:
+    return repulsive_pack_step(
+      slots,
+      repel_wt=self.repel_wt if repel_wt is None else repel_wt,
+      target_gap_deg=self.target_gap_deg if target_gap_deg is None else target_gap_deg,
+    )
+
+  def repulsion_loss(
+    self,
+    slots: ComplexTensor,
+    target_gap_deg: Optional[float] = None,
+    eps: float = 1e-8,
+  ) -> Tensor:
+    """Differentiable phase-crowding penalty on off-diagonal |<u_i, u_j>| > cos(target_gap_deg)."""
+    n_slots = slots.shape[1]
+    u = slots / slots.norm(axis=-1, keepdim=True, eps=eps)
+    g = u @ u.H
+    overlap = (g.abs2() + 1e-12).sqrt()
+    eye = Tensor.eye(n_slots, dtype=dtypes.float32).unsqueeze(0)
+    t_deg = self.target_gap_deg if target_gap_deg is None else target_gap_deg
+    cos_thresh = math.cos(math.radians(t_deg))
+    excess = (overlap - cos_thresh).maximum(0.0) * (1.0 - eye)
+    return excess.square().sum() / max(1, slots.shape[0] * n_slots * (n_slots - 1))
 
 
 class PremiseBank:
