@@ -347,8 +347,9 @@ def diagnose_wave_carry_physics(
   # Realize all telemetry tensors + all 24 beat states in ONE batched schedule
   alu_gate_mean: Tensor | None = out.get("alu_gate_mean")  # type: ignore
   carry_probs: Tensor | None = out.get("carry_probs")      # type: ignore
+  carry_logits: Tensor | None = out.get("carry_logits")    # type: ignore
   beat_tensors = [t for zt in beat_states for t in (zt.re, zt.im)]
-  extra = [t for t in (alu_gate_mean, carry_probs) if t is not None]
+  extra = [t for t in (alu_gate_mean, carry_probs, carry_logits) if t is not None]
   Tensor.realize(digit_logits, sign_logits, c_exit, nb_c, tier7.re, tier7.im, final_slots.re, final_slots.im, *beat_tensors, *extra)
   d_pred = digit_logits.argmax(axis=-1).numpy()
   s_pred = sign_logits.argmax(axis=-1).numpy()
@@ -401,10 +402,16 @@ def diagnose_wave_carry_physics(
   cb_min_gap = float(min_slot_phase_gap_deg(final_slots).min().item())
   carry_entropy_bits = None
   carry_sharpness = None
+  carry_pred_acc = None
   if carry_probs is not None and model.carry_alu is not None:
     cp_np = np.clip(carry_probs.numpy(), 1e-8, 1.0)
     carry_entropy_bits = round(float((-cp_np * np.log2(cp_np)).sum(axis=-1).mean()), 4)
     carry_sharpness = round(float(model.carry_alu.sharpness().item()), 4)
+  if carry_logits is not None:
+    c_pred = carry_logits.argmax(axis=-1).numpy()
+    mul_m = ds.op_label[:n] == TASK_MUL
+    if mul_m.any():
+      carry_pred_acc = round(float((c_pred[mul_m] == ds.oracle_carries[:n][mul_m]).mean()), 4)
 
   return {
     "n_diag": n,
@@ -428,6 +435,7 @@ def diagnose_wave_carry_physics(
     "alu_gate_mean": round(float(alu_gate_mean.numpy().mean()), 4) if alu_gate_mean is not None else None,
     "carry_sharpness": carry_sharpness,
     "carry_entropy_bits": carry_entropy_bits,
+    "carry_pred_acc": carry_pred_acc,
   }
 
 
@@ -592,6 +600,21 @@ def train_and_eval_wave(
   )
   phys_3x3 = diagnose_wave_carry_physics(model, splits["mul_3x3_ood"], max_samples=256)
 
+  # Per-task ALU valve telemetry (checks insulation of non-carry tasks like linear_eq vs mul)
+  alu_gate_by_task: Dict[str, float] = {}
+  if model.carry_alu is not None:
+    for t_id, t_name in enumerate(TASK_NAMES):
+      t_idx = np.where(val_ds.op_label == t_id)[0][:128]
+      if len(t_idx) > 0:
+        out_t = model.forward(
+          Tensor(val_ds.x_global[t_idx]),
+          Tensor(val_ds.x_premises[t_idx]),
+          Tensor(val_ds.x_rel[t_idx]),
+        )
+        gm = out_t.get("alu_gate_mean")
+        if gm is not None:
+          alu_gate_by_task[t_name] = round(float(gm.numpy().mean()), 4)  # type: ignore
+
   total_time = time.perf_counter() - t0
   return model, {
     "model": "WaveV23Solver",
@@ -606,6 +629,7 @@ def train_and_eval_wave(
     "final_mul_3x3_ood": final_ood33,
     "wave_physics_mul_2x2": phys_2x2,
     "wave_physics_mul_3x3": phys_3x3,
+    "alu_gate_by_task": alu_gate_by_task,
   }
 
 
@@ -620,6 +644,7 @@ def train_and_eval_baseline(
   weight_decay: float,
   seed: int,
   batch_indices: np.ndarray,
+  carry_aux_wt: float = 0.0,
 ) -> Tuple[LoopedTransformerBaseline, Dict[str, object]]:
   Tensor.manual_seed(seed)
   d_model, d_ff = match_baseline_dims(target_params, n_heads=4)
@@ -631,12 +656,19 @@ def train_and_eval_baseline(
   opt_muon, opt_adam = model.build_optimizers(muon_lr=muon_lr, adam_lr=adam_lr, weight_decay=weight_decay)
 
   @TinyJit
-  def train_step(xg: Tensor, xp: Tensor, xr: Tensor, yd: Tensor, ys: Tensor):
+  def train_step(xg: Tensor, xp: Tensor, xr: Tensor, yd: Tensor, ys: Tensor, op: Tensor, oc: Tensor):
     with Tensor.train():
       opt_muon.zero_grad()
       opt_adam.zero_grad()
       out = model.forward(xg, xp, xr)
-      loss, parts = model.compute_loss(out, yd, ys)
+      loss, parts = model.compute_loss(
+        out,
+        yd,
+        ys,
+        carry_aux_wt=carry_aux_wt,
+        op_label=op if carry_aux_wt > 0.0 else None,
+        oracle_carries=oc if carry_aux_wt > 0.0 else None,
+      )
       loss.backward()
       grads = opt_muon.grad_tensors() + opt_adam.grad_tensors()
       Tensor.realize(parts["total"], parts["digit_ce"], parts["exit_conf"], *grads)
@@ -661,7 +693,8 @@ def train_and_eval_baseline(
 
   print(
     f"\n[BASELINE 24-Step Looped Transformer] params={n_params:,} "
-    f"(parity diff={parity_pct:.2f}% vs Wave {target_params:,}) | d_model={d_model}, d_ff={d_ff} | steps={steps}, bs={batch_size}"
+    f"(parity diff={parity_pct:.2f}% vs Wave {target_params:,}) | d_model={d_model}, d_ff={d_ff} | "
+    f"carry_aux={carry_aux_wt} | steps={steps}, bs={batch_size}"
   )
   t0 = time.perf_counter()
 
@@ -682,6 +715,8 @@ def train_and_eval_baseline(
       Tensor(train_ds.x_rel[b_idx]),
       Tensor(train_ds.y_digits[b_idx]),
       Tensor(train_ds.y_sign[b_idx]),
+      Tensor(train_ds.op_label[b_idx]),
+      Tensor(train_ds.oracle_carries[b_idx]),
     )
     lv = float(l_tot.item())
     loss_ema = lv if step == 1 else (0.95 * loss_ema + 0.05 * lv)
@@ -799,8 +834,16 @@ def print_summary_table(wave_res: Dict[str, object], base_res: Dict[str, object]
   print(f"  Learned sigma mean/beat:      {[s['mean'] for s in p33['sigma_per_beat']]}")
   print(
     f"  CuttingBoard min phase gap:   {p33['cb_min_slot_phase_gap_deg']:.2f} deg | "
-    f"ALU gate={p33.get('alu_gate_mean')} sharp={p33.get('carry_sharpness')} H={p33.get('carry_entropy_bits')}b"
+    f"ALU gate={p33.get('alu_gate_mean')} sharp={p33.get('carry_sharpness')} "
+    f"H={p33.get('carry_entropy_bits')}b carry_acc(3x3)={p33.get('carry_pred_acc')}"
   )
+  p22 = wave_res.get("wave_physics_mul_2x2")  # type: ignore
+  if p22 is not None:
+    print(
+      f"  2x2 Carry Telemetry:          ALU gate={p22.get('alu_gate_mean')} "
+      f"H={p22.get('carry_entropy_bits')}b carry_acc(2x2)={p22.get('carry_pred_acc')} | "
+      f"gate_by_task={wave_res.get('alu_gate_by_task')}"
+    )
   print(f"  OOD 3x3 c_exit (exact vs miss): {p33['mean_c_exit_exact']} vs {p33['mean_c_exit_carry_miss']}")
   if p33["rms_per_beat_exact"] and p33["rms_per_beat_carry_miss"]:
     print(f"  OOD 3x3 RMS beat[0,11,23] exact={p33['rms_per_beat_exact'][0]}/{p33['rms_per_beat_exact'][11]}/{p33['rms_per_beat_exact'][23]} vs miss={p33['rms_per_beat_carry_miss'][0]}/{p33['rms_per_beat_carry_miss'][11]}/{p33['rms_per_beat_carry_miss'][23]}")
@@ -907,6 +950,7 @@ def main():
       weight_decay=args.wd,
       seed=args.seed,
       batch_indices=batch_indices,
+      carry_aux_wt=args.carry_aux_wt,
     )
 
   if wave_res is not None and base_res is not None:
@@ -916,13 +960,16 @@ def main():
     w32 = wave_res["final_mul_3x2_ood"]  # type: ignore
     w33 = wave_res["final_mul_3x3_ood"]  # type: ignore
     p33 = wave_res["wave_physics_mul_3x3"]  # type: ignore
+    p22 = wave_res["wave_physics_mul_2x2"]  # type: ignore
     print(
       f"\n[WAVE FINAL] params={wave_res['params']:,} | ID={wv['exact_match']*100:.2f}% "
       f"(add={wv['per_task']['mod_add']['exact_match']*100:.1f}% aff={wv['per_task']['mod_affine']['exact_match']*100:.1f}% "
       f"lin={wv['per_task']['linear_eq']['exact_match']*100:.1f}% 2x2={wv['mul_subtypes']['mul_2x2']*100:.1f}%) | "
       f"OOD3x2={w32['exact_match']*100:.2f}% OOD3x3={w33['exact_match']*100:.2f}% | "
       f"ECE={wv['refusal']['ece']:.4f} AURC={wv['refusal']['aurc']:.4f} | "
-      f"ALU gate={p33.get('alu_gate_mean')} sharp={p33.get('carry_sharpness')} H={p33.get('carry_entropy_bits')}b"
+      f"ALU gate={p33.get('alu_gate_mean')} sharp={p33.get('carry_sharpness')} H={p33.get('carry_entropy_bits')}b "
+      f"carry_acc(2x2/3x3)={p22.get('carry_pred_acc')}/{p33.get('carry_pred_acc')} | "
+      f"gate_by_task={wave_res.get('alu_gate_by_task')}"
     )
 
   os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)

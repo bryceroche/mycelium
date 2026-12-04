@@ -439,6 +439,7 @@ class WaveV23Solver:
     alu_carry_logits_list: List[Tensor] = []
     alu_carry_probs_list: List[Tensor] = []
     carry_reg = self.carry_alu.init_register(bsz) if self.carry_alu is not None else None
+    prev_alu_gate: Optional[Tensor] = None
 
     # Pre-materialize exact (D, D) Strang operators ONCE for the 4 weight-tied beat blocks
     # (exact float32 equivalence, 12x fewer ButterflyMZI graph stages across 6 breaths)
@@ -446,12 +447,13 @@ class WaveV23Solver:
 
     # 4. 6 Breaths x 4 Beats = 24 Beats
     for k in range(self.n_breaths):
-      # Relative breath-k operand slice injection (shift-equivariant) + discrete carry-in
+      # Relative breath-k operand slice injection (shift-equivariant) + gated discrete carry-in
       xk = x_rel[:, k, :]
       u_rel = ComplexTensor(xk @ self.rel_proj_re, xk @ self.rel_proj_im)
       z = z + u_rel * op_mod
-      if self.carry_alu is not None and carry_reg is not None:
-        z = z + self.carry_alu.embed_carry(carry_reg)
+      if self.carry_alu is not None and carry_reg is not None and prev_alu_gate is not None:
+        c_inj = self.carry_alu.embed_carry(carry_reg)
+        z = ComplexTensor(z.re + prev_alu_gate * c_inj.re, z.im + prev_alu_gate * c_inj.im)
 
       mem = ComplexTensor.cat([premises, slots], dim=1)  # (B, 20, D)
       mem_normed = _complex_rms_norm(mem).contiguous()
@@ -474,6 +476,7 @@ class WaveV23Solver:
       # Keyed Discrete Carry Register step at Beat 4 (sharp message passing, logit residual)
       if self.carry_alu is not None and carry_reg is not None:
         c_dig_logits_k, carry_reg, g_alu_k, c_logits_k = self.carry_alu.step(z, op_embed, carry_reg)
+        prev_alu_gate = g_alu_k
         alu_digit_logits_list.append(c_dig_logits_k)
         alu_gates.append(g_alu_k)
         alu_carry_logits_list.append(c_logits_k)

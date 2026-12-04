@@ -23,7 +23,9 @@ from mycelium.wave.arith_data import (
   PREMISE_DIM,
   REL_DIM,
   N_OUT_DIGITS,
+  TASK_MUL,
 )
+from mycelium.wave.carry_alu import CARRY_STATES
 
 
 def _rms_norm(x: Tensor, gain: Tensor, eps: float = 1e-6) -> Tensor:
@@ -273,9 +275,10 @@ class LoopedTransformerBaseline:
       for _ in range(beats_per_breath)
     ]
 
-    # Append-only 6-row readout buffer confidence head + shared shift-equivariant digit head
+    # Append-only 6-row readout buffer confidence head + shared shift-equivariant digit & carry heads
     self.nb_c_head = RealLinear(d_model, 1, bias=True)
     self.digit_head = RealLinear(d_model, 10, bias=True)
+    self.carry_head = RealLinear(d_model, CARRY_STATES, bias=True)
 
     # Global exit head matching CalibratedExitGate input structure: [h_init, nb_flat, nb_c]
     exit_in = d_model * (1 + n_breaths) + n_breaths
@@ -308,6 +311,7 @@ class LoopedTransformerBaseline:
       self.slot_c_head.bias,
       self.nb_c_head.bias,
       self.digit_head.bias,
+      self.carry_head.bias,
       self.sign_head.bias,
       self.conf_head.bias,
     ]
@@ -382,6 +386,9 @@ class LoopedTransformerBaseline:
     digit_logits = self.digit_head(nb.reshape(bsz * self.n_breaths, self.d_model)).reshape(
       bsz, self.n_breaths, 10
     )
+    carry_logits = self.carry_head(nb.reshape(bsz * self.n_breaths, self.d_model)).reshape(
+      bsz, self.n_breaths, CARRY_STATES
+    )
 
     exit_feat = Tensor.cat(h_init, nb.reshape(bsz, -1), nb_c, dim=-1)
     sign_logits = self.sign_head(exit_feat)
@@ -390,6 +397,7 @@ class LoopedTransformerBaseline:
 
     return {
       "digit_logits": digit_logits,
+      "carry_logits": carry_logits,
       "sign_logits": sign_logits,
       "c_exit": c_exit,
       "c_exit_logit": c_exit_logit,
@@ -404,6 +412,9 @@ class LoopedTransformerBaseline:
     y_digits: Tensor,
     y_sign: Tensor,
     conf_wt: float = 0.5,
+    carry_aux_wt: float = 0.0,
+    op_label: Optional[Tensor] = None,
+    oracle_carries: Optional[Tensor] = None,
   ) -> Tuple[Tensor, Dict[str, Tensor]]:
     digit_logits: Tensor = out["digit_logits"]  # type: ignore
     sign_logits: Tensor = out["sign_logits"]    # type: ignore
@@ -429,12 +440,28 @@ class LoopedTransformerBaseline:
     slot_target = digit_match.unsqueeze(-1).expand(bsz, self.n_breaths, self.n_slots)
     slot_conf_loss = confidence_brier_loss(slot_c_all, slot_target)
 
-    total = digit_ce + 0.25 * sign_ce + conf_wt * (exit_conf_loss + 0.5 * nb_conf_loss + 0.25 * slot_conf_loss)
+    carry_logits: Optional[Tensor] = out.get("carry_logits")  # type: ignore
+    if carry_aux_wt > 0.0 and carry_logits is not None and oracle_carries is not None and op_label is not None:
+      log_p = carry_logits.log_softmax(axis=-1)
+      target_idx = oracle_carries.clip(0, carry_logits.shape[-1] - 1).unsqueeze(-1)
+      nll = -log_p.gather(-1, target_idx).squeeze(-1)
+      mul_mask = (op_label == TASK_MUL).cast(dtypes.float32).unsqueeze(-1)
+      carry_aux_loss = (nll * mul_mask).sum() / (mul_mask.sum() * float(N_OUT_DIGITS) + 1e-6)
+    else:
+      carry_aux_loss = Tensor(0.0, dtype=dtypes.float32)
+
+    total = (
+      digit_ce
+      + 0.25 * sign_ce
+      + conf_wt * (exit_conf_loss + 0.5 * nb_conf_loss + 0.25 * slot_conf_loss)
+      + carry_aux_wt * carry_aux_loss
+    )
     return total, {
       "total": total,
       "digit_ce": digit_ce,
       "sign_ce": sign_ce,
       "exit_conf": exit_conf_loss,
+      "carry_aux": carry_aux_loss,
     }
 
 
@@ -445,7 +472,7 @@ def match_baseline_dims(target_params: int, n_heads: int = 4) -> Tuple[int, int]
   # Analytical exact param count for LoopedTransformerBaseline (n_breaths=6, beats=4, n_slots=16)
   for d in range(64, 256, n_heads):
     for ff in range(d, 3 * d + 1, 8):
-      # Entry + prem + rel + slot_seed + slot_write + slot_c + nb_c + digit + exit(sign+conf)
+      # Entry + prem + rel + slot_seed + slot_write + slot_c + nb_c + digit + carry + exit(sign+conf)
       p_fixed = (
         (GLOBAL_DIM * d + d)
         + (PREMISE_DIM * d + d)
@@ -455,6 +482,7 @@ def match_baseline_dims(target_params: int, n_heads: int = 4) -> Tuple[int, int]
         + (d + 1)
         + (d + 1)
         + (d * 10 + 10)
+        + (d * CARRY_STATES + CARRY_STATES)
         + ((7 * d + 6) * 2 + 2)
         + ((7 * d + 6) * 1 + 1)
       )
