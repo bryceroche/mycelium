@@ -197,7 +197,8 @@ class DiscreteCarryALU:
     phi_im = psi_re * t_im + psi_im * t_re  # (B, 5)
 
     # 4. Conjugate Unbinding: Re(phi * conj(exp(i*2*pi*m*d/10))) = phi_re*cos + phi_im*sin
-    w_h = self.harm_gain.clip(0.1, 8.0)  # (5,)
+    # Bounded harmonic gains [0.5, 2.5]: plenty sharp for Z_10 (>99.9% softmax) without yelling over shared wave core z
+    w_h = self.harm_gain.clip(0.5, 2.5)  # (5,)
     return (phi_re * w_h) @ d_cos + (phi_im * w_h) @ d_sin  # (B, 10)
 
   def step(
@@ -205,11 +206,11 @@ class DiscreteCarryALU:
     z: ComplexTensor,
     op_embed: Tensor,
     r_k: Tensor,
-  ) -> Tuple[Tensor, Tensor, Tensor, Tensor]:
+  ) -> Tuple[Tensor, Tensor, Tensor, Tensor, Tensor]:
     """Execute one breath of carry state update + 5-harmonic Phase Binding readout at Beat 4.
 
     Returns:
-      (carry_digit_logits (B, 10), r_next (B, 32), g_alu (B, 1), carry_logits (B, 32))
+      (carry_digit_logits (B, 10), r_next (B, 32), g_alu (B, 1), carry_logits (B, 32), carry_logits_det (B, 32))
     """
     z_feat = _rms_norm_complex_feat(z)            # (B, 2D)
     carry_msg = r_k @ self.carry_keys             # (B, key_dim)
@@ -220,11 +221,15 @@ class DiscreteCarryALU:
     carry_logits = h @ self.carry_w + self.carry_b
     r_next = (carry_logits * self.sharpness()).softmax(axis=-1)
 
+    # Detached-z carry logits for non-mul zero-pin (pins carry head to e_0 without perturbing algebra z)
+    joint_det = Tensor.cat(z_feat.detach(), carry_msg.detach(), dim=-1)
+    carry_logits_det = (joint_det @ self.dec_w1 + self.dec_b1).silu() @ self.carry_w + self.carry_b
+
     # Zero-MLP digit readout via 5-harmonic Phase Binding + Conjugate Unbinding
     carry_digit_logits = self.phase_bind_unbind_digit(z_feat, r_k)
 
-    # Local-resonance valve g_alu in [0, 1] (bias-free op_embed resonance + local breath modulation + fixed closed floor)
+    # Local-resonance valve g_alu in [0, 1] (detached local feat so valve sparsity never perturbs wave core z)
     op_res = (op_embed @ self.gate_op_w1).silu() @ self.gate_op_w2
-    loc_res = Tensor.cat(z_feat, carry_msg, dim=-1) @ self.gate_loc_w
+    loc_res = Tensor.cat(z_feat.detach(), carry_msg.detach(), dim=-1) @ self.gate_loc_w
     g_alu = (op_res + loc_res + self.gate_bias_init).sigmoid()
-    return carry_digit_logits, r_next, g_alu, carry_logits
+    return carry_digit_logits, r_next, g_alu, carry_logits, carry_logits_det

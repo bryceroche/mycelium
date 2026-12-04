@@ -411,7 +411,7 @@ def diagnose_wave_carry_physics(
     carry_entropy_bits = round(float((-cp_np * np.log2(cp_np)).sum(axis=-1).mean()), 4)
     carry_sharpness = round(float(model.carry_alu.sharpness().item()), 4)
     if hasattr(model.carry_alu, "harm_gain"):
-      harm_gain_vals = [round(float(x), 3) for x in model.carry_alu.harm_gain.clip(0.1, 8.0).numpy()]
+      harm_gain_vals = [round(float(x), 3) for x in model.carry_alu.harm_gain.clip(0.5, 2.5).numpy()]
   if carry_logits is not None:
     c_pred = carry_logits.argmax(axis=-1).numpy()
     mul_m = ds.op_label[:n] == TASK_MUL
