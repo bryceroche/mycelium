@@ -565,6 +565,7 @@ class WaveV23Solver:
     conf_wt: float = 0.5,
     cb_repel_loss_wt: float = 0.25,
     carry_aux_wt: float = 0.0,
+    valve_sparse_wt: float = 0.02,
     oracle_carries: Optional[Tensor] = None,
   ) -> Tuple[Tensor, Dict[str, Tensor]]:
     """Compute unified Day-1 V2.3 training loss with oracle-supervised c_i and Matryoshka Band-0."""
@@ -605,7 +606,7 @@ class WaveV23Solver:
     sep_loss = contrastive_operator_loss(op_embed, op_label)
     cb_repel_loss = self.cutting_board.repulsion_loss(final_slots) if cb_repel_loss_wt > 0.0 else Tensor(0.0, dtype=dtypes.float32)
 
-    # Optional Option 1 backup: auxiliary carry supervision (strictly off when carry_aux_wt == 0.0)
+    # Auxiliary carry grounding: full weight on mul carries + zero-rotation pin (r_k = e_0) on non-carry tasks
     carry_logits: Optional[Tensor] = out.get("carry_logits")  # type: ignore
     if carry_aux_wt > 0.0 and carry_logits is not None and oracle_carries is not None:
       log_p = carry_logits.log_softmax(axis=-1)  # (B, 6, 32)
@@ -613,9 +614,18 @@ class WaveV23Solver:
       target_oh = (oracle_carries.clip(0, carry_logits.shape[-1] - 1).unsqueeze(-1) == c_idx).cast(dtypes.float32)
       nll = -(log_p * target_oh).sum(axis=-1)  # (B, 6)
       mul_mask = (op_label == TASK_MUL).cast(dtypes.float32).unsqueeze(-1)  # (B, 1)
-      carry_aux_loss = (nll * mul_mask).sum() / (mul_mask.sum() * float(N_OUT_DIGITS) + 1e-6)
+      nonmul_mask = 1.0 - mul_mask
+      mul_ce = (nll * mul_mask).sum() / (mul_mask.sum() * float(N_OUT_DIGITS) + 1e-6)
+      nonmul_ce = (nll * nonmul_mask).sum() / (nonmul_mask.sum() * float(N_OUT_DIGITS) + 1e-6)
+      carry_aux_loss = mul_ce + 0.25 * nonmul_ce
     else:
       carry_aux_loss = Tensor(0.0, dtype=dtypes.float32)
+
+    # Local-growth metabolic cost: carry valve only opens where local surroundings reward it
+    alu_gate_mean: Optional[Tensor] = out.get("alu_gate_mean")  # type: ignore
+    valve_sparse_loss = (
+      alu_gate_mean.mean() if (valve_sparse_wt > 0.0 and alu_gate_mean is not None) else Tensor(0.0, dtype=dtypes.float32)
+    )
 
     total = (
       digit_ce
@@ -626,6 +636,7 @@ class WaveV23Solver:
       + sep_wt * sep_loss
       + cb_repel_loss_wt * cb_repel_loss
       + carry_aux_wt * carry_aux_loss
+      + valve_sparse_wt * valve_sparse_loss
     )
     return total, {
       "total": total,
@@ -637,4 +648,5 @@ class WaveV23Solver:
       "sep": sep_loss,
       "cb_repel": cb_repel_loss,
       "carry_aux": carry_aux_loss,
+      "valve_sparse": valve_sparse_loss,
     }

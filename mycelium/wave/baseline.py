@@ -447,7 +447,10 @@ class LoopedTransformerBaseline:
       target_oh = (oracle_carries.clip(0, carry_logits.shape[-1] - 1).unsqueeze(-1) == c_idx).cast(dtypes.float32)
       nll = -(log_p * target_oh).sum(axis=-1)
       mul_mask = (op_label == TASK_MUL).cast(dtypes.float32).unsqueeze(-1)
-      carry_aux_loss = (nll * mul_mask).sum() / (mul_mask.sum() * float(N_OUT_DIGITS) + 1e-6)
+      nonmul_mask = 1.0 - mul_mask
+      mul_ce = (nll * mul_mask).sum() / (mul_mask.sum() * float(N_OUT_DIGITS) + 1e-6)
+      nonmul_ce = (nll * nonmul_mask).sum() / (nonmul_mask.sum() * float(N_OUT_DIGITS) + 1e-6)
+      carry_aux_loss = mul_ce + 0.25 * nonmul_ce
     else:
       carry_aux_loss = Tensor(0.0, dtype=dtypes.float32)
 

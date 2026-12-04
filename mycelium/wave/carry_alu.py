@@ -134,11 +134,17 @@ class DiscreteCarryALU:
     # Learned Parseval harmonic gains (initialized in exact 2:2:2:2:1 Z_10 Kronecker delta ratio)
     self.harm_gain = Tensor(np.array([1.5, 1.5, 1.5, 1.5, 0.75], dtype=np.float32), requires_grad=True)
 
-    # 5. Learned logit-residual valve g_alu in [0, 1] from [op_embed, z_norm, carry_msg_prev]
-    g_in = op_dim + 2 * dim + key_dim
-    self.gate_w = (Tensor.randn(g_in, 1, dtype=dtypes.float32) * (0.5 / math.sqrt(g_in))).contiguous()
-    self.gate_b = Tensor.full((1,), self.gate_bias_init, dtype=dtypes.float32, requires_grad=True)
-    self.gate_w.requires_grad = True
+    # 5. Local-resonance valve g_alu in [0, 1] with ZERO shared global bias (prevents cross-task leak!)
+    # Operator resonance: bias-free 2-layer projection of orthogonal op_embed -> independent per-op control
+    # Local breath modulation: linear projection of [z_norm, carry_msg_prev]
+    # Fixed closed floor (gate_bias_init = -3.5 -> ~2.9%): only opens where local resonance earns it
+    self.gate_op_w1 = (Tensor.randn(op_dim, 16, dtype=dtypes.float32) * (1.0 / math.sqrt(op_dim))).contiguous()
+    self.gate_op_w2 = (Tensor.randn(16, 1, dtype=dtypes.float32) * (0.5 / math.sqrt(16))).contiguous()
+    loc_in = 2 * dim + key_dim
+    self.gate_loc_w = (Tensor.randn(loc_in, 1, dtype=dtypes.float32) * (0.25 / math.sqrt(loc_in))).contiguous()
+    self.gate_op_w1.requires_grad = True
+    self.gate_op_w2.requires_grad = True
+    self.gate_loc_w.requires_grad = True
 
   def no_decay_params(self) -> List[Tensor]:
     return [
@@ -147,7 +153,6 @@ class DiscreteCarryALU:
       self.concept_re_b,
       self.concept_im_b,
       self.harm_gain,
-      self.gate_b,
       self.log_sharp,
     ]
 
@@ -218,7 +223,8 @@ class DiscreteCarryALU:
     # Zero-MLP digit readout via 5-harmonic Phase Binding + Conjugate Unbinding
     carry_digit_logits = self.phase_bind_unbind_digit(z_feat, r_k)
 
-    # Learned task/breath valve g_alu in [0, 1]
-    g_in = Tensor.cat(op_embed, z_feat, carry_msg, dim=-1)
-    g_alu = (g_in @ self.gate_w + self.gate_b).sigmoid()
+    # Local-resonance valve g_alu in [0, 1] (bias-free op_embed resonance + local breath modulation + fixed closed floor)
+    op_res = (op_embed @ self.gate_op_w1).silu() @ self.gate_op_w2
+    loc_res = Tensor.cat(z_feat, carry_msg, dim=-1) @ self.gate_loc_w
+    g_alu = (op_res + loc_res + self.gate_bias_init).sigmoid()
     return carry_digit_logits, r_next, g_alu, carry_logits
