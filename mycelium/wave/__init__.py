@@ -29,6 +29,7 @@ from mycelium.wave.exit_gate import (
   random_refusal_aurc,
   evaluate_refusal_gate,
 )
+from mycelium.wave.carry_alu import DiscreteCarryALU
 from mycelium.wave.arith_data import (
   ArithDataset,
   build_day1_splits,
@@ -64,6 +65,7 @@ __all__ = [
   "compute_aurc",
   "random_refusal_aurc",
   "evaluate_refusal_gate",
+  "DiscreteCarryALU",
   "ArithDataset",
   "build_day1_splits",
   "decode_answer_np",

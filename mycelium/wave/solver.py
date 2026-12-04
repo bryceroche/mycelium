@@ -34,6 +34,7 @@ from mycelium.wave.memory import (
   confidence_bce_loss,
 )
 from mycelium.wave.exit_gate import CalibratedExitGate
+from mycelium.wave.carry_alu import DiscreteCarryALU
 from mycelium.wave.arith_data import (
   GLOBAL_DIM,
   PREMISE_DIM,
@@ -93,13 +94,11 @@ class WaveBeatBlock:
     self.mem_k = ComplexLinear(dim, dim, bias=True, use_gauss=use_gauss)
     self.mem_v = ComplexLinear(dim, dim, bias=True, use_gauss=use_gauss)
     self.mem_o = ComplexLinear(dim, dim, bias=True, use_gauss=use_gauss)
-    self.mem_gain = Tensor.full((dim,), 0.25, dtype=dtypes.float32, requires_grad=True)
 
     # 3. Nonlinear wave interference: optical Kerr SPM + modSiLU complex bilinear product
     self.ffn_u = ComplexLinear(dim, ffn_dim, bias=True, use_gauss=use_gauss)
     self.ffn_v = ComplexLinear(dim, ffn_dim, bias=True, use_gauss=use_gauss)
     self.ffn_o = ComplexLinear(ffn_dim, dim, bias=True, use_gauss=use_gauss)
-    self.ffn_gain = Tensor.full((dim,), 0.25, dtype=dtypes.float32, requires_grad=True)
     self.kerr_alpha = Tensor.full((ffn_dim,), 0.15, dtype=dtypes.float32, requires_grad=True)
     self.mod_bias = Tensor.zeros(ffn_dim, dtype=dtypes.float32, requires_grad=True)
 
@@ -174,21 +173,19 @@ class WaveBeatBlock:
     scores = (q_exp.re * k.re + q_exp.im * k.im).sum(axis=-1) * (1.0 / math.sqrt(self.dim))
     attn = scores.softmax(axis=-1).unsqueeze(-1)  # (B, M, 1)
     ctx = ComplexTensor((attn * v.re).sum(axis=1), (attn * v.im).sum(axis=1))
-    mem_delta = _complex_rms_norm(self.mem_o(ctx)) * self.mem_gain
-    z = (z + mem_delta).contiguous()
+    z = (z + self.mem_o(ctx)).contiguous()
 
-    # 4. Nonlinear wave interference (amplitude-normalized Kerr SPM + modSiLU complex bilinear product)
+    # 4. Nonlinear wave interference (Run 2 conservative core + mild soft envelope on bilinear Kerr product)
     zn2 = _complex_rms_norm(z)
-    u = _complex_rms_norm(self.ffn_u(zn2))
-    v_h = _complex_rms_norm(self.ffn_v(zn2))
-    # Optical Kerr self-phase modulation (norm-preserving chi^(3) nonlinearity on unit-RMS u)
+    u = self.ffn_u(zn2)
+    v_h = self.ffn_v(zn2)
+    # Optical Kerr self-phase modulation (norm-preserving chi^(3) nonlinearity)
     phi_k = self.kerr_alpha * u.abs2().clip(0.0, 4.0)
     u_kerr = u * ComplexTensor(phi_k.cos(), phi_k.sin())
-    # Phase-preserving modSiLU amplitude gate + normalized complex bilinear wave interference
+    # Phase-preserving modSiLU amplitude gate + mildly soft-bounded bilinear product
     v_gate = (v_h.abs(eps=1e-6) + self.mod_bias).sigmoid()
-    inter = _complex_rms_norm(u_kerr * (v_h * v_gate))
-    ffn_delta = _complex_rms_norm(self.ffn_o(inter)) * self.ffn_gain
-    z = apply_agc(z + ffn_delta, agc_cap=self.agc_cap, soft=self.soft_agc).contiguous()
+    inter = apply_agc(u_kerr * (v_h * v_gate), agc_cap=2.0, soft=True)
+    z = apply_agc(z + self.ffn_o(inter), agc_cap=self.agc_cap, soft=self.soft_agc).contiguous()
     return z
 
 
@@ -214,6 +211,7 @@ class WaveV23Solver:
     soft_agc: bool = True,
     cb_repel_wt: float = 0.85,
     cb_target_gap_deg: float = 35.0,
+    use_carry_alu: bool = True,
     use_gauss: bool = True,
   ):
     self.dim = band_dim * n_bands
@@ -230,6 +228,7 @@ class WaveV23Solver:
     self.soft_agc = soft_agc
     self.cb_repel_wt = cb_repel_wt
     self.cb_target_gap_deg = cb_target_gap_deg
+    self.use_carry_alu = use_carry_alu
 
     # 1. Spectral Entry Prism (4 learned bands + Matryoshka Band 0 + Concept/Op split)
     self.prism = SpectralEntryPrism(
@@ -308,6 +307,11 @@ class WaveV23Solver:
     # 9. CalibratedExitGate: sign logits (2) + calibrated refusal confidence c_exit
     self.exit_gate = CalibratedExitGate(dim=self.dim, out_dim=2, n_breaths=n_breaths)
 
+    # 10. Optional Discrete Base-10 Carry / ALU Register (photonic-electronic split)
+    self.carry_alu: Optional[DiscreteCarryALU] = (
+      DiscreteCarryALU(dim=self.dim, op_dim=op_dim, hidden_dim=64) if use_carry_alu else None
+    )
+
   def count_parameters(self) -> int:
     seen = set()
     total = 0
@@ -351,6 +355,8 @@ class WaveV23Solver:
       self.exit_gate.readout_b,
       self.exit_gate.conf_b,
     ]
+    if self.carry_alu is not None:
+      no_decay_real.extend(self.carry_alu.no_decay_params())
 
     for b in self.beats:
       muon_params.extend(b.muon_complex_params())
@@ -424,6 +430,9 @@ class WaveV23Solver:
     nb_entries: List[ComplexTensor] = []
     slot_c_probs_list: List[Tensor] = []
     beat_states: List[ComplexTensor] = []
+    alu_digit_probs: List[Tensor] = []
+    alu_gates: List[Tensor] = []
+    carry_reg = self.carry_alu.init_register(bsz) if self.carry_alu is not None else None
 
     # Pre-materialize exact (D, D) Strang operators ONCE for the 4 weight-tied beat blocks
     # (exact float32 equivalence, 12x fewer ButterflyMZI graph stages across 6 breaths)
@@ -431,10 +440,12 @@ class WaveV23Solver:
 
     # 4. 6 Breaths x 4 Beats = 24 Beats
     for k in range(self.n_breaths):
-      # Relative breath-k operand slice injection (shift-equivariant)
+      # Relative breath-k operand slice injection (shift-equivariant) + discrete carry-in
       xk = x_rel[:, k, :]
       u_rel = ComplexTensor(xk @ self.rel_proj_re, xk @ self.rel_proj_im)
       z = z + u_rel * op_mod
+      if self.carry_alu is not None and carry_reg is not None:
+        z = z + self.carry_alu.embed_carry(carry_reg)
 
       mem = ComplexTensor.cat([premises, slots], dim=1)  # (B, 20, D)
       mem_normed = _complex_rms_norm(mem).contiguous()
@@ -453,6 +464,12 @@ class WaveV23Solver:
           z = ComplexTensor(z.re + pr_re, z.im + pr_im)
         if capture_beats:
           beat_states.append(z)
+
+      # Discrete Carry/ALU Register step at Beat 4 (exact base-10 ripple carry)
+      if self.carry_alu is not None and carry_reg is not None:
+        p_dig_k, carry_reg, g_alu_k = self.carry_alu.step(z, op_embed, carry_reg)
+        alu_digit_probs.append(p_dig_k)
+        alu_gates.append(g_alu_k)
 
       # End-of-breath Cutting Board write + confidence + soft eviction + repulsive packing
       z_exp = ComplexTensor(z.re.unsqueeze(1), z.im.unsqueeze(1))
@@ -486,9 +503,19 @@ class WaveV23Solver:
       canon_rows.append(row_k)
     nb_canon = ComplexTensor.stack(canon_rows, dim=1)  # (B, 6, D)
     nb_feat = Tensor.cat(nb_canon.re, nb_canon.im, dim=-1)  # (B, 6, 2D)
-    digit_logits = (nb_feat.reshape(bsz * self.n_breaths, 2 * self.dim) @ self.digit_w + self.digit_b).reshape(
+    wave_digit_logits = (nb_feat.reshape(bsz * self.n_breaths, 2 * self.dim) @ self.digit_w + self.digit_b).reshape(
       bsz, self.n_breaths, 10
     )
+    if self.carry_alu is not None:
+      p_alu = Tensor.stack(*alu_digit_probs, dim=1)  # (B, 6, 10)
+      g_alu = Tensor.stack(*alu_gates, dim=1)        # (B, 6, 1)
+      p_wave = wave_digit_logits.softmax(axis=-1)
+      p_blend = (1.0 - g_alu) * p_wave + g_alu * p_alu
+      digit_logits = (p_blend + 1e-7).log()
+      alu_gate_mean: Optional[Tensor] = g_alu.mean(axis=1).squeeze(-1)  # (B,)
+    else:
+      digit_logits = wave_digit_logits
+      alu_gate_mean = None
 
     # 7. Calibrated Exit Bookend (global sign logits + calibrated refusal confidence c_exit)
     sign_logits, c_exit, c_exit_logit = self.exit_gate(tier7_anchor, notebook, nb_c)
@@ -506,6 +533,7 @@ class WaveV23Solver:
       "tier7_anchor": tier7_anchor,
       "final_slots": slots,
       "beat_states": beat_states,
+      "alu_gate_mean": alu_gate_mean,
     }
 
   def compute_loss(

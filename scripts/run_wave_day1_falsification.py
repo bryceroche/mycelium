@@ -345,8 +345,10 @@ def diagnose_wave_carry_physics(
   beat_states: List[ComplexTensor] = out["beat_states"]  # type: ignore
 
   # Realize all telemetry tensors + all 24 beat states in ONE batched schedule
+  alu_gate_mean: Tensor | None = out.get("alu_gate_mean")  # type: ignore
   beat_tensors = [t for zt in beat_states for t in (zt.re, zt.im)]
-  Tensor.realize(digit_logits, sign_logits, c_exit, nb_c, tier7.re, tier7.im, final_slots.re, final_slots.im, *beat_tensors)
+  extra = [alu_gate_mean] if alu_gate_mean is not None else []
+  Tensor.realize(digit_logits, sign_logits, c_exit, nb_c, tier7.re, tier7.im, final_slots.re, final_slots.im, *beat_tensors, *extra)
   d_pred = digit_logits.argmax(axis=-1).numpy()
   s_pred = sign_logits.argmax(axis=-1).numpy()
   c_np = c_exit.numpy()
@@ -416,6 +418,7 @@ def diagnose_wave_carry_physics(
     "mzi_unitarity_err": mzi_unitarity,
     "prism_max_band_overlap": round(model.prism.max_band_overlap(), 5),
     "cb_min_slot_phase_gap_deg": round(cb_min_gap, 2),
+    "alu_gate_mean": round(float(alu_gate_mean.numpy().mean()), 4) if alu_gate_mean is not None else None,
   }
 
 
@@ -437,6 +440,7 @@ def train_and_eval_wave(
   cb_target_gap_deg: float = 35.0,
   cb_repel_loss_wt: float = 0.25,
   physics_lr_mult: float = 10.0,
+  use_carry_alu: bool = True,
 ) -> Tuple[WaveV23Solver, Dict[str, object]]:
   Tensor.manual_seed(seed)
   model = WaveV23Solver(
@@ -446,6 +450,7 @@ def train_and_eval_wave(
     soft_agc=soft_agc,
     cb_repel_wt=cb_repel_wt,
     cb_target_gap_deg=cb_target_gap_deg,
+    use_carry_alu=use_carry_alu,
   )
   from tinygrad.nn.state import get_parameters
   Tensor.realize(*get_parameters(model))
@@ -492,7 +497,7 @@ def train_and_eval_wave(
   print(
     f"\n[WAVE V2.3] params={n_params:,} | dim={model.dim} (4x{band_dim}), ffn={ffn_dim} | "
     f"agc_cap={agc_cap} ({'soft' if soft_agc else 'hard'}) cb_repel={cb_repel_wt}@{cb_target_gap_deg}deg "
-    f"phys_lr={physics_lr_mult}x | steps={steps}, bs={batch_size}"
+    f"phys_lr={physics_lr_mult}x alu={'ON' if use_carry_alu else 'OFF'} | steps={steps}, bs={batch_size}"
   )
   t0 = time.perf_counter()
 
@@ -769,7 +774,7 @@ def print_summary_table(wave_res: Dict[str, object], base_res: Dict[str, object]
   print(f"  MZI Unitarity ||U^H U - I||:  {p33['mzi_unitarity_err']}")
   print(f"  Learned phi_rj (deg/beat):    {p33['phi_rj_deg_per_beat']}")
   print(f"  Learned sigma mean/beat:      {[s['mean'] for s in p33['sigma_per_beat']]}")
-  print(f"  CuttingBoard min phase gap:   {p33['cb_min_slot_phase_gap_deg']:.2f} deg")
+  print(f"  CuttingBoard min phase gap:   {p33['cb_min_slot_phase_gap_deg']:.2f} deg | ALU gate mean: {p33.get('alu_gate_mean')}")
   print(f"  OOD 3x3 c_exit (exact vs miss): {p33['mean_c_exit_exact']} vs {p33['mean_c_exit_carry_miss']}")
   if p33["rms_per_beat_exact"] and p33["rms_per_beat_carry_miss"]:
     print(f"  OOD 3x3 RMS beat[0,11,23] exact={p33['rms_per_beat_exact'][0]}/{p33['rms_per_beat_exact'][11]}/{p33['rms_per_beat_exact'][23]} vs miss={p33['rms_per_beat_carry_miss'][0]}/{p33['rms_per_beat_carry_miss'][11]}/{p33['rms_per_beat_carry_miss'][23]}")
@@ -793,6 +798,7 @@ def main():
   parser.add_argument("--cb-target-gap", type=float, default=35.0, help="CuttingBoard target slot phase gap (deg)")
   parser.add_argument("--cb-repel-loss-wt", type=float, default=0.25, help="Differentiable CuttingBoard repulsion loss weight")
   parser.add_argument("--physics-lr-mult", type=float, default=10.0, help="LR multiplier for phi_rj and sigma physics dials")
+  parser.add_argument("--no-carry-alu", action="store_true", help="Disable DiscreteCarryALU register (pure continuous wave)")
   parser.add_argument("--mul-3x2-train", type=int, default=0, help="Optional 3x2/2x3 training examples (0 = strictly OOD)")
   parser.add_argument("--out", type=str, default="results/wave_day1_falsification.json", help="Output JSON path")
   args = parser.parse_args()
@@ -829,6 +835,7 @@ def main():
     cb_target_gap_deg=args.cb_target_gap,
     cb_repel_loss_wt=args.cb_repel_loss_wt,
     physics_lr_mult=args.physics_lr_mult,
+    use_carry_alu=not args.no_carry_alu,
   )
 
   _, base_res = train_and_eval_baseline(
