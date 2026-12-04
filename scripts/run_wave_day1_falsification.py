@@ -128,6 +128,7 @@ def measure_per_beat_gradients_wave(
   from tinygrad.nn.state import get_parameters
   for p in get_parameters(model):
     p.grad = None
+  Device[Device.DEFAULT].synchronize()
   return {
     "beat_grad_norms": [round(x, 6) for x in beat_norms],
     "breath_grad_norms": [round(x, 6) for x in breath_norms],
@@ -169,6 +170,7 @@ def measure_per_beat_gradients_baseline(
   from tinygrad.nn.state import get_parameters
   for p in get_parameters(model):
     p.grad = None
+  Device[Device.DEFAULT].synchronize()
   return {
     "beat_grad_norms": [round(x, 6) for x in beat_norms],
     "breath_grad_norms": [round(x, 6) for x in breath_norms],
