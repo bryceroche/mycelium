@@ -462,10 +462,12 @@ def train_and_eval_wave(
   cb_repel_wt: float = 0.85,
   cb_target_gap_deg: float = 35.0,
   cb_repel_loss_wt: float = 0.25,
-  physics_lr_mult: float = 10.0,
+  physics_lr_mult: float = 2.0,
+  grad_clip: float = 1.0,
   use_carry_alu: bool = True,
   carry_gate_bias: float = -3.5,
   carry_aux_wt: float = 0.0,
+  valve_sparse_wt: float = 0.005,
 ) -> Tuple[WaveV23Solver, Dict[str, object]]:
   Tensor.manual_seed(seed)
   model = WaveV23Solver(
@@ -486,6 +488,7 @@ def train_and_eval_wave(
     adam_lr=adam_lr,
     weight_decay=weight_decay,
     physics_lr_mult=physics_lr_mult,
+    grad_clip=grad_clip,
   )
 
   @TinyJit
@@ -502,6 +505,7 @@ def train_and_eval_wave(
         op,
         cb_repel_loss_wt=cb_repel_loss_wt,
         carry_aux_wt=carry_aux_wt,
+        valve_sparse_wt=valve_sparse_wt,
         oracle_carries=oc if carry_aux_wt > 0.0 else None,
       )
       loss.backward()
@@ -532,7 +536,7 @@ def train_and_eval_wave(
   print(
     f"\n[WAVE V2.3] params={n_params:,} | dim={model.dim} (4x{band_dim}), ffn={ffn_dim} | "
     f"agc_cap={agc_cap} ({'soft' if soft_agc else 'hard'}) cb_repel={cb_repel_wt}@{cb_target_gap_deg}deg "
-    f"phys_lr={physics_lr_mult}x alu={'ON' if use_carry_alu else 'OFF'}(gb={carry_gate_bias},aux={carry_aux_wt}) | "
+    f"phys_lr={physics_lr_mult}x clip={grad_clip} alu={'ON' if use_carry_alu else 'OFF'}(gb={carry_gate_bias},aux={carry_aux_wt},vsp={valve_sparse_wt}) | "
     f"steps={steps}, bs={batch_size}"
   )
   t0 = time.perf_counter()
@@ -872,10 +876,12 @@ def main():
   parser.add_argument("--cb-repel-wt", type=float, default=0.85, help="CuttingBoard forward repulsive packing weight")
   parser.add_argument("--cb-target-gap", type=float, default=35.0, help="CuttingBoard target slot phase gap (deg)")
   parser.add_argument("--cb-repel-loss-wt", type=float, default=0.25, help="Differentiable CuttingBoard repulsion loss weight")
-  parser.add_argument("--physics-lr-mult", type=float, default=10.0, help="LR multiplier for phi_rj and sigma physics dials")
+  parser.add_argument("--physics-lr-mult", type=float, default=2.0, help="LR multiplier for phi_rj and sigma physics dials")
+  parser.add_argument("--grad-clip", type=float, default=1.0, help="Global L2 grad norm clip for ComplexCoupledAdamW (0 = off)")
   parser.add_argument("--no-carry-alu", action="store_true", help="Disable DiscreteCarryALU register (pure continuous wave)")
   parser.add_argument("--carry-gate-bias", type=float, default=-3.5, help="Initial logit-residual valve bias (negative = unchoked wave)")
   parser.add_argument("--carry-aux-wt", type=float, default=0.0, help="Optional carry-label aux CE weight (0.0 = pure Option 2)")
+  parser.add_argument("--valve-sparse-wt", type=float, default=0.005, help="Local-growth metabolic sparsity weight on carry valve")
   parser.add_argument("--mul-3x2-train", type=int, default=0, help="Optional 3x2/2x3 training examples (0 = strictly OOD)")
   parser.add_argument("--model", type=str, choices=("both", "wave", "baseline"), default="both", help="Run wave only, baseline only, or both")
   parser.add_argument("--target-params", type=int, default=0, help="Target param count for standalone baseline parity (0 = auto)")
@@ -919,9 +925,11 @@ def main():
       cb_target_gap_deg=args.cb_target_gap,
       cb_repel_loss_wt=args.cb_repel_loss_wt,
       physics_lr_mult=args.physics_lr_mult,
+      grad_clip=args.grad_clip,
       use_carry_alu=not args.no_carry_alu,
       carry_gate_bias=args.carry_gate_bias,
       carry_aux_wt=args.carry_aux_wt,
+      valve_sparse_wt=args.valve_sparse_wt,
     )
 
   if args.model in ("both", "baseline"):

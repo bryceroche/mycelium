@@ -342,7 +342,8 @@ class WaveV23Solver:
     muon_lr: float = 1.5e-2,
     adam_lr: float = 2.5e-3,
     weight_decay: float = 1e-2,
-    physics_lr_mult: float = 10.0,
+    physics_lr_mult: float = 2.0,
+    grad_clip: float = 1.0,
   ) -> Tuple[ComplexMuon, ComplexCoupledAdamW]:
     """Partition ALL parameters cleanly into ComplexMuon (2D complex) + ComplexCoupledAdamW (zero WD on MZI)."""
     muon_params: List[ComplexTensor] = [self.cb_write.weight]
@@ -397,6 +398,7 @@ class WaveV23Solver:
       b2=0.99,
       weight_decay=weight_decay,
       lr_mult_map=lr_mult_map,
+      grad_clip=grad_clip,
     )
     return opt_muon, opt_adam
 
@@ -570,7 +572,7 @@ class WaveV23Solver:
     conf_wt: float = 0.5,
     cb_repel_loss_wt: float = 0.25,
     carry_aux_wt: float = 0.0,
-    valve_sparse_wt: float = 0.002,
+    valve_sparse_wt: float = 0.005,
     oracle_carries: Optional[Tensor] = None,
   ) -> Tuple[Tensor, Dict[str, Tensor]]:
     """Compute unified Day-1 V2.3 training loss with oracle-supervised c_i and Matryoshka Band-0."""

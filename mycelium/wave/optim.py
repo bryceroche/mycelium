@@ -209,10 +209,12 @@ class ComplexCoupledAdamW:
     eps: float = 1e-8,
     weight_decay: float = 0.01,
     lr_mult_map: Optional[dict] = None,
+    grad_clip: float = 0.0,
   ):
     self.complex_params: List[ComplexTensor] = list(complex_params)
     self.no_decay_ids: Set[int] = {id(t) for t in no_decay_params}
     self.lr_mult_map: dict = dict(lr_mult_map) if lr_mult_map is not None else {}
+    self.grad_clip = float(grad_clip)
 
     # Deduplicate real_params + no_decay_params preserving order
     seen: Set[int] = set()
@@ -281,12 +283,31 @@ class ComplexCoupledAdamW:
     bc2 = 1.0 - new_b2_pow
     to_realize: List[Tensor] = [self.b1_pow, self.b2_pow]
 
+    # Optional phase-preserving global L2 gradient norm clipping (single scalar applied to both re & im)
+    clip_scale: Optional[Tensor] = None
+    if self.grad_clip > 0.0:
+      sq_terms: List[Tensor] = []
+      for p in self.complex_params:
+        if p.re.grad is not None:
+          sq_terms.append(p.re.grad.detach().square().sum())
+        if p.im.grad is not None:
+          sq_terms.append(p.im.grad.detach().square().sum())
+      for p in self.real_params:
+        if p.grad is not None:
+          sq_terms.append(p.grad.detach().square().sum())
+      if sq_terms:
+        total_norm = (Tensor.stack(*sq_terms).sum() + 1e-12).sqrt()
+        clip_scale = (self.grad_clip / (total_norm + 1e-6)).clip(0.0, 1.0)
+
     # 1. Complex-coupled parameters
     for i, p in enumerate(self.complex_params):
       if p.re.grad is None and p.im.grad is None:
         continue
       g_re = p.re.grad.detach() if p.re.grad is not None else Tensor.zeros_like(p.re)
       g_im = p.im.grad.detach() if p.im.grad is not None else Tensor.zeros_like(p.im)
+      if clip_scale is not None:
+        g_re = g_re * clip_scale
+        g_im = g_im * clip_scale
 
       m_re = (self.c_m[i].re * self.b1 + g_re * (1.0 - self.b1)).contiguous()
       m_im = (self.c_m[i].im * self.b1 + g_im * (1.0 - self.b1)).contiguous()
@@ -318,6 +339,8 @@ class ComplexCoupledAdamW:
       if p.grad is None:
         continue
       g = p.grad.detach()
+      if clip_scale is not None:
+        g = g * clip_scale
       m = (self.r_m[i] * self.b1 + g * (1.0 - self.b1)).contiguous()
       v = (self.r_v[i] * self.b2 + (g * g) * (1.0 - self.b2)).contiguous()
       self.r_m[i].assign(m)
