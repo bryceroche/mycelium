@@ -346,8 +346,9 @@ def diagnose_wave_carry_physics(
 
   # Realize all telemetry tensors + all 24 beat states in ONE batched schedule
   alu_gate_mean: Tensor | None = out.get("alu_gate_mean")  # type: ignore
+  carry_probs: Tensor | None = out.get("carry_probs")      # type: ignore
   beat_tensors = [t for zt in beat_states for t in (zt.re, zt.im)]
-  extra = [alu_gate_mean] if alu_gate_mean is not None else []
+  extra = [t for t in (alu_gate_mean, carry_probs) if t is not None]
   Tensor.realize(digit_logits, sign_logits, c_exit, nb_c, tier7.re, tier7.im, final_slots.re, final_slots.im, *beat_tensors, *extra)
   d_pred = digit_logits.argmax(axis=-1).numpy()
   s_pred = sign_logits.argmax(axis=-1).numpy()
@@ -398,6 +399,12 @@ def diagnose_wave_carry_physics(
     mzi_unitarity.append(round(err, 7))
 
   cb_min_gap = float(min_slot_phase_gap_deg(final_slots).min().item())
+  carry_entropy_bits = None
+  carry_sharpness = None
+  if carry_probs is not None and model.carry_alu is not None:
+    cp_np = np.clip(carry_probs.numpy(), 1e-8, 1.0)
+    carry_entropy_bits = round(float((-cp_np * np.log2(cp_np)).sum(axis=-1).mean()), 4)
+    carry_sharpness = round(float(model.carry_alu.sharpness().item()), 4)
 
   return {
     "n_diag": n,
@@ -419,6 +426,8 @@ def diagnose_wave_carry_physics(
     "prism_max_band_overlap": round(model.prism.max_band_overlap(), 5),
     "cb_min_slot_phase_gap_deg": round(cb_min_gap, 2),
     "alu_gate_mean": round(float(alu_gate_mean.numpy().mean()), 4) if alu_gate_mean is not None else None,
+    "carry_sharpness": carry_sharpness,
+    "carry_entropy_bits": carry_entropy_bits,
   }
 
 
@@ -441,6 +450,8 @@ def train_and_eval_wave(
   cb_repel_loss_wt: float = 0.25,
   physics_lr_mult: float = 10.0,
   use_carry_alu: bool = True,
+  carry_gate_bias: float = -3.5,
+  carry_aux_wt: float = 0.0,
 ) -> Tuple[WaveV23Solver, Dict[str, object]]:
   Tensor.manual_seed(seed)
   model = WaveV23Solver(
@@ -451,6 +462,7 @@ def train_and_eval_wave(
     cb_repel_wt=cb_repel_wt,
     cb_target_gap_deg=cb_target_gap_deg,
     use_carry_alu=use_carry_alu,
+    carry_gate_bias=carry_gate_bias,
   )
   from tinygrad.nn.state import get_parameters
   Tensor.realize(*get_parameters(model))
@@ -463,12 +475,21 @@ def train_and_eval_wave(
   )
 
   @TinyJit
-  def train_step(xg: Tensor, xp: Tensor, xr: Tensor, yd: Tensor, ys: Tensor, yc: Tensor, op: Tensor):
+  def train_step(xg: Tensor, xp: Tensor, xr: Tensor, yd: Tensor, ys: Tensor, yc: Tensor, op: Tensor, oc: Tensor):
     with Tensor.train():
       opt_muon.zero_grad()
       opt_adam.zero_grad()
       out = model.forward(xg, xp, xr)
-      loss, parts = model.compute_loss(out, yd, ys, yc, op, cb_repel_loss_wt=cb_repel_loss_wt)
+      loss, parts = model.compute_loss(
+        out,
+        yd,
+        ys,
+        yc,
+        op,
+        cb_repel_loss_wt=cb_repel_loss_wt,
+        carry_aux_wt=carry_aux_wt,
+        oracle_carries=oc if carry_aux_wt > 0.0 else None,
+      )
       loss.backward()
       # Phase 1: realize ALL grads + loss outputs together in a single backward schedule
       grads = opt_muon.grad_tensors() + opt_adam.grad_tensors()
@@ -497,7 +518,8 @@ def train_and_eval_wave(
   print(
     f"\n[WAVE V2.3] params={n_params:,} | dim={model.dim} (4x{band_dim}), ffn={ffn_dim} | "
     f"agc_cap={agc_cap} ({'soft' if soft_agc else 'hard'}) cb_repel={cb_repel_wt}@{cb_target_gap_deg}deg "
-    f"phys_lr={physics_lr_mult}x alu={'ON' if use_carry_alu else 'OFF'} | steps={steps}, bs={batch_size}"
+    f"phys_lr={physics_lr_mult}x alu={'ON' if use_carry_alu else 'OFF'}(gb={carry_gate_bias},aux={carry_aux_wt}) | "
+    f"steps={steps}, bs={batch_size}"
   )
   t0 = time.perf_counter()
 
@@ -521,6 +543,7 @@ def train_and_eval_wave(
       Tensor(train_ds.y_sign[b_idx]),
       Tensor(train_ds.y_coarse[b_idx]),
       Tensor(train_ds.op_label[b_idx]),
+      Tensor(train_ds.oracle_carries[b_idx]),
     )
     lv = float(l_tot.item())
     loss_ema = lv if step == 1 else (0.95 * loss_ema + 0.05 * lv)
@@ -774,7 +797,10 @@ def print_summary_table(wave_res: Dict[str, object], base_res: Dict[str, object]
   print(f"  MZI Unitarity ||U^H U - I||:  {p33['mzi_unitarity_err']}")
   print(f"  Learned phi_rj (deg/beat):    {p33['phi_rj_deg_per_beat']}")
   print(f"  Learned sigma mean/beat:      {[s['mean'] for s in p33['sigma_per_beat']]}")
-  print(f"  CuttingBoard min phase gap:   {p33['cb_min_slot_phase_gap_deg']:.2f} deg | ALU gate mean: {p33.get('alu_gate_mean')}")
+  print(
+    f"  CuttingBoard min phase gap:   {p33['cb_min_slot_phase_gap_deg']:.2f} deg | "
+    f"ALU gate={p33.get('alu_gate_mean')} sharp={p33.get('carry_sharpness')} H={p33.get('carry_entropy_bits')}b"
+  )
   print(f"  OOD 3x3 c_exit (exact vs miss): {p33['mean_c_exit_exact']} vs {p33['mean_c_exit_carry_miss']}")
   if p33["rms_per_beat_exact"] and p33["rms_per_beat_carry_miss"]:
     print(f"  OOD 3x3 RMS beat[0,11,23] exact={p33['rms_per_beat_exact'][0]}/{p33['rms_per_beat_exact'][11]}/{p33['rms_per_beat_exact'][23]} vs miss={p33['rms_per_beat_carry_miss'][0]}/{p33['rms_per_beat_carry_miss'][11]}/{p33['rms_per_beat_carry_miss'][23]}")
@@ -799,12 +825,17 @@ def main():
   parser.add_argument("--cb-repel-loss-wt", type=float, default=0.25, help="Differentiable CuttingBoard repulsion loss weight")
   parser.add_argument("--physics-lr-mult", type=float, default=10.0, help="LR multiplier for phi_rj and sigma physics dials")
   parser.add_argument("--no-carry-alu", action="store_true", help="Disable DiscreteCarryALU register (pure continuous wave)")
+  parser.add_argument("--carry-gate-bias", type=float, default=-3.5, help="Initial logit-residual valve bias (negative = unchoked wave)")
+  parser.add_argument("--carry-aux-wt", type=float, default=0.0, help="Optional carry-label aux CE weight (0.0 = pure Option 2)")
   parser.add_argument("--mul-3x2-train", type=int, default=0, help="Optional 3x2/2x3 training examples (0 = strictly OOD)")
+  parser.add_argument("--model", type=str, choices=("both", "wave", "baseline"), default="both", help="Run wave only, baseline only, or both")
+  parser.add_argument("--target-params", type=int, default=0, help="Target param count for standalone baseline parity (0 = auto)")
+  parser.add_argument("--wave-json", type=str, default="", help="Optional Wave JSON path to read target_params and merge combined report")
   parser.add_argument("--out", type=str, default="results/wave_day1_falsification.json", help="Output JSON path")
   args = parser.parse_args()
 
   dev = Device[Device.DEFAULT]
-  print(f"=== Section 4 Day-1 Falsification Benchmark | Device={Device.DEFAULT} ({getattr(dev, 'arch', 'cpu')}) ===")
+  print(f"=== Section 4 Day-1 Falsification Benchmark ({args.model}) | Device={Device.DEFAULT} ({getattr(dev, 'arch', 'cpu')}) ===")
 
   splits = build_day1_splits(seed=args.seed, n_mul_3x2_train=args.mul_3x2_train)
   print(
@@ -812,54 +843,97 @@ def main():
     f"mul_3x2_ood={len(splits['mul_3x2_ood']):,} | mul_3x3_ood={len(splits['mul_3x3_ood']):,}"
   )
 
-  # Pre-generate exact identical minibatch schedule for both models (strict parity)
+  # Pre-generate exact identical minibatch schedule for both models (strict parity across separate OS processes)
   rng = np.random.default_rng(args.seed + 7)
   n_train = len(splits["train"])
   batch_indices = rng.integers(0, n_train, size=(args.steps, args.batch_size), dtype=np.int64)
 
-  _, wave_res = train_and_eval_wave(
-    splits=splits,
-    steps=args.steps,
-    batch_size=args.batch_size,
-    eval_every=args.eval_every,
-    muon_lr=args.muon_lr,
-    adam_lr=args.adam_lr,
-    weight_decay=args.wd,
-    seed=args.seed,
-    band_dim=args.band_dim,
-    ffn_dim=args.ffn_dim,
-    batch_indices=batch_indices,
-    agc_cap=args.agc_cap,
-    soft_agc=not args.hard_agc,
-    cb_repel_wt=args.cb_repel_wt,
-    cb_target_gap_deg=args.cb_target_gap,
-    cb_repel_loss_wt=args.cb_repel_loss_wt,
-    physics_lr_mult=args.physics_lr_mult,
-    use_carry_alu=not args.no_carry_alu,
-  )
+  wave_res = None
+  base_res = None
 
-  _, base_res = train_and_eval_baseline(
-    splits=splits,
-    target_params=int(wave_res["params"]),
-    steps=args.steps,
-    batch_size=args.batch_size,
-    eval_every=args.eval_every,
-    muon_lr=args.muon_lr,
-    adam_lr=args.adam_lr,
-    weight_decay=args.wd,
-    seed=args.seed,
-    batch_indices=batch_indices,
-  )
+  if args.model in ("both", "wave"):
+    _, wave_res = train_and_eval_wave(
+      splits=splits,
+      steps=args.steps,
+      batch_size=args.batch_size,
+      eval_every=args.eval_every,
+      muon_lr=args.muon_lr,
+      adam_lr=args.adam_lr,
+      weight_decay=args.wd,
+      seed=args.seed,
+      band_dim=args.band_dim,
+      ffn_dim=args.ffn_dim,
+      batch_indices=batch_indices,
+      agc_cap=args.agc_cap,
+      soft_agc=not args.hard_agc,
+      cb_repel_wt=args.cb_repel_wt,
+      cb_target_gap_deg=args.cb_target_gap,
+      cb_repel_loss_wt=args.cb_repel_loss_wt,
+      physics_lr_mult=args.physics_lr_mult,
+      use_carry_alu=not args.no_carry_alu,
+      carry_gate_bias=args.carry_gate_bias,
+      carry_aux_wt=args.carry_aux_wt,
+    )
 
-  print_summary_table(wave_res, base_res)
+  if args.model in ("both", "baseline"):
+    loaded_wave_payload = None
+    if wave_res is None and args.wave_json:
+      with open(args.wave_json) as wf:
+        loaded_wave_payload = json.load(wf)
+      wave_res = loaded_wave_payload.get("wave")
+
+    target_params = int(args.target_params)
+    if target_params <= 0:
+      if wave_res is not None:
+        target_params = int(wave_res["params"])
+      else:
+        tmp_wave = WaveV23Solver(
+          band_dim=args.band_dim,
+          ffn_dim=args.ffn_dim,
+          use_carry_alu=not args.no_carry_alu,
+          carry_gate_bias=args.carry_gate_bias,
+        )
+        target_params = tmp_wave.count_parameters()
+        del tmp_wave
+
+    _, base_res = train_and_eval_baseline(
+      splits=splits,
+      target_params=target_params,
+      steps=args.steps,
+      batch_size=args.batch_size,
+      eval_every=args.eval_every,
+      muon_lr=args.muon_lr,
+      adam_lr=args.adam_lr,
+      weight_decay=args.wd,
+      seed=args.seed,
+      batch_indices=batch_indices,
+    )
+
+  if wave_res is not None and base_res is not None:
+    print_summary_table(wave_res, base_res)
+  elif wave_res is not None:
+    wv = wave_res["final_val_id"]        # type: ignore
+    w32 = wave_res["final_mul_3x2_ood"]  # type: ignore
+    w33 = wave_res["final_mul_3x3_ood"]  # type: ignore
+    p33 = wave_res["wave_physics_mul_3x3"]  # type: ignore
+    print(
+      f"\n[WAVE FINAL] params={wave_res['params']:,} | ID={wv['exact_match']*100:.2f}% "
+      f"(add={wv['per_task']['mod_add']['exact_match']*100:.1f}% aff={wv['per_task']['mod_affine']['exact_match']*100:.1f}% "
+      f"lin={wv['per_task']['linear_eq']['exact_match']*100:.1f}% 2x2={wv['mul_subtypes']['mul_2x2']*100:.1f}%) | "
+      f"OOD3x2={w32['exact_match']*100:.2f}% OOD3x3={w33['exact_match']*100:.2f}% | "
+      f"ECE={wv['refusal']['ece']:.4f} AURC={wv['refusal']['aurc']:.4f} | "
+      f"ALU gate={p33.get('alu_gate_mean')} sharp={p33.get('carry_sharpness')} H={p33.get('carry_entropy_bits')}b"
+    )
 
   os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
-  payload = {
+  payload: Dict[str, object] = {
     "config": vars(args),
     "device": f"{Device.DEFAULT} ({getattr(dev, 'arch', 'cpu')})",
-    "wave": wave_res,
-    "baseline": base_res,
   }
+  if wave_res is not None:
+    payload["wave"] = wave_res
+  if base_res is not None:
+    payload["baseline"] = base_res
   with open(args.out, "w") as f:
     json.dump(payload, f, indent=2)
   print(f"\nSaved full telemetry report to {args.out}")
