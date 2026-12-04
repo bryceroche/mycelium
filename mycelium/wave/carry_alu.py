@@ -1,29 +1,25 @@
-"""Gated Keyed Discrete Carry Register for Mycelium Wave (V2.3 — Run 5 / Option 2).
+"""Gated Keyed Carry Register with 5-Harmonic Z_10 Phase Binding & Conjugate Unbinding (Run 7).
 
-Replaces Run 4's blurry probability convolution (which had a zero-gradient saddle when
-convolving with a uniform initial carry) with sharp, compressed, keyed message passing:
+Replaces Run 6's carry-digit MLP (which tried to memorize the (local_sum, carry) SQL
+cross-join and stalled on d1 despite 99.1% carry accuracy) with pure Concept x
+Transformation wave rotation on the 5-harmonic Z_10 Fourier clock (m = 1..5):
 
-  - Continuous Wave Core (Run 2 conservative MZI + Strang + CuttingBoard + Notebook)
-    handles global map navigation, multi-step algebra, and calibrated confidence,
-    running 100% unchoked from Step 1.
-  - DiscreteCarryALU maintains a compressed discrete-keyed carry packet r_k over
-    K = 32 keys across breaths k = 0..5 (little-endian), decoupled from wave AGC.
-
-At each breath k:
-  1. Digital -> Wave: embeds discrete carry-in key distribution r_k (B, 32) gently
-     into the complex wave state z before the 4 beats run.
-  2. Wave -> Digital (at Beat 4): reads RMS-normalized wave state [z_norm.re, z_norm.im]
-     together with the previous carry key message (r_k @ carry_keys) and computes:
-       - carry_logits_next (B, 32) -> sharpened discrete carry packet
-           r_{k+1} = softmax(carry_logits_next * sharpness)
-       - carry_digit_logits (B, 10) -> direct logit-space digit correction
-       - g_alu (B, 1) -> learned valve in [0, 1] initialized clearly closed
-           (gate_b = -3.5 -> ~2.9%) so Run 2's wave turbine spools up unchoked.
-  3. Logit-space residual coupling in WaveV23Solver:
-       digit_logits = wave_digit_logits + g_alu * carry_digit_logits
-
-Zero task-specific formulas and zero extra carry labels by default (carry_aux_wt=0.0).
-Optional --carry-aux-wt > 0 supervises carry_logits_next directly as Option 1 backup.
+  - Concept (local column ones digit):
+      Decoded directly from the Beat-4 complex wave state z_norm (NO carry input,
+      NO cross-join MLP) into 5 complex harmonic phasors psi_m in C (m = 1..5),
+      soft-normalized onto the unit disk.
+  - Transformation (grounded discrete carry rotation):
+      T_m(r_k) = sum_{c=0}^{31} r_k[c] * exp(i * 2*pi*m*(c mod 10) / 10)
+      Rotates all 5 clocks simultaneously by carry_in mod 10.
+  - Phase Binding (complex multiplication):
+      phi_m = psi_m * T_m(r_k)   -> adds angles mod 10 across all 5 harmonics at once.
+  - Conjugate Unbinding (Hermitian clock readout):
+      logit(d) = sum_{m=1}^{5} w_m * Re(phi_m * conj(exp(i * 2*pi*m*d / 10)))
+      With Parseval weights [2, 2, 2, 2, 1], this forms an exact Kronecker delta on Z_10
+      (+1 on the true digit, 0 on all 9 wrong digits) with zero lookup-table memorization.
+  - Logit-space residual coupling in WaveV23Solver:
+      digit_logits = wave_digit_logits + g_alu * carry_digit_logits
+      (gate_b = -3.5 -> ~3% initial valve so the main Wave core spools up unchoked).
 """
 from __future__ import annotations
 import math
@@ -34,17 +30,44 @@ from mycelium.wave.complex_tensor import ComplexTensor
 
 CARRY_STATES = 32   # Discrete carry keys 0..31 (covers max 3x3 mul carry = 26 < 32)
 KEY_DIM = 32        # Compressed carry key message width
+N_HARMONICS = 5     # Exact Z_10 Fourier harmonics m = 1, 2, 3, 4, 5 (10 = 2 x 5)
 
-_INIT_CARRY_CACHE: dict = {}
+_Z10_CLOCK_CACHE: dict = {}
 
 
-def _get_init_carry(device: str) -> Tensor:
-  """Return pre-realized exact one-hot zero carry e_0 on `device` (excluded from get_parameters)."""
-  if device not in _INIT_CARRY_CACHE:
+def _get_z10_clock_tables(device: str) -> Tuple[Tensor, Tensor, Tensor, Tensor, Tensor]:
+  """Return pre-realized Z_10 harmonic clock & e_0 tables on `device` (outside get_parameters)."""
+  if device not in _Z10_CLOCK_CACHE:
     init_carry = np.zeros((1, CARRY_STATES), dtype=np.float32)
     init_carry[0, 0] = 1.0
-    _INIT_CARRY_CACHE[device] = Tensor(init_carry, device=device, requires_grad=False).realize()
-  return _INIT_CARRY_CACHE[device]
+
+    # Carry transformation phasors: C_COS[c, m-1] = cos(2*pi*m*(c % 10)/10), shape (32, 5)
+    c_cos = np.zeros((CARRY_STATES, N_HARMONICS), dtype=np.float32)
+    c_sin = np.zeros((CARRY_STATES, N_HARMONICS), dtype=np.float32)
+    for c in range(CARRY_STATES):
+      c10 = c % 10
+      for m in range(1, N_HARMONICS + 1):
+        ang = 2.0 * math.pi * m * c10 / 10.0
+        c_cos[c, m - 1] = math.cos(ang)
+        c_sin[c, m - 1] = math.sin(ang)
+
+    # Conjugate unbinding clock basis: D_COS[m-1, d] = cos(2*pi*m*d/10), shape (5, 10)
+    d_cos = np.zeros((N_HARMONICS, 10), dtype=np.float32)
+    d_sin = np.zeros((N_HARMONICS, 10), dtype=np.float32)
+    for m in range(1, N_HARMONICS + 1):
+      for d in range(10):
+        ang = 2.0 * math.pi * m * d / 10.0
+        d_cos[m - 1, d] = math.cos(ang)
+        d_sin[m - 1, d] = math.sin(ang)
+
+    _Z10_CLOCK_CACHE[device] = (
+      Tensor(init_carry, device=device, requires_grad=False).realize(),
+      Tensor(c_cos, device=device, requires_grad=False).realize(),
+      Tensor(c_sin, device=device, requires_grad=False).realize(),
+      Tensor(d_cos, device=device, requires_grad=False).realize(),
+      Tensor(d_sin, device=device, requires_grad=False).realize(),
+    )
+  return _Z10_CLOCK_CACHE[device]
 
 
 def _rms_norm_complex_feat(z: ComplexTensor, eps: float = 1e-6) -> Tensor:
@@ -54,7 +77,7 @@ def _rms_norm_complex_feat(z: ComplexTensor, eps: float = 1e-6) -> Tensor:
 
 
 class DiscreteCarryALU:
-  """Gated, compressed, keyed discrete carry register coupled in logit space to WaveV23Solver."""
+  """Keyed carry register with 5-harmonic Z_10 Phase Binding & Conjugate Unbinding."""
 
   def __init__(
     self,
@@ -71,22 +94,21 @@ class DiscreteCarryALU:
     self.key_dim = key_dim
     self.gate_bias_init = float(gate_bias_init)
 
-    # Pre-warm e_0 constant on active device (module cache, outside self.__dict__)
-    _get_init_carry(Device.DEFAULT)
+    # Pre-warm Z_10 clock & e_0 constants on active device (module cache, outside self.__dict__)
+    _get_z10_clock_tables(Device.DEFAULT)
 
-    # 1. Compressed carry key codebook (32 discrete keys -> key_dim message)
+    # 1. Compressed carry key codebook (32 discrete keys -> key_dim message for carry transition)
     self.carry_keys = (Tensor.randn(CARRY_STATES, key_dim, dtype=dtypes.float32) * 0.7).contiguous()
     self.carry_keys.requires_grad = True
 
-    # 2. Digital -> Wave: gentle complex carry-in key injection (32 -> D complex)
-    # Small scale (~2.5% of wave RMS at init) so entry prism & algebra turbine stay unchoked
+    # 2. Digital -> Wave: gentle complex carry-in key injection (32 -> D complex, gated by prev_alu_gate)
     c_scale = 0.20 / math.sqrt(dim)
     self.carry_in_re = (Tensor.randn(CARRY_STATES, dim, dtype=dtypes.float32) * c_scale).contiguous()
     self.carry_in_im = (Tensor.randn(CARRY_STATES, dim, dtype=dtypes.float32) * c_scale).contiguous()
     self.carry_in_re.requires_grad = True
     self.carry_in_im.requires_grad = True
 
-    # 3. Joint message-passing transition from [z_norm.re, z_norm.im, carry_msg_prev]
+    # 3. Carry-out state predictor r_k -> r_{k+1} (proven 99.1% carry accuracy in Run 6)
     in_w = 2 * dim + key_dim
     s1 = 1.0 / math.sqrt(in_w)
     s2 = 1.0 / math.sqrt(hidden_dim)
@@ -94,26 +116,40 @@ class DiscreteCarryALU:
     self.dec_b1 = Tensor.zeros(hidden_dim, dtype=dtypes.float32, requires_grad=True)
     self.dec_w1.requires_grad = True
 
-    # Next-breath discrete carry packet logits (32 keys) + learned sharpness compression dial
     self.carry_w = (Tensor.randn(hidden_dim, CARRY_STATES, dtype=dtypes.float32) * s2).contiguous()
     self.carry_b = Tensor.zeros(CARRY_STATES, dtype=dtypes.float32, requires_grad=True)
     self.carry_w.requires_grad = True
     self.log_sharp = Tensor.full((1,), math.log(max(init_sharpness, 0.5)), dtype=dtypes.float32, requires_grad=True)
 
-    # Direct logit-space digit residual readout (O(1) gradient from Step 1, zero uniform convolution)
-    self.digit_w = (Tensor.randn(hidden_dim, 10, dtype=dtypes.float32) * s2).contiguous()
-    self.digit_b = Tensor.zeros(10, dtype=dtypes.float32, requires_grad=True)
-    self.digit_w.requires_grad = True
+    # 4. Pure 5-Harmonic Concept Decoder from z_norm ALONE (ZERO carry input, ZERO cross-join MLP)
+    c_in = 2 * dim
+    cs = 1.0 / math.sqrt(c_in)
+    self.concept_re_w = (Tensor.randn(c_in, N_HARMONICS, dtype=dtypes.float32) * cs).contiguous()
+    self.concept_im_w = (Tensor.randn(c_in, N_HARMONICS, dtype=dtypes.float32) * cs).contiguous()
+    self.concept_re_b = Tensor.zeros(N_HARMONICS, dtype=dtypes.float32, requires_grad=True)
+    self.concept_im_b = Tensor.zeros(N_HARMONICS, dtype=dtypes.float32, requires_grad=True)
+    self.concept_re_w.requires_grad = True
+    self.concept_im_w.requires_grad = True
 
-    # 4. Learned logit-residual valve g_alu in [0, 1] from [op_embed, z_norm, carry_msg_prev]
-    # Initialized clearly negative (default -3.5 -> ~2.9%) so wave core spools up unchoked
+    # Learned Parseval harmonic gains (initialized in exact 2:2:2:2:1 Z_10 Kronecker delta ratio)
+    self.harm_gain = Tensor(np.array([1.5, 1.5, 1.5, 1.5, 0.75], dtype=np.float32), requires_grad=True)
+
+    # 5. Learned logit-residual valve g_alu in [0, 1] from [op_embed, z_norm, carry_msg_prev]
     g_in = op_dim + 2 * dim + key_dim
     self.gate_w = (Tensor.randn(g_in, 1, dtype=dtypes.float32) * (0.5 / math.sqrt(g_in))).contiguous()
     self.gate_b = Tensor.full((1,), self.gate_bias_init, dtype=dtypes.float32, requires_grad=True)
     self.gate_w.requires_grad = True
 
   def no_decay_params(self) -> List[Tensor]:
-    return [self.dec_b1, self.carry_b, self.digit_b, self.gate_b, self.log_sharp]
+    return [
+      self.dec_b1,
+      self.carry_b,
+      self.concept_re_b,
+      self.concept_im_b,
+      self.harm_gain,
+      self.gate_b,
+      self.log_sharp,
+    ]
 
   def sharpness(self) -> Tensor:
     """Positive inverse-temperature compression dial bounded in [0.5, 8.2]."""
@@ -121,11 +157,43 @@ class DiscreteCarryALU:
 
   def init_register(self, batch_size: int) -> Tensor:
     """Exact one-hot zero carry register r_0 = e_0 of shape (B, 32)."""
-    return _get_init_carry(self.dec_w1.device).expand(batch_size, CARRY_STATES)
+    init_carry, _, _, _, _ = _get_z10_clock_tables(self.dec_w1.device)
+    return init_carry.expand(batch_size, CARRY_STATES)
 
   def embed_carry(self, r_k: Tensor) -> ComplexTensor:
     """Project discrete carry key distribution r_k (B, 32) into complex wave injection (B, D)."""
     return ComplexTensor(r_k @ self.carry_in_re, r_k @ self.carry_in_im)
+
+  def phase_bind_unbind_digit(self, z_feat: Tensor, r_k: Tensor) -> Tensor:
+    """Pure 5-harmonic Z_10 Phase Binding (Concept x Transformation) + Conjugate Unbinding.
+
+    Args:
+      z_feat: AGC-decoupled normalized wave state [z_norm.re, z_norm.im] of shape (B, 2D)
+      r_k:    Incoming discrete carry register distribution of shape (B, 32)
+
+    Returns:
+      carry_digit_logits of shape (B, 10)
+    """
+    _, c_cos, c_sin, d_cos, d_sin = _get_z10_clock_tables(z_feat.device)
+
+    # 1. Concept: local column ones-digit wave across 5 harmonics (decoded from z_norm alone)
+    psi_re_raw = z_feat @ self.concept_re_w + self.concept_re_b  # (B, 5)
+    psi_im_raw = z_feat @ self.concept_im_w + self.concept_im_b  # (B, 5)
+    mag = (psi_re_raw.square() + psi_im_raw.square() + 0.25).sqrt()
+    psi_re = psi_re_raw / mag
+    psi_im = psi_im_raw / mag
+
+    # 2. Transformation: carry_in mod 10 rotation across all 5 clocks
+    t_re = r_k @ c_cos  # (B, 5)
+    t_im = r_k @ c_sin  # (B, 5)
+
+    # 3. Phase Binding: complex multiply phi = psi * T(r_k) -> adds angles mod 10
+    phi_re = psi_re * t_re - psi_im * t_im  # (B, 5)
+    phi_im = psi_re * t_im + psi_im * t_re  # (B, 5)
+
+    # 4. Conjugate Unbinding: Re(phi * conj(exp(i*2*pi*m*d/10))) = phi_re*cos + phi_im*sin
+    w_h = self.harm_gain.clip(0.1, 8.0)  # (5,)
+    return (phi_re * w_h) @ d_cos + (phi_im * w_h) @ d_sin  # (B, 10)
 
   def step(
     self,
@@ -133,25 +201,24 @@ class DiscreteCarryALU:
     op_embed: Tensor,
     r_k: Tensor,
   ) -> Tuple[Tensor, Tensor, Tensor, Tensor]:
-    """Execute one breath of keyed carry message passing at Beat 4.
-
-    Args:
-      z:        Beat-4 complex wave state (B, D)
-      op_embed: Operator embedding from SpectralEntryPrism (B, op_dim)
-      r_k:      Incoming discrete carry packet (B, 32)
+    """Execute one breath of carry state update + 5-harmonic Phase Binding readout at Beat 4.
 
     Returns:
       (carry_digit_logits (B, 10), r_next (B, 32), g_alu (B, 1), carry_logits (B, 32))
     """
     z_feat = _rms_norm_complex_feat(z)            # (B, 2D)
     carry_msg = r_k @ self.carry_keys             # (B, key_dim)
-    joint = Tensor.cat(z_feat, carry_msg, dim=-1) # (B, 2D + key_dim)
+
+    # Next-breath discrete carry register transition r_k -> r_{k+1}
+    joint = Tensor.cat(z_feat, carry_msg, dim=-1)
     h = (joint @ self.dec_w1 + self.dec_b1).silu()
+    carry_logits = h @ self.carry_w + self.carry_b
+    r_next = (carry_logits * self.sharpness()).softmax(axis=-1)
 
-    carry_logits = h @ self.carry_w + self.carry_b                 # (B, 32)
-    r_next = (carry_logits * self.sharpness()).softmax(axis=-1)    # (B, 32)
-    carry_digit_logits = h @ self.digit_w + self.digit_b           # (B, 10)
+    # Zero-MLP digit readout via 5-harmonic Phase Binding + Conjugate Unbinding
+    carry_digit_logits = self.phase_bind_unbind_digit(z_feat, r_k)
 
+    # Learned task/breath valve g_alu in [0, 1]
     g_in = Tensor.cat(op_embed, z_feat, carry_msg, dim=-1)
-    g_alu = (g_in @ self.gate_w + self.gate_b).sigmoid()           # (B, 1)
+    g_alu = (g_in @ self.gate_w + self.gate_b).sigmoid()
     return carry_digit_logits, r_next, g_alu, carry_logits
