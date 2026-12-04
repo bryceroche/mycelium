@@ -306,8 +306,8 @@ class WaveV23Solver:
     self.digit_b = Tensor.zeros(10, dtype=dtypes.float32, requires_grad=True)
     self.digit_w.requires_grad = True
 
-    # 9. CalibratedExitGate: sign logits (2) + calibrated refusal confidence c_exit
-    self.exit_gate = CalibratedExitGate(dim=self.dim, out_dim=2, n_breaths=n_breaths)
+    # 9. CalibratedExitGate: sign logits (2) + calibrated refusal confidence c_exit (with train dropout)
+    self.exit_gate = CalibratedExitGate(dim=self.dim, out_dim=2, n_breaths=n_breaths, conf_dropout=0.25)
 
     # 10. Optional Gated Keyed Discrete Carry Register (logit-space residual)
     self.carry_alu: Optional[DiscreteCarryALU] = (
@@ -439,7 +439,6 @@ class WaveV23Solver:
     alu_digit_logits_list: List[Tensor] = []
     alu_gates: List[Tensor] = []
     alu_carry_logits_list: List[Tensor] = []
-    alu_carry_logits_det_list: List[Tensor] = []
     alu_carry_probs_list: List[Tensor] = []
     carry_reg = self.carry_alu.init_register(bsz) if self.carry_alu is not None else None
     prev_alu_gate: Optional[Tensor] = None
@@ -476,14 +475,13 @@ class WaveV23Solver:
         if capture_beats:
           beat_states.append(z)
 
-      # Keyed Discrete Carry Register step at Beat 4 (sharp message passing, logit residual)
+      # Bottom-Up 2-Level Concept/Transformation Tree step at Beat 4 (zero MLPs!)
       if self.carry_alu is not None and carry_reg is not None:
-        c_dig_logits_k, carry_reg, g_alu_k, c_logits_k, c_logits_det_k = self.carry_alu.step(z, op_embed, carry_reg)
+        c_dig_logits_k, carry_reg, g_alu_k, c_logits_k = self.carry_alu.step(z, xk, op_embed, carry_reg)
         prev_alu_gate = g_alu_k
         alu_digit_logits_list.append(c_dig_logits_k)
         alu_gates.append(g_alu_k)
         alu_carry_logits_list.append(c_logits_k)
-        alu_carry_logits_det_list.append(c_logits_det_k)
         alu_carry_probs_list.append(carry_reg)
 
       # End-of-breath Cutting Board write + confidence + soft eviction + repulsive packing
@@ -524,17 +522,18 @@ class WaveV23Solver:
     if self.carry_alu is not None:
       carry_digit_logits = Tensor.stack(*alu_digit_logits_list, dim=1)  # (B, 6, 10)
       g_alu = Tensor.stack(*alu_gates, dim=1)                           # (B, 6, 1)
-      # Logit-space gated residual: wave core runs 100% unchoked from Step 1
-      digit_logits = wave_digit_logits + g_alu * carry_digit_logits
+      # Clean convex logit routing:
+      #   - Step 0 (g_alu ~ 0.029): Wave core runs 97.1% unchoked
+      #   - Non-mul (g_alu ~ 0.001): 99.9% pure 24-beat Wave core
+      #   - Mul (g_alu -> 0.98+): routes cleanly to the 2-Level Tree so flat core cannot corrupt OOD 3x3!
+      digit_logits = (1.0 - g_alu) * wave_digit_logits + g_alu * carry_digit_logits
       alu_gate_mean: Optional[Tensor] = g_alu.mean(axis=1).squeeze(-1)  # (B,)
-      carry_logits_all: Optional[Tensor] = Tensor.stack(*alu_carry_logits_list, dim=1)          # (B, 6, 32)
-      carry_logits_det_all: Optional[Tensor] = Tensor.stack(*alu_carry_logits_det_list, dim=1)  # (B, 6, 32)
-      carry_probs_all: Optional[Tensor] = Tensor.stack(*alu_carry_probs_list, dim=1)            # (B, 6, 32)
+      carry_logits_all: Optional[Tensor] = Tensor.stack(*alu_carry_logits_list, dim=1)  # (B, 6, 32)
+      carry_probs_all: Optional[Tensor] = Tensor.stack(*alu_carry_probs_list, dim=1)    # (B, 6, 32)
     else:
       digit_logits = wave_digit_logits
       alu_gate_mean = None
       carry_logits_all = None
-      carry_logits_det_all = None
       carry_probs_all = None
 
     # 7. Calibrated Exit Bookend (global sign logits + calibrated refusal confidence c_exit)
@@ -555,7 +554,6 @@ class WaveV23Solver:
       "beat_states": beat_states,
       "alu_gate_mean": alu_gate_mean,
       "carry_logits": carry_logits_all,
-      "carry_logits_det": carry_logits_det_all,
       "carry_probs": carry_probs_all,
     }
 
@@ -599,8 +597,12 @@ class WaveV23Solver:
     sign_match = (pred_sign == y_sign).cast(dtypes.float32)       # (B,)
     exact_match = (digit_match.sum(axis=-1) == float(N_OUT_DIGITS)).cast(dtypes.float32) * sign_match  # (B,)
 
-    # Exit confidence Brier + light BCE for sharp calibration
-    exit_conf_loss = confidence_brier_loss(c_exit, exact_match) + 0.25 * confidence_bce_loss(c_exit_logit, exact_match)
+    # Exit confidence Brier + light BCE + mild logit L2 regularization (prevents late-run overconfidence)
+    exit_conf_loss = (
+      confidence_brier_loss(c_exit, exact_match)
+      + 0.25 * confidence_bce_loss(c_exit_logit, exact_match)
+      + 2e-3 * c_exit_logit.square().mean()
+    )
     # Notebook row c_k supervised against per-breath intermediate digit exactness
     nb_conf_loss = confidence_brier_loss(nb_c, digit_match)
     # Cutting Board slot c_i supervised against breath-k intermediate derivation correctness
@@ -613,20 +615,14 @@ class WaveV23Solver:
     sep_loss = contrastive_operator_loss(op_embed, op_label)
     cb_repel_loss = self.cutting_board.repulsion_loss(final_slots) if cb_repel_loss_wt > 0.0 else Tensor(0.0, dtype=dtypes.float32)
 
-    # Auxiliary carry grounding: full weight on mul carries + detached-z zero-rotation pin (r_k = e_0) on non-carry tasks
+    # Auxiliary carry grounding strictly on TASK_MUL (non-mul tasks stay conflict-free with g_alu ~ 0.001)
     carry_logits: Optional[Tensor] = out.get("carry_logits")          # type: ignore
-    carry_logits_det: Optional[Tensor] = out.get("carry_logits_det")  # type: ignore
     if carry_aux_wt > 0.0 and carry_logits is not None and oracle_carries is not None:
       c_idx = Tensor.arange(carry_logits.shape[-1], device=carry_logits.device, dtype=oracle_carries.dtype).reshape(1, 1, -1)
       target_oh = (oracle_carries.clip(0, carry_logits.shape[-1] - 1).unsqueeze(-1) == c_idx).cast(dtypes.float32)
       nll_mul = -(carry_logits.log_softmax(axis=-1) * target_oh).sum(axis=-1)  # (B, 6)
-      cl_nonmul = carry_logits_det if carry_logits_det is not None else carry_logits
-      nll_nonmul = -(cl_nonmul.log_softmax(axis=-1) * target_oh).sum(axis=-1)  # (B, 6)
       mul_mask = (op_label == TASK_MUL).cast(dtypes.float32).unsqueeze(-1)     # (B, 1)
-      nonmul_mask = 1.0 - mul_mask
-      mul_ce = (nll_mul * mul_mask).sum() / (mul_mask.sum() * float(N_OUT_DIGITS) + 1e-6)
-      nonmul_ce = (nll_nonmul * nonmul_mask).sum() / (nonmul_mask.sum() * float(N_OUT_DIGITS) + 1e-6)
-      carry_aux_loss = mul_ce + 0.25 * nonmul_ce
+      carry_aux_loss = (nll_mul * mul_mask).sum() / (mul_mask.sum() * float(N_OUT_DIGITS) + 1e-6)
     else:
       carry_aux_loss = Tensor(0.0, dtype=dtypes.float32)
 

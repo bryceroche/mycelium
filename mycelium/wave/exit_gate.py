@@ -14,10 +14,11 @@ from mycelium.wave.complex_tensor import ComplexTensor
 class CalibratedExitGate:
   """Aggregates Tier 7 anchor + Per-Breath Notebook -> (task_logits, c_exit, c_logit)."""
 
-  def __init__(self, dim: int, out_dim: int, n_breaths: int = 6):
+  def __init__(self, dim: int, out_dim: int, n_breaths: int = 6, conf_dropout: float = 0.0):
     self.dim = dim
     self.out_dim = out_dim
     self.n_breaths = n_breaths
+    self.conf_dropout = float(conf_dropout)
 
     # Direct highway projection from Tier 7 + all K notebook rows (no vanishing path!)
     # Input feature dim = 2 * dim * (1 + n_breaths) + n_breaths (for c_k)
@@ -45,7 +46,8 @@ class CalibratedExitGate:
     nb_flat_im = notebook.im.reshape(bsz, -1)
     feat = Tensor.cat(tier7_anchor.re, tier7_anchor.im, nb_flat_re, nb_flat_im, notebook_c, dim=-1)
     logits = feat @ self.readout_w + self.readout_b
-    c_logit = (feat @ self.conf_w).squeeze(-1) + self.conf_b
+    conf_feat = feat.dropout(self.conf_dropout) if self.conf_dropout > 0.0 else feat
+    c_logit = (conf_feat @ self.conf_w).squeeze(-1) + self.conf_b
     c_exit = c_logit.sigmoid()
     return logits, c_exit, c_logit
 
