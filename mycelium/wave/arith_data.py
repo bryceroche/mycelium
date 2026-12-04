@@ -302,6 +302,7 @@ def build_day1_splits(
   n_mul_3x1_val: int = 400,
   n_mul_1x3_train: int = 2400,
   n_mul_1x3_val: int = 400,
+  n_mul_3x2_train: int = 0,
   n_mul_3x2_ood: int = 1000,
   n_mul_3x3_ood: int = 1000,
 ) -> Dict[str, ArithDataset]:
@@ -383,6 +384,14 @@ def build_day1_splits(
       train_recs.append((TASK_MUL, a, b, 0, 0, a * b, sub))
     for a, b in va_p:
       val_recs.append((TASK_MUL, a, b, 0, 0, a * b, sub))
+
+  # Optional 3x2 / 2x3 examples added to training (strictly disjoint from mul_3x2_ood & mul_3x3_ood)
+  if n_mul_3x2_train > 0:
+    half_tr_3x2 = n_mul_3x2_train // 2
+    tr_3x2_a, _ = _sample_unique_pairs(rng, 100, 999, 10, 99, half_tr_3x2, 0, seen)
+    tr_3x2_b, _ = _sample_unique_pairs(rng, 10, 99, 100, 999, n_mul_3x2_train - half_tr_3x2, 0, seen)
+    for a, b in tr_3x2_a + tr_3x2_b:
+      train_recs.append((TASK_MUL, a, b, 0, 0, a * b, MUL_3X2))
 
   # Shuffle train and val_id deterministically
   tr_order = rng.permutation(len(train_recs))

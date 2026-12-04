@@ -93,11 +93,13 @@ class WaveBeatBlock:
     self.mem_k = ComplexLinear(dim, dim, bias=True, use_gauss=use_gauss)
     self.mem_v = ComplexLinear(dim, dim, bias=True, use_gauss=use_gauss)
     self.mem_o = ComplexLinear(dim, dim, bias=True, use_gauss=use_gauss)
+    self.mem_gain = Tensor.full((dim,), 0.25, dtype=dtypes.float32, requires_grad=True)
 
     # 3. Nonlinear wave interference: optical Kerr SPM + modSiLU complex bilinear product
     self.ffn_u = ComplexLinear(dim, ffn_dim, bias=True, use_gauss=use_gauss)
     self.ffn_v = ComplexLinear(dim, ffn_dim, bias=True, use_gauss=use_gauss)
     self.ffn_o = ComplexLinear(ffn_dim, dim, bias=True, use_gauss=use_gauss)
+    self.ffn_gain = Tensor.full((dim,), 0.25, dtype=dtypes.float32, requires_grad=True)
     self.kerr_alpha = Tensor.full((ffn_dim,), 0.15, dtype=dtypes.float32, requires_grad=True)
     self.mod_bias = Tensor.zeros(ffn_dim, dtype=dtypes.float32, requires_grad=True)
 
@@ -172,19 +174,21 @@ class WaveBeatBlock:
     scores = (q_exp.re * k.re + q_exp.im * k.im).sum(axis=-1) * (1.0 / math.sqrt(self.dim))
     attn = scores.softmax(axis=-1).unsqueeze(-1)  # (B, M, 1)
     ctx = ComplexTensor((attn * v.re).sum(axis=1), (attn * v.im).sum(axis=1))
-    z = (z + self.mem_o(ctx)).contiguous()
+    mem_delta = _complex_rms_norm(self.mem_o(ctx)) * self.mem_gain
+    z = (z + mem_delta).contiguous()
 
-    # 4. Nonlinear wave interference (Kerr SPM + modSiLU complex bilinear product)
+    # 4. Nonlinear wave interference (amplitude-normalized Kerr SPM + modSiLU complex bilinear product)
     zn2 = _complex_rms_norm(z)
-    u = self.ffn_u(zn2)
-    v_h = self.ffn_v(zn2)
-    # Optical Kerr self-phase modulation (norm-preserving chi^(3) nonlinearity)
+    u = _complex_rms_norm(self.ffn_u(zn2))
+    v_h = _complex_rms_norm(self.ffn_v(zn2))
+    # Optical Kerr self-phase modulation (norm-preserving chi^(3) nonlinearity on unit-RMS u)
     phi_k = self.kerr_alpha * u.abs2().clip(0.0, 4.0)
     u_kerr = u * ComplexTensor(phi_k.cos(), phi_k.sin())
-    # Phase-preserving modSiLU amplitude gate + complex bilinear wave multiplication
+    # Phase-preserving modSiLU amplitude gate + normalized complex bilinear wave interference
     v_gate = (v_h.abs(eps=1e-6) + self.mod_bias).sigmoid()
-    inter = u_kerr * (v_h * v_gate)
-    z = apply_agc(z + self.ffn_o(inter), agc_cap=self.agc_cap, soft=self.soft_agc).contiguous()
+    inter = _complex_rms_norm(u_kerr * (v_h * v_gate))
+    ffn_delta = _complex_rms_norm(self.ffn_o(inter)) * self.ffn_gain
+    z = apply_agc(z + ffn_delta, agc_cap=self.agc_cap, soft=self.soft_agc).contiguous()
     return z
 
 

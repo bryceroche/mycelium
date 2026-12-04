@@ -793,13 +793,14 @@ def main():
   parser.add_argument("--cb-target-gap", type=float, default=35.0, help="CuttingBoard target slot phase gap (deg)")
   parser.add_argument("--cb-repel-loss-wt", type=float, default=0.25, help="Differentiable CuttingBoard repulsion loss weight")
   parser.add_argument("--physics-lr-mult", type=float, default=10.0, help="LR multiplier for phi_rj and sigma physics dials")
+  parser.add_argument("--mul-3x2-train", type=int, default=0, help="Optional 3x2/2x3 training examples (0 = strictly OOD)")
   parser.add_argument("--out", type=str, default="results/wave_day1_falsification.json", help="Output JSON path")
   args = parser.parse_args()
 
   dev = Device[Device.DEFAULT]
   print(f"=== Section 4 Day-1 Falsification Benchmark | Device={Device.DEFAULT} ({getattr(dev, 'arch', 'cpu')}) ===")
 
-  splits = build_day1_splits(seed=args.seed)
+  splits = build_day1_splits(seed=args.seed, n_mul_3x2_train=args.mul_3x2_train)
   print(
     f"Dataset splits: train={len(splits['train']):,} | val_id={len(splits['val_id']):,} | "
     f"mul_3x2_ood={len(splits['mul_3x2_ood']):,} | mul_3x3_ood={len(splits['mul_3x3_ood']):,}"
