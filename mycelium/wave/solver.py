@@ -609,8 +609,9 @@ class WaveV23Solver:
     carry_logits: Optional[Tensor] = out.get("carry_logits")  # type: ignore
     if carry_aux_wt > 0.0 and carry_logits is not None and oracle_carries is not None:
       log_p = carry_logits.log_softmax(axis=-1)  # (B, 6, 32)
-      target_idx = oracle_carries.clip(0, carry_logits.shape[-1] - 1).unsqueeze(-1)  # (B, 6, 1)
-      nll = -log_p.gather(-1, target_idx).squeeze(-1)  # (B, 6)
+      c_idx = Tensor.arange(carry_logits.shape[-1], device=carry_logits.device, dtype=oracle_carries.dtype).reshape(1, 1, -1)
+      target_oh = (oracle_carries.clip(0, carry_logits.shape[-1] - 1).unsqueeze(-1) == c_idx).cast(dtypes.float32)
+      nll = -(log_p * target_oh).sum(axis=-1)  # (B, 6)
       mul_mask = (op_label == TASK_MUL).cast(dtypes.float32).unsqueeze(-1)  # (B, 1)
       carry_aux_loss = (nll * mul_mask).sum() / (mul_mask.sum() * float(N_OUT_DIGITS) + 1e-6)
     else:
