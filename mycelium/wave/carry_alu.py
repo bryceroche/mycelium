@@ -214,12 +214,17 @@ class DiscreteCarryALU:
     v_mag = (lw_feat @ self.leaf_mag_w + self.leaf_mag_b).reshape(3, bsz)
     return psi_re, psi_im, v_mag
 
+  def op_logit(self, op_embed: Tensor) -> Tensor:
+    """Return bias-free operator-resonance logit (B, 1) for the 2-Level Base-10 Multiplication Tree."""
+    return (op_embed @ self.gate_op_w1).silu() @ self.gate_op_w2
+
   def step(
     self,
     z: ComplexTensor,
     xk: Tensor,
     op_embed: Tensor,
     r_k: Tensor,
+    g_alu_override: Tensor | None = None,
   ) -> Tuple[Tensor, Tensor, Tensor, Tensor]:
     """Execute one breath of the Bottom-Up 2-Level Concept/Transformation Tree.
 
@@ -255,6 +260,8 @@ class DiscreteCarryALU:
     r_next = carry_logits.softmax(axis=-1)                                # (B, 32)
 
     # Pure Operator-Resonance Valve g_alu in [0, 1] (uniform across all 6 breaths -> protects OOD d4/d5!)
-    op_res = (op_embed @ self.gate_op_w1).silu() @ self.gate_op_w2
-    g_alu = (op_res + self.gate_bias_init).sigmoid()
+    if g_alu_override is not None:
+      g_alu = g_alu_override
+    else:
+      g_alu = (self.op_logit(op_embed) + self.gate_bias_init).sigmoid()
     return tree_digit_logits, r_next, g_alu, carry_logits

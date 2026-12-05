@@ -610,8 +610,8 @@ def train_and_eval_wave(
   )
   phys_3x3 = diagnose_wave_carry_physics(model, splits["mul_3x3_ood"], max_samples=256)
 
-  # Per-task ALU valve telemetry (checks insulation of non-carry tasks like linear_eq vs mul)
-  alu_gate_by_task: Dict[str, float] = {}
+  # Per-task ALU / 4-way resonant router telemetry
+  alu_gate_by_task: Dict[str, object] = {}
   if model.carry_alu is not None:
     for t_id, t_name in enumerate(TASK_NAMES):
       t_idx = np.where(val_ds.op_label == t_id)[0][:128]
@@ -621,8 +621,11 @@ def train_and_eval_wave(
           Tensor(val_ds.x_premises[t_idx]),
           Tensor(val_ds.x_rel[t_idx]),
         )
+        r4 = out_t.get("routes_4way")
         gm = out_t.get("alu_gate_mean")
-        if gm is not None:
+        if r4 is not None:
+          alu_gate_by_task[t_name] = [round(float(x), 4) for x in r4.numpy().mean(axis=0)]  # type: ignore
+        elif gm is not None:
           alu_gate_by_task[t_name] = round(float(gm.numpy().mean()), 4)  # type: ignore
 
   total_time = time.perf_counter() - t0
