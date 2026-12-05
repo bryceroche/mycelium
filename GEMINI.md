@@ -2,8 +2,8 @@
 
 **Collaborators & Credit:**
 - **Bryce Roche** — Architect, physical intuitions (*jet engine compression, internal map navigation, keys & message passing, local growth like neurons/roots/lightning/mycelium, thrumming resonant cavities, prime-geared clocks, wind-patterned sand on the beach, 2-Tree Concept × Transformation phase binding & conjugate unbinding*).
-- **Gemini** — Co-architect, mathematical formalization, tinygrad R9700 implementation, diagnostics, and experimental iteration across **Wave V2.3 Runs 1–14** (`mycelium/wave/`, `scripts/run_wave_day1_falsification.py`, `tests/test_wave_*.py`), plus second-opinion analysis across sessions.
-- **Claude** — Co-architect of V1 Factor-Graph / MATH-500 (`main` branch, `CLAUDE.md`, `mycelium/csp_core.py`) and the continuous↔discrete Mirror Components specification (`CLAUDE.md §9`).
+- **Gemini** — Co-architect, mathematical formalization, tinygrad R9700 implementation, diagnostics, and experimental iteration across **Wave V2.3 Runs 1–16A** (`mycelium/wave/`, `scripts/run_wave_day1_falsification.py`, `tests/test_wave_*.py`), plus second-opinion analysis across sessions.
+- **Claude** — Co-architect of V1 Factor-Graph / MATH-500 (`main` branch, `CLAUDE.md`, `mycelium/csp_core.py`), the continuous↔discrete Mirror Components specification (`CLAUDE.md §9`), and Run 16 pre-registration & peer-review auditing (`docs/RUN16_PREREG.md`).
 
 ---
 
@@ -28,8 +28,9 @@
    - Replace flat memorization with **Concept × Transformation complex phase binding** (`phi = psi * T`), **conjugate unbinding** (`Re(phi * conj(basis))`), and **bottom-up associative tree composition**.
 2. **Exact Fourier Clock Faces + 100% Learned Operand Waves (Zero Hardcoded Arithmetic):**
    - Anchoring the universal DFT clock face ($e^{i 2\pi m d / 10}$ for base-10, $e^{i 2\pi h r / P}$ for $P \in \{2 \dots 29\}$) breaks grokking symmetry on Step 1 while keeping 100% of operand embeddings, leaf bindings, intensities, and transitions learned purely by gradient descent.
-3. **Local-Growth Pure Operator-Resonance Routing:**
-   - Bias-free 2-layer operator resonance on orthogonal `op_embed` + fixed closed floor (`-3.5`) + light metabolic sparsity (`valve_sparse_wt = 0.005`).
+3. **Local-Growth Pure Operator-Resonance Routing + Two-Terminal Aux Road:**
+   - Bias-free 2-layer operator resonance on orthogonal `op_embed` + fixed closed floor (`-3.5`) + light metabolic sparsity (`valve_sparse_wt = 0.001`).
+   - Two-terminal per-tree task-masked aux road (`--tree-aux-wt 0.25`, matching `--carry-aux-wt 0.25`) trains each resonant tree cleanly from Step 1 with **zero gradient into `op_embed` or the router**, breaking mandatory-road starvation while keeping routing 100% earned.
    - **Breath-invariant routing** (no per-breath `gate_loc_w` shortcut) prevents zero-padded top digits (`d4`, `d5` on `2×2`) from shutting the valve and corrupting unseen `3×2` / `3×3` OOD answers.
 4. **Resonant Cavity Optimizer Stability ("Thrumming"):**
    - `ComplexMuon` on 2D complex weights with `--muon-lr 0.0075` (above `0.0075`, 24-beat recurrent loops rattle and crater mid-run; at `0.0075`, trajectories climb monotonically with zero craters).
@@ -51,9 +52,11 @@
 | Run 9 | `harm_gain <= 2.5`, `vsp=0.002`, detached `nonmul` | 418,475 | 34.03% | 5.9% | 8.6% | 12.6% | 31.8% | 0.0% | 0.0% | **0.0331** | Exposed unclipped AdamW + `10×` physics LR crater at step 3k |
 | Run 10 | Phase-preserving `grad_clip=1.0`, `phys_lr=2×`, `vsp=0.005` | 418,475 | 43.20% | 5.2% | 12.1% | 53.8% | 37.2% | 0.0% | 0.0% | 0.0549 | Goldilocks valve (`0.15%` non-mul / `91.9%` mul); isolated `muon_lr=0.015` crater |
 | Run 11 | **`--muon-lr 0.0075`** (zero code change) | 418,475 | 48.98% | 7.1% | 16.5% | 52.0% | 59.0% | 0.0% | 0.0% | 0.5042 | **Zero craters!** Beat Base thru 6k, OOD `3×3 d1=83.9%` (+18.7 vs Base) |
-| Run 12 | **Bottom-Up 2-Level Concept/Transformation Tree** | 405,804 | **58.29%** | 6.9% | 14.8% | 54.1% | 99.8% | 87.8% | 23.1% *(83.1% @ 3k)* | 0.3786 | **First overall win (+5.1 pts, 11.9k fewer params!)**, `100%` OOD carry acc |
-| **Run 13** | **Pure operator-resonance valve + digit-certainty `c_exit`** | **404,634** | **57.51%** | 5.7% | 16.1% | 49.6% | **100.0%** | **99.6%** | **99.3%** *(99.5% pk)* | 0.3300 | **Task 3 SOLVED (`100%` ID, `99.6%` OOD `3×2`, `99.3%` OOD `3×3` vs Base `0.0%`)** |
-| **Run 14** | **`PrimeClockTree` (Tasks 0 & 1) + 4-way op router** | **428,706** | **90.24%** *(91.6% pk)* | **100.0%** | **69.0%** *(76.9% pk)* | **78.5%** | **100.0%** | **99.6%** | **99.3%** *(99.6% pk)* | **0.0339** | **CRUSHED Base on ALL 4 tasks + OOD + ECE (`0.0339`) + AURC (`0.020`) + Cov@99% (`52.3%`)!** |
+| Run 12 | **Bottom-Up 2-Level Concept/Transformation Tree** | 405,804 | **58.29%** | 6.9% | 14.8% | 54.1% | 99.8% | 87.8% | 23.1% | 0.3786 | **First overall win (+5.1 pts, 11.9k fewer params!)**, `100%` OOD carry acc |
+| **Run 13** | **Pure operator-resonance valve + digit-certainty `c_exit`** | **404,634** | **57.51%** | 5.7% | 16.1% | 49.6% | **100.0%** | **99.6%** | **99.3%** | 0.3300 | **Task 3 SOLVED (`100%` ID, `99.6%` OOD `3×2`, `99.3%` OOD `3×3` vs Base `0.0%`)** |
+| **Run 14** | **`PrimeClockTree` (Tasks 0 & 1) + 4-way op router** | **428,706** | **90.24%** | **100.0%** | **69.0%** | **78.5%** | **100.0%** | **99.6%** | **99.3%** | **0.0339** | **Swept ALL 4 tasks + OOD + ECE (`0.0339`) + AURC (`0.020`) + Cov@99% (`52.3%`)! (4/5 PASS)** |
+| **Run 15** | **`InverseLinearTree` (Task 2) + 5-way router + `vsp=0.001`** | **429,262** | 88.31% | **99.9%** | 64.5% | 72.7% | **100.0%** | **99.5%** | **99.3%** | 0.0513 | Confirmed mandatory-road starvation (`g_lin=9.8%`, `g_wave=73.3%` on `lin`, `19.5%` on `aff`); `mul` 100% ID / 99.3% OOD |
+| **Run 16A** | **I1 per-tree aux road (`--tree-aux-wt 0.25`, untwinned)** | **429,262** | **95.45%** | **99.9%** | **82.9%** | **92.7%** | **100.0%** | **99.6%** | **99.3%** | **0.0439** | **5/5 Section 4 PASS (untwinned) + 4/4 guards!** `Cov@99%=92.36%`, `AURC=0.0074`, `g_lin=0.921`, un-gated `lin=100%/add=100%/mul=100%/aff=87.6%` |
 
 ---
 

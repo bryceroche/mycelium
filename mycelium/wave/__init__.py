@@ -31,6 +31,7 @@ from mycelium.wave.exit_gate import (
 )
 from mycelium.wave.carry_alu import DiscreteCarryALU
 from mycelium.wave.prime_clock import PrimeClockTree
+from mycelium.wave.inverse_linear import InverseLinearTree
 from mycelium.wave.arith_data import (
   ArithDataset,
   build_day1_splits,
@@ -68,6 +69,7 @@ __all__ = [
   "evaluate_refusal_gate",
   "DiscreteCarryALU",
   "PrimeClockTree",
+  "InverseLinearTree",
   "ArithDataset",
   "build_day1_splits",
   "decode_answer_np",

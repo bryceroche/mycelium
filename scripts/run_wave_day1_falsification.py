@@ -467,7 +467,8 @@ def train_and_eval_wave(
   use_carry_alu: bool = True,
   carry_gate_bias: float = -3.5,
   carry_aux_wt: float = 0.0,
-  valve_sparse_wt: float = 0.005,
+  tree_aux_wt: float = 0.0,
+  valve_sparse_wt: float = 0.001,
 ) -> Tuple[WaveV23Solver, Dict[str, object]]:
   Tensor.manual_seed(seed)
   model = WaveV23Solver(
@@ -505,6 +506,7 @@ def train_and_eval_wave(
         op,
         cb_repel_loss_wt=cb_repel_loss_wt,
         carry_aux_wt=carry_aux_wt,
+        tree_aux_wt=tree_aux_wt,
         valve_sparse_wt=valve_sparse_wt,
         oracle_carries=oc if carry_aux_wt > 0.0 else None,
       )
@@ -536,7 +538,7 @@ def train_and_eval_wave(
   print(
     f"\n[WAVE V2.3] params={n_params:,} | dim={model.dim} (4x{band_dim}), ffn={ffn_dim} | "
     f"agc_cap={agc_cap} ({'soft' if soft_agc else 'hard'}) cb_repel={cb_repel_wt}@{cb_target_gap_deg}deg "
-    f"phys_lr={physics_lr_mult}x clip={grad_clip} alu={'ON' if use_carry_alu else 'OFF'}(gb={carry_gate_bias},aux={carry_aux_wt},vsp={valve_sparse_wt}) | "
+    f"phys_lr={physics_lr_mult}x clip={grad_clip} alu={'ON' if use_carry_alu else 'OFF'}(gb={carry_gate_bias},aux={carry_aux_wt},taux={tree_aux_wt},vsp={valve_sparse_wt}) | "
     f"steps={steps}, bs={batch_size}"
   )
   t0 = time.perf_counter()
@@ -610,23 +612,62 @@ def train_and_eval_wave(
   )
   phys_3x3 = diagnose_wave_carry_physics(model, splits["mul_3x3_ood"], max_samples=256)
 
-  # Per-task ALU / 4-way resonant router telemetry
+  # Per-task ALU / 5-way resonant router telemetry + un-gated per-tree own accuracy (full val_id per task)
   alu_gate_by_task: Dict[str, object] = {}
+  tree_own_acc_by_task: Dict[str, float] = {}
   if model.carry_alu is not None:
     for t_id, t_name in enumerate(TASK_NAMES):
-      t_idx = np.where(val_ds.op_label == t_id)[0][:128]
-      if len(t_idx) > 0:
-        out_t = model.forward(
-          Tensor(val_ds.x_global[t_idx]),
-          Tensor(val_ds.x_premises[t_idx]),
-          Tensor(val_ds.x_rel[t_idx]),
-        )
-        r4 = out_t.get("routes_4way")
-        gm = out_t.get("alu_gate_mean")
-        if r4 is not None:
-          alu_gate_by_task[t_name] = [round(float(x), 4) for x in r4.numpy().mean(axis=0)]  # type: ignore
-        elif gm is not None:
-          alu_gate_by_task[t_name] = round(float(gm.numpy().mean()), 4)  # type: ignore
+      t_idx_all = np.where(val_ds.op_label == t_id)[0]
+      if len(t_idx_all) > 0:
+        route_chunks = []
+        gm_chunks = []
+        own_hits = 0
+        own_total = 0
+        for st in range(0, len(t_idx_all), 256):
+          sl = t_idx_all[st : st + 256]
+          out_t = model.forward(
+            Tensor(val_ds.x_global[sl]),
+            Tensor(val_ds.x_premises[sl]),
+            Tensor(val_ds.x_rel[sl]),
+          )
+          r4 = out_t.get("routes_4way")
+          gm = out_t.get("alu_gate_mean")
+          if r4 is not None:
+            route_chunks.append(r4.numpy())  # type: ignore
+          elif gm is not None:
+            gm_chunks.append(gm.numpy())     # type: ignore
+
+          # Un-gated tree-own accuracy on its task's rows (RUN16_PREREG mechanism read)
+          yd_true = val_ds.y_digits[sl]
+          ys_true = val_ds.y_sign[sl]
+          t_dig = None
+          t_sgn = None
+          if t_name == "mod_add":
+            t_dig = out_t.get("mod_add_logits")
+          elif t_name == "mod_affine":
+            t_dig = out_t.get("mod_aff_logits")
+          elif t_name == "linear_eq":
+            t_dig = out_t.get("lin_digit_logits")
+            t_sgn = out_t.get("lin_sign_logits")
+          elif t_name == "mul":
+            t_dig = out_t.get("carry_digit_logits")
+          if t_dig is not None:
+            dp_t = t_dig.numpy().argmax(axis=-1)  # type: ignore
+            d_ok = (dp_t == yd_true).all(axis=-1)
+            if t_sgn is not None:
+              sp_t = t_sgn.numpy().argmax(axis=-1)  # type: ignore
+              s_ok = (sp_t == ys_true)
+            else:
+              s_ok = (ys_true == 0)
+            own_hits += int((d_ok & s_ok).sum())
+            own_total += len(sl)
+
+        if route_chunks:
+          alu_gate_by_task[t_name] = [round(float(x), 4) for x in np.concatenate(route_chunks, axis=0).mean(axis=0)]
+        elif gm_chunks:
+          alu_gate_by_task[t_name] = round(float(np.concatenate(gm_chunks, axis=0).mean()), 4)
+        if own_total > 0:
+          tree_own_acc_by_task[t_name] = round(float(own_hits / own_total), 4)
 
   total_time = time.perf_counter() - t0
   return model, {
@@ -643,6 +684,7 @@ def train_and_eval_wave(
     "wave_physics_mul_2x2": phys_2x2,
     "wave_physics_mul_3x3": phys_3x3,
     "alu_gate_by_task": alu_gate_by_task,
+    "tree_own_acc_by_task": tree_own_acc_by_task,
   }
 
 
@@ -874,6 +916,7 @@ def main():
   parser.add_argument("--adam-lr", type=float, default=2.5e-3, help="Peak AdamW LR for both models")
   parser.add_argument("--wd", type=float, default=1e-2, help="AdamW weight decay (strictly 0 on MZI angles)")
   parser.add_argument("--seed", type=int, default=2026, help="Shared random seed for splits & batch order")
+  parser.add_argument("--init-seed", type=int, default=0, help="Optional separate model init seed (0 = use --seed; for 16T twin)")
   parser.add_argument("--agc-cap", type=float, default=6.0, help="Wave AGC ceiling")
   parser.add_argument("--hard-agc", action="store_true", help="Use hard min-clamp AGC instead of smooth tanh AGC")
   parser.add_argument("--cb-repel-wt", type=float, default=0.85, help="CuttingBoard forward repulsive packing weight")
@@ -884,7 +927,8 @@ def main():
   parser.add_argument("--no-carry-alu", action="store_true", help="Disable DiscreteCarryALU register (pure continuous wave)")
   parser.add_argument("--carry-gate-bias", type=float, default=-3.5, help="Initial logit-residual valve bias (negative = unchoked wave)")
   parser.add_argument("--carry-aux-wt", type=float, default=0.0, help="Optional carry-label aux CE weight (0.0 = pure Option 2)")
-  parser.add_argument("--valve-sparse-wt", type=float, default=0.005, help="Local-growth metabolic sparsity weight on carry valve")
+  parser.add_argument("--tree-aux-wt", type=float, default=0.0, help="Per-tree task-masked aux CE weight (Run 16A I1; 0.25 registered)")
+  parser.add_argument("--valve-sparse-wt", type=float, default=0.001, help="Local-growth metabolic sparsity weight on carry/resonant valve")
   parser.add_argument("--mul-3x2-train", type=int, default=0, help="Optional 3x2/2x3 training examples (0 = strictly OOD)")
   parser.add_argument("--model", type=str, choices=("both", "wave", "baseline"), default="both", help="Run wave only, baseline only, or both")
   parser.add_argument("--target-params", type=int, default=0, help="Target param count for standalone baseline parity (0 = auto)")
@@ -918,7 +962,7 @@ def main():
       muon_lr=args.muon_lr,
       adam_lr=args.adam_lr,
       weight_decay=args.wd,
-      seed=args.seed,
+      seed=args.init_seed if args.init_seed > 0 else args.seed,
       band_dim=args.band_dim,
       ffn_dim=args.ffn_dim,
       batch_indices=batch_indices,
@@ -932,6 +976,7 @@ def main():
       use_carry_alu=not args.no_carry_alu,
       carry_gate_bias=args.carry_gate_bias,
       carry_aux_wt=args.carry_aux_wt,
+      tree_aux_wt=args.tree_aux_wt,
       valve_sparse_wt=args.valve_sparse_wt,
     )
 
@@ -986,7 +1031,8 @@ def main():
       f"ECE={wv['refusal']['ece']:.4f} AURC={wv['refusal']['aurc']:.4f} | "
       f"ALU gate={p33.get('alu_gate_mean')} sharp={p33.get('carry_sharpness')} H={p33.get('carry_entropy_bits')}b "
       f"carry_acc(2x2/3x3)={p22.get('carry_pred_acc')}/{p33.get('carry_pred_acc')} | "
-      f"gate_by_task={wave_res.get('alu_gate_by_task')}"
+      f"gate_by_task={wave_res.get('alu_gate_by_task')} | "
+      f"tree_own_acc={wave_res.get('tree_own_acc_by_task')}"
     )
 
   os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
