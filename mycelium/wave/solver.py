@@ -43,6 +43,9 @@ from mycelium.wave.arith_data import (
   REL_DIM,
   N_COARSE_CLASSES,
   N_OUT_DIGITS,
+  TASK_MOD_ADD,
+  TASK_MOD_AFFINE,
+  TASK_LINEAR_EQ,
   TASK_MUL,
 )
 
@@ -573,16 +576,24 @@ class WaveV23Solver:
       bsz, self.n_breaths, 10
     )
     lin_sign_logits_opt: Optional[Tensor] = None
+    lin_digit_logits_opt: Optional[Tensor] = None
+    mod_add_logits_opt: Optional[Tensor] = None
+    mod_aff_logits_opt: Optional[Tensor] = None
+    carry_digit_logits_opt: Optional[Tensor] = None
     g_lin_opt: Optional[Tensor] = None
     if self.carry_alu is not None and self.prime_clock is not None and routes_4way is not None:
       carry_digit_logits = Tensor.stack(*alu_digit_logits_list, dim=1)     # (B, 6, 10)
+      carry_digit_logits_opt = carry_digit_logits
       mod_add_logits, mod_aff_logits = self.prime_clock.forward(x_global)  # each (B, 6, 10)
+      mod_add_logits_opt = mod_add_logits
+      mod_aff_logits_opt = mod_aff_logits
       g_wave = routes_4way[:, 0:1].unsqueeze(-1)  # (B, 1, 1)
       g_mul = routes_4way[:, 1:2].unsqueeze(-1)   # (B, 1, 1)
       g_add = routes_4way[:, 2:3].unsqueeze(-1)   # (B, 1, 1)
       g_aff = routes_4way[:, 3:4].unsqueeze(-1)   # (B, 1, 1)
       if self.inv_linear is not None:
         lin_digit_logits, lin_sign_logits_opt = self.inv_linear.forward(x_global)  # (B, 6, 10), (B, 2)
+        lin_digit_logits_opt = lin_digit_logits
         g_lin_opt = routes_4way[:, 4:5]           # (B, 1)
         g_lin = g_lin_opt.unsqueeze(-1)           # (B, 1, 1)
         digit_logits = (
@@ -604,6 +615,7 @@ class WaveV23Solver:
       carry_probs_all: Optional[Tensor] = Tensor.stack(*alu_carry_probs_list, dim=1)    # (B, 6, 32)
     elif self.carry_alu is not None:
       carry_digit_logits = Tensor.stack(*alu_digit_logits_list, dim=1)  # (B, 6, 10)
+      carry_digit_logits_opt = carry_digit_logits
       g_alu = Tensor.stack(*alu_gates, dim=1)                           # (B, 6, 1)
       digit_logits = (1.0 - g_alu) * wave_digit_logits + g_alu * carry_digit_logits
       alu_gate_mean = g_alu.mean(axis=1).squeeze(-1)  # (B,)
@@ -645,6 +657,11 @@ class WaveV23Solver:
       "routes_4way": routes_4way,
       "carry_logits": carry_logits_all,
       "carry_probs": carry_probs_all,
+      "carry_digit_logits": carry_digit_logits_opt,
+      "mod_add_logits": mod_add_logits_opt,
+      "mod_aff_logits": mod_aff_logits_opt,
+      "lin_digit_logits": lin_digit_logits_opt,
+      "lin_sign_logits": lin_sign_logits_opt,
     }
 
   def compute_loss(
@@ -660,6 +677,7 @@ class WaveV23Solver:
     conf_wt: float = 0.5,
     cb_repel_loss_wt: float = 0.25,
     carry_aux_wt: float = 0.0,
+    tree_aux_wt: float = 0.0,
     valve_sparse_wt: float = 0.001,
     oracle_carries: Optional[Tensor] = None,
   ) -> Tuple[Tensor, Dict[str, Tensor]]:
@@ -722,6 +740,34 @@ class WaveV23Solver:
       alu_gate_mean.mean() if (valve_sparse_wt > 0.0 and alu_gate_mean is not None) else Tensor(0.0, dtype=dtypes.float32)
     )
 
+    # Per-tree task-masked auxiliary road (Run 16A I1 — un-gated tree CE on each tree's own task rows;
+    # trees read only x_global, so zero gradient enters op_embed or the 5-way router)
+    tree_aux_loss = Tensor(0.0, dtype=dtypes.float32)
+    if tree_aux_wt > 0.0:
+      d_idx = Tensor.arange(10, device=y_digits.device, dtype=y_digits.dtype).reshape(1, 1, 10)
+      y_dig_oh = (y_digits.unsqueeze(-1) == d_idx).cast(dtypes.float32)  # (B, 6, 10)
+      s_idx = Tensor.arange(2, device=y_sign.device, dtype=y_sign.dtype).reshape(1, 2)
+      y_sgn_oh = (y_sign.unsqueeze(-1) == s_idx).cast(dtypes.float32)    # (B, 2)
+
+      mod_add_logits_t: Optional[Tensor] = out.get("mod_add_logits")    # type: ignore
+      mod_aff_logits_t: Optional[Tensor] = out.get("mod_aff_logits")    # type: ignore
+      lin_dig_logits_t: Optional[Tensor] = out.get("lin_digit_logits")  # type: ignore
+      lin_sgn_logits_t: Optional[Tensor] = out.get("lin_sign_logits")   # type: ignore
+
+      if mod_add_logits_t is not None:
+        m_add = (op_label == TASK_MOD_ADD).cast(dtypes.float32)
+        nll_add = -(mod_add_logits_t.log_softmax(axis=-1) * y_dig_oh).sum(axis=-1).mean(axis=-1)
+        tree_aux_loss = tree_aux_loss + (nll_add * m_add).sum() / (m_add.sum() + 1e-6)
+      if mod_aff_logits_t is not None:
+        m_aff = (op_label == TASK_MOD_AFFINE).cast(dtypes.float32)
+        nll_aff = -(mod_aff_logits_t.log_softmax(axis=-1) * y_dig_oh).sum(axis=-1).mean(axis=-1)
+        tree_aux_loss = tree_aux_loss + (nll_aff * m_aff).sum() / (m_aff.sum() + 1e-6)
+      if lin_dig_logits_t is not None and lin_sgn_logits_t is not None:
+        m_lin = (op_label == TASK_LINEAR_EQ).cast(dtypes.float32)
+        nll_lin_d = -(lin_dig_logits_t.log_softmax(axis=-1) * y_dig_oh).sum(axis=-1).mean(axis=-1)
+        nll_lin_s = -(lin_sgn_logits_t.log_softmax(axis=-1) * y_sgn_oh).sum(axis=-1)
+        tree_aux_loss = tree_aux_loss + ((nll_lin_d + 0.25 * nll_lin_s) * m_lin).sum() / (m_lin.sum() + 1e-6)
+
     total = (
       digit_ce
       + 0.25 * sign_ce
@@ -731,6 +777,7 @@ class WaveV23Solver:
       + sep_wt * sep_loss
       + cb_repel_loss_wt * cb_repel_loss
       + carry_aux_wt * carry_aux_loss
+      + tree_aux_wt * tree_aux_loss
       + valve_sparse_wt * valve_sparse_loss
     )
     return total, {
@@ -743,5 +790,6 @@ class WaveV23Solver:
       "sep": sep_loss,
       "cb_repel": cb_repel_loss,
       "carry_aux": carry_aux_loss,
+      "tree_aux": tree_aux_loss,
       "valve_sparse": valve_sparse_loss,
     }
