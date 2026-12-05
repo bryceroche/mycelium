@@ -306,8 +306,15 @@ class WaveV23Solver:
     self.digit_b = Tensor.zeros(10, dtype=dtypes.float32, requires_grad=True)
     self.digit_w.requires_grad = True
 
-    # 9. CalibratedExitGate: sign logits (2) + calibrated refusal confidence c_exit (with train dropout)
-    self.exit_gate = CalibratedExitGate(dim=self.dim, out_dim=2, n_breaths=n_breaths, conf_dropout=0.25)
+    # 9. CalibratedExitGate: sign logits (2) + calibrated refusal confidence c_exit
+    # Receives 2*n_breaths+2 detached digit-certainty features (per-breath max_prob, entropy, weakest-link min_max_p, mean_ent)
+    self.exit_gate = CalibratedExitGate(
+      dim=self.dim,
+      out_dim=2,
+      n_breaths=n_breaths,
+      conf_dropout=0.25,
+      extra_conf_dim=2 * n_breaths + 2,
+    )
 
     # 10. Optional Gated Keyed Discrete Carry Register (logit-space residual)
     self.carry_alu: Optional[DiscreteCarryALU] = (
@@ -516,7 +523,9 @@ class WaveV23Solver:
       canon_rows.append(row_k)
     nb_canon = ComplexTensor.stack(canon_rows, dim=1)  # (B, 6, D)
     nb_feat = Tensor.cat(nb_canon.re, nb_canon.im, dim=-1)  # (B, 6, 2D)
-    wave_digit_logits = (nb_feat.reshape(bsz * self.n_breaths, 2 * self.dim) @ self.digit_w + self.digit_b).reshape(
+    # Light train-time readout dropout on flat Wave core only (curbs non-mul overfitting & keeps c_exit honest)
+    nb_feat_read = nb_feat.dropout(0.20)
+    wave_digit_logits = (nb_feat_read.reshape(bsz * self.n_breaths, 2 * self.dim) @ self.digit_w + self.digit_b).reshape(
       bsz, self.n_breaths, 10
     )
     if self.carry_alu is not None:
@@ -536,8 +545,14 @@ class WaveV23Solver:
       carry_logits_all = None
       carry_probs_all = None
 
-    # 7. Calibrated Exit Bookend (global sign logits + calibrated refusal confidence c_exit)
-    sign_logits, c_exit, c_exit_logit = self.exit_gate(tier7_anchor, notebook, nb_c)
+    # 7. Calibrated Exit Bookend (global sign logits + digit-certainty calibrated refusal c_exit)
+    p_dig = digit_logits.detach().softmax(axis=-1)  # (B, 6, 10)
+    max_p = p_dig.max(axis=-1)                      # (B, 6)
+    ent = -(p_dig * (p_dig + 1e-7).log()).sum(axis=-1) * (1.0 / math.log(10.0))  # (B, 6) in [0, 1]
+    min_max_p = max_p.min(axis=-1, keepdim=True)    # (B, 1) weakest-link digit confidence
+    mean_ent = ent.mean(axis=-1, keepdim=True)      # (B, 1)
+    cert_feat = Tensor.cat(max_p, ent, min_max_p, mean_ent, dim=-1)  # (B, 14)
+    sign_logits, c_exit, c_exit_logit = self.exit_gate(tier7_anchor, notebook, nb_c, extra_conf_feat=cert_feat)
 
     return {
       "digit_logits": digit_logits,   # (B, 6, 10)

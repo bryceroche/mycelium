@@ -14,11 +14,12 @@ from mycelium.wave.complex_tensor import ComplexTensor
 class CalibratedExitGate:
   """Aggregates Tier 7 anchor + Per-Breath Notebook -> (task_logits, c_exit, c_logit)."""
 
-  def __init__(self, dim: int, out_dim: int, n_breaths: int = 6, conf_dropout: float = 0.0):
+  def __init__(self, dim: int, out_dim: int, n_breaths: int = 6, conf_dropout: float = 0.0, extra_conf_dim: int = 0):
     self.dim = dim
     self.out_dim = out_dim
     self.n_breaths = n_breaths
     self.conf_dropout = float(conf_dropout)
+    self.extra_conf_dim = int(extra_conf_dim)
 
     # Direct highway projection from Tier 7 + all K notebook rows (no vanishing path!)
     # Input feature dim = 2 * dim * (1 + n_breaths) + n_breaths (for c_k)
@@ -29,8 +30,10 @@ class CalibratedExitGate:
     self.readout_b = Tensor.zeros(out_dim, dtype=dtypes.float32, requires_grad=True)
     self.readout_w.requires_grad = True
 
-    # Calibrated confidence head (trained with Brier / BCE against exact-match correctness)
-    self.conf_w = (Tensor.randn(in_feat, 1, dtype=dtypes.float32) * scale).contiguous()
+    # Calibrated confidence head (notebook + optional detached digit-certainty features)
+    conf_in = in_feat + self.extra_conf_dim
+    conf_scale = 1.0 / math.sqrt(conf_in)
+    self.conf_w = (Tensor.randn(conf_in, 1, dtype=dtypes.float32) * conf_scale).contiguous()
     self.conf_b = Tensor.zeros(1, dtype=dtypes.float32, requires_grad=True)
     self.conf_w.requires_grad = True
 
@@ -39,6 +42,7 @@ class CalibratedExitGate:
     tier7_anchor: ComplexTensor,
     notebook: ComplexTensor,
     notebook_c: Tensor,
+    extra_conf_feat: Tensor | None = None,
   ) -> Tuple[Tensor, Tensor, Tensor]:
     """Return (logits (B, out_dim), c_exit (B,), c_logit (B,))."""
     bsz = tier7_anchor.shape[0]
@@ -47,6 +51,8 @@ class CalibratedExitGate:
     feat = Tensor.cat(tier7_anchor.re, tier7_anchor.im, nb_flat_re, nb_flat_im, notebook_c, dim=-1)
     logits = feat @ self.readout_w + self.readout_b
     conf_feat = feat.dropout(self.conf_dropout) if self.conf_dropout > 0.0 else feat
+    if extra_conf_feat is not None:
+      conf_feat = Tensor.cat(conf_feat, extra_conf_feat, dim=-1)
     c_logit = (conf_feat @ self.conf_w).squeeze(-1) + self.conf_b
     c_exit = c_logit.sigmoid()
     return logits, c_exit, c_logit

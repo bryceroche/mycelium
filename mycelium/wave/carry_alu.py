@@ -114,10 +114,7 @@ class DiscreteCarryALU:
     # Pre-warm Z_10 clock, tenths, and bin-center constants on active device (outside self.__dict__)
     _get_z10_tree_tables(Device.DEFAULT)
 
-    # 1. Compressed carry key codebook (for valve local context) + Digital -> Wave injection
-    self.carry_keys = (Tensor.randn(CARRY_STATES, key_dim, dtype=dtypes.float32) * 0.7).contiguous()
-    self.carry_keys.requires_grad = True
-
+    # 1. Digital -> Wave: gentle complex carry-in key injection (32 -> D complex, gated by prev_alu_gate)
     c_scale = 0.20 / math.sqrt(dim)
     self.carry_in_re = (Tensor.randn(CARRY_STATES, dim, dtype=dtypes.float32) * c_scale).contiguous()
     self.carry_in_im = (Tensor.randn(CARRY_STATES, dim, dtype=dtypes.float32) * c_scale).contiguous()
@@ -157,14 +154,12 @@ class DiscreteCarryALU:
     # Learned Parseval harmonic gains (bounded [0.5, 2.5], initialized in 2:2:2:2:1 Z_10 ratio)
     self.harm_gain = Tensor(np.array([1.5, 1.5, 1.5, 1.5, 0.75], dtype=np.float32), requires_grad=True)
 
-    # 3. Goldilocks Local-Resonance Valve g_alu in [0, 1] (bias-free op_embed resonance + fixed closed floor)
+    # 3. Pure Operator-Resonance Valve g_alu in [0, 1] (breath-invariant: all 6 breaths stay uniformly open on mul!)
+    # Eliminates Run 12's d4/d5 shortcut where gate_loc_w shut the valve on zero-padded 2x2 top digits
     self.gate_op_w1 = (Tensor.randn(op_dim, 16, dtype=dtypes.float32) * (1.0 / math.sqrt(op_dim))).contiguous()
     self.gate_op_w2 = (Tensor.randn(16, 1, dtype=dtypes.float32) * (0.5 / math.sqrt(16))).contiguous()
-    loc_in = 2 * dim + key_dim
-    self.gate_loc_w = (Tensor.randn(loc_in, 1, dtype=dtypes.float32) * (0.25 / math.sqrt(loc_in))).contiguous()
     self.gate_op_w1.requires_grad = True
     self.gate_op_w2.requires_grad = True
-    self.gate_loc_w.requires_grad = True
 
   def no_decay_params(self) -> List[Tensor]:
     return [
@@ -259,10 +254,7 @@ class DiscreteCarryALU:
     carry_logits = -gamma * (s_tree.unsqueeze(-1) - bin_centers).square() # (B, 32)
     r_next = carry_logits.softmax(axis=-1)                                # (B, 32)
 
-    # Local-Resonance Valve g_alu in [0, 1] (detached local context so valve sparsity never perturbs z)
-    z_feat = _rms_norm_complex_feat(z)
-    carry_msg = r_k @ self.carry_keys
+    # Pure Operator-Resonance Valve g_alu in [0, 1] (uniform across all 6 breaths -> protects OOD d4/d5!)
     op_res = (op_embed @ self.gate_op_w1).silu() @ self.gate_op_w2
-    loc_res = Tensor.cat(z_feat.detach(), carry_msg.detach(), dim=-1) @ self.gate_loc_w
-    g_alu = (op_res + loc_res + self.gate_bias_init).sigmoid()
+    g_alu = (op_res + self.gate_bias_init).sigmoid()
     return tree_digit_logits, r_next, g_alu, carry_logits
