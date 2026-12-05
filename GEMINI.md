@@ -51,9 +51,10 @@
 | Run 9 | `harm_gain <= 2.5`, `vsp=0.002`, detached `nonmul` | 418,475 | 34.03% | 5.9% | 8.6% | 12.6% | 31.8% | 0.0% | 0.0% | **0.0331** | Exposed unclipped AdamW + `10×` physics LR crater at step 3k |
 | Run 10 | Phase-preserving `grad_clip=1.0`, `phys_lr=2×`, `vsp=0.005` | 418,475 | 43.20% | 5.2% | 12.1% | 53.8% | 37.2% | 0.0% | 0.0% | 0.0549 | Goldilocks valve (`0.15%` non-mul / `91.9%` mul); isolated `muon_lr=0.015` crater |
 | Run 11 | **`--muon-lr 0.0075`** (zero code change) | 418,475 | 48.98% | 7.1% | 16.5% | 52.0% | 59.0% | 0.0% | 0.0% | 0.5042 | **Zero craters!** Beat Base thru 6k, OOD `3×3 d1=83.9%` (+18.7 vs Base) |
-| Run 12 | **Bottom-Up 2-Level Concept/Transformation Tree** | 405,804 | **58.29%** | 6.9% | 14.8% | 54.1% | 99.8% | 87.8% | 23.1% *(83.1% @ 3k)* | 0.3786 | **First overall win (+5.1 pts, 11.9k fewer params!)**, `100%` OOD carry acc |
-| **Run 13** | **Pure operator-resonance valve + digit-certainty `c_exit`** | **404,634** | **57.51%** | 5.7% | 16.1% | 49.6% | **100.0%** | **99.6%** | **99.3%** *(99.5% pk)* | 0.3300 | **Task 3 SOLVED (`100%` ID, `99.6%` OOD `3×2`, `99.3%` OOD `3×3` vs Base `0.0%`)** |
-| **Run 14** | **`PrimeClockTree` (Tasks 0 & 1) + 4-way op router** | **428,706** | **90.24%** *(91.6% pk)* | **100.0%** | **69.0%** *(76.9% pk)* | **78.5%** | **100.0%** | **99.6%** | **99.3%** *(99.6% pk)* | **0.0339** | **CRUSHED Base on ALL 4 tasks + OOD + ECE (`0.0339`) + AURC (`0.020`) + Cov@99% (`52.3%`)!** |
+| Run 12 | **Bottom-Up 2-Level Concept/Transformation Tree** | 405,804 | **58.29%** | 6.9% | 14.8% | 54.1% | 99.8% | 87.8% | 23.1% | 0.3786 | **First overall win (+5.1 pts, 11.9k fewer params!)**, `100%` OOD carry acc |
+| **Run 13** | **Pure operator-resonance valve + digit-certainty `c_exit`** | **404,634** | **57.51%** | 5.7% | 16.1% | 49.6% | **100.0%** | **99.6%** | **99.3%** | 0.3300 | **Task 3 SOLVED (`100%` ID, `99.6%` OOD `3×2`, `99.3%` OOD `3×3` vs Base `0.0%`)** |
+| **Run 14** | **`PrimeClockTree` (Tasks 0 & 1) + 4-way op router** | **428,706** | **90.24%** | **100.0%** | **69.0%** | **78.5%** | **100.0%** | **99.6%** | **99.3%** | **0.0339** | **Swept ALL 4 tasks + OOD + ECE (`0.0339`) + AURC (`0.020`) + Cov@99% (`52.3%`)! (4/5 PASS)** |
+| **Run 15** | **`InverseLinearTree` (Task 2) + 5-way router + `vsp=0.001`** | **429,262** | 88.31% | **99.9%** | 64.5% | 72.7% | **100.0%** | **99.5%** | **99.3%** | 0.0513 | Confirmed mandatory-road starvation (`g_lin=9.8%`, `g_wave=73.3%` on `lin`, `19.5%` on `aff`); `mul` 100% ID / 99.3% OOD |
 
 ---
 

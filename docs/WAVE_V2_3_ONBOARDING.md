@@ -15,10 +15,12 @@
 
 Standard MLPs and flat Transformers memorize arithmetic like recording the GPS coordinates of every grain of sand on a beach (an SQL cross-join). The instant operand width grows (`2×2` training → unseen `3×3` multiplication), they collapse to **0.00%**. **Mycelium Wave V2.3** replaces flat memorization with **differentiable complex wave physics** ($\mathbf{F} = \mathbf{E} + i c \mathbf{B}$), **Concept × Transformation phase binding** ($\phi = \psi \cdot T$), **conjugate unbinding** ($\operatorname{Re}(\phi \cdot \overline{\text{basis}})$), **universal Fourier clock faces with 100% learned operand waves**, and **local-growth operator-resonance routing** — all implemented from scratch in pure **tinygrad** on a single desktop AMD R9700 GPU with **zero ROCm, zero CUDA, zero PyTorch, and zero hardcoded arithmetic tables**.
 
-**Headline Proof (Section 4 Brittle-Arithmetic Falsification, 12,000 steps, ~420k params):**
+**Headline Proof (Section 4 Brittle-Arithmetic Falsification, 12,000 steps, ~420k params, single seed — final step-12k metrics only):**
 - **Matched 24-Step Looped Transformer Baseline (`417,713` params):** `53.22%` ID exact match, `8.2%` `(a+b) mod m`, `17.7%` `(a*b+c) mod m`, `63.2%` `a*x+b=c`, `66.6%` `2×2` mul, **`0.00%` OOD `3×2`**, **`0.00%` OOD `3×3`**, `ECE = 0.2045`, `AURC = 0.1691`, `Cov@99% = 19.41%`.
-- **Wave V2.3 Run 14 (`428,706` params):** **`90.24%` ID exact match** (*peak `91.6%`*), **`100.00%`** `(a+b) mod m`, **`69.00%`** (*peak `76.9%`*) `(a*b+c) mod m`, **`78.50%`** `a*x+b=c`, **`100.00%`** `mul` ID (`2,380/2,380`), **`99.60%` OOD `3×2`**, **`99.30%` OOD `3×3`** (*peak `99.6%`*), **`ECE = 0.0339` (6× better)**, **`AURC = 0.0200` (8.5× lower risk)**, **`Cov@99% = 52.32%`**.
-- **Wave V2.3 Run 15 (`429,262` params — currently running on R9700):** Adds the 28-parameter zero-MLP `InverseLinearTree` + 5-way operator-resonance router + `valve_sparse_wt = 0.001` targeting **5/5 Section 4 PASS (`> 95%` ID)**.
+- **Wave V2.3 Run 14 (`428,706` params):** **`90.24%` ID exact match**, **`100.00%`** `(a+b) mod m`, **`69.00%`** `(a*b+c) mod m`, **`78.50%`** `a*x+b=c`, **`100.00%`** `mul` ID (`2,380/2,380`), **`99.60%` OOD `3×2`**, **`99.30%` OOD `3×3`**, **`ECE = 0.0339` (6× better)**, **`AURC = 0.0200` (8.5× lower risk)**, **`Cov@99% = 52.32%`** (**4/5 Section 4 bars**).
+- **Wave V2.3 Run 15 (`429,262` params):** `88.31%` ID exact match (`99.9%` `mod_add`, `64.5%` `mod_affine`, `72.7%` `linear_eq`, `100.0%` `mul`, `99.5%` OOD `3×2`, `99.3%` OOD `3×3`, `ECE = 0.0513`). **Key diagnostic finding:** `gate_by_task['linear_eq'] = [0.733, 0.009, 0.097, 0.062, 0.098]` — confirming **mandatory-road starvation** (`InverseLinearTree` hit `99.1%` standalone, but starved at `g_lin = 9.8%` inside the full model because the flat Wave core out-voted it early).
+
+> **Honest Scope & Scientific Framing (read before citing):** The three resonant trees (`DiscreteCarryALU`, `PrimeClockTree`, `InverseLinearTree`) embed **strong per-task algebraic/structural priors** (shift-equivariant carry recursion, modular Fourier clocks, and affine inversion $(c-b)\cdot w(a)$ over $\{-50 \dots +50\}$ matching the dataset's $x \in [-49, 49]$ range), while learning 100% of their operand encodings, bindings, scales, reciprocals, and routing from scratch with zero MLPs and zero hardcoded tables. The win over the generic Looped Transformer is real, and should be read honestly as a win for **differentiable zero-MLP algebraic wave primitives + learned routing** over flat attention/FFNs — not as generic prior-free wave physics. All runs to date are single-seed (`seed=42`); landmark claims require a second seed (twin check).
 
 ---
 
@@ -76,9 +78,9 @@ Every Wave V2.3 component lives in pure tinygrad under [`mycelium/wave/`](../myc
 
 ## 5. Complete Experimental Ledger (Section 4 Falsification, R9700, 12k Steps)
 
-**Section 4 Pass Bars (all 5 required for full PASS):**
-1. **ID Exact Match:** `> 95%` across all 4 tasks (`mod_add`, `mod_affine`, `linear_eq`, `mul`)
-2. **OOD `3×3` Length Generalization:** `>= Baseline - 2%` (Wave crushed this by `+99.3 pts`!)
+**Section 4 Pass Bars (all 5 required for full PASS — report final step-12k metrics only, never best-of-8 val peaks):**
+1. **ID Exact Match:** `> 95%` across all 4 tasks (`1,000 mod_add + 1,000 mod_affine + 1,000 linear_eq + 2,380 mul = 5,380` total)
+2. **OOD `3×3` Length Generalization:** `>= Baseline - 2%` *(note: trivial as a pass bar when Baseline is `0.00%`; the substantive result is `99.3%` exact match on strictly held-out `3×3` vs `0.00%`)*
 3. **Val Refusal Calibration:** `ECE < 0.05`
 4. **High-Precision Refusal:** `>= 99%` precision achievable (`coverage > 0`)
 5. **Deep Gradient Health:** `||grad_breath_0|| / ||grad_breath_5|| >= 0.01`
@@ -95,10 +97,10 @@ Every Wave V2.3 component lives in pure tinygrad under [`mycelium/wave/`](../myc
 | Run 9 | `harm_gain <= 2.5`, `vsp=0.002`, detached `nonmul` | 418,475 | 34.03% | 5.9% | 8.6% | 12.6% | 31.8% | 0.0% | 0.0% | **0.0331** | 3/5 | Exposed unclipped AdamW + `10×` physics LR spike at step 3k |
 | Run 10 | Phase-preserving `grad_clip=1.0`, `phys_lr=2×`, `vsp=0.005` | 418,475 | 43.20% | 5.2% | 12.1% | 53.8% | 37.2% | 0.0% | 0.0% | 0.0549 | 2/5 | Goldilocks valve (`0.15%` non-mul / `91.9%` mul); isolated `muon_lr=0.015` crater |
 | Run 11 | **`--muon-lr 0.0075`** (zero code change) | 418,475 | 48.98% | 7.1% | 16.5% | 52.0% | 59.0% | 0.0% | 0.0% | 0.5042 | 2/5 | **Zero craters!** Smooth climb, beat Base thru 6k, `3×3 d1=83.9%` |
-| Run 12 | **Bottom-Up 2-Level Concept/Transformation Tree** | 405,804 | **58.29%** | 6.9% | 14.8% | 54.1% | 99.8% | 87.8% | 23.1% *(83.1% pk)* | 0.3786 | 3/5 | **First overall win (+5.1 pts, 11.9k fewer params)**, `100%` OOD carry acc |
-| **Run 13** | **Pure op-resonance valve + digit-certainty `c_exit`** | **404,634** | **57.51%** | 5.7% | 16.1% | 49.6% | **100.0%** | **99.6%** | **99.3%** *(99.5% pk)* | 0.3300 | 3/5 | **Task 3 SOLVED (`100%` ID, `99.6%` `3×2`, `99.3%` `3×3` vs Base `0.0%`)** |
-| **Run 14** | **`PrimeClockTree` (Tasks 0 & 1) + 4-way op router** | **428,706** | **90.24%** *(91.6% pk)* | **100.0%** | **69.0%** *(76.9% pk)* | **78.5%** | **100.0%** | **99.6%** | **99.3%** *(99.6% pk)* | **0.0339** | **4/5** | **Swept ALL 4 tasks + OOD + ECE (`0.0339`) + AURC (`0.020`) + Cov@99% (`52.3%`)!** |
-| **Run 15** | **`InverseLinearTree` (Task 2) + 5-way router + `vsp=0.001`** | **429,262** | *In progress* (`89.4%` @ 9k) | *`100.0%`* @ 9k | *`73.0%`* @ 9k | *`70.7%`* @ 9k | *`99.5%`* @ 9k | *TBD* | *`97.3%`* @ 9k | *`0.0417`* @ 9k | *Running* | Live on R9700 (`b9ac8473`); final telemetry will be appended upon completion |
+| Run 12 | **Bottom-Up 2-Level Concept/Transformation Tree** | 405,804 | **58.29%** | 6.9% | 14.8% | 54.1% | 99.8% | 87.8% | 23.1% | 0.3786 | 3/5 | **First overall win (+5.1 pts, 11.9k fewer params)**, `100%` OOD carry acc |
+| **Run 13** | **Pure op-resonance valve + digit-certainty `c_exit`** | **404,634** | **57.51%** | 5.7% | 16.1% | 49.6% | **100.0%** | **99.6%** | **99.3%** | 0.3300 | 3/5 | **Task 3 SOLVED (`100%` ID, `99.6%` `3×2`, `99.3%` `3×3` vs Base `0.0%`)** |
+| **Run 14** | **`PrimeClockTree` (Tasks 0 & 1) + 4-way op router** | **428,706** | **90.24%** | **100.0%** | **69.0%** | **78.5%** | **100.0%** | **99.6%** | **99.3%** | **0.0339** | **4/5** | **Swept ALL 4 tasks + OOD + ECE (`0.0339`) + AURC (`0.020`) + Cov@99% (`52.3%`)!** |
+| **Run 15** | **`InverseLinearTree` (Task 2) + 5-way router + `vsp=0.001`** | **429,262** | 88.31% | **99.9%** | 64.5% | 72.7% | **100.0%** | **99.5%** | **99.3%** | 0.0513 | 3/5 | Confirmed **mandatory-road starvation**: `g_lin=9.8%` (`g_wave=73.3%` on `lin`, `19.5%` on `aff`); `mul` 100% ID / 99.3% OOD |
 
 ---
 
@@ -114,6 +116,8 @@ Save future cycles by avoiding every mechanism we already tested and falsified:
 6. **Unanchored modular clock faces or raw `cos(theta)` angles (`Run 14 PoC`):** Leaving both operand waves and readout clock unanchored hits a rotational grokking symmetry saddle (`6%–13%`), and optimizing raw scalar angles gets stuck in cosine local minima. Anchor *only* the universal DFT clock face and optimize learned `(re, im)` unit-disk complex coordinates.
 7. **4-leaf `(a0,b0)...(a1,b1)` split for `mod_affine` (`Run 15 PoC`):** Converged slower (`58.6%` @ 2k) than Run 14's factorized `PrimeClockTree` (`73.9%` @ 2k → `88.3%` @ 6k standalone).
 8. **Unfactorized / large-init digit weights in `InverseLinearTree` (`Run 15 PoC`):** Tenth-scale (`XC / 10`) stalled at `8.3%`, and unfactorized large random init (`w_d2 * 10`) trapped individual hundreds digits negative (`90.6%`). Factorizing `w_dig * p_scale` with small `0.1` init + integer `XC in [-50..50]` + Laplace kernel hit **`99.1%`** in 6.2s.
+9. **Mandatory-road starvation of a new tree behind a small initial route gain (`Run 15`):** Because the flat Wave core already solves `linear_eq` at `~73–87%`, introducing `InverseLinearTree` at `g_lin = 0.029` with blurry initial sharpness `gamma = 2` starved its gradient (`g_lin` finished at `0.098`, `g_wave = 0.733`), and `wave_floor = +3.5` + weight decay capped unassisted modular routes around `~80%` (`18%–19.5%` leak to flat core) even at `valve_sparse_wt = 0.001`.
+10. **Rank-limited `u(a)*v(b)` linear mixing for `mod_affine` (`Runs 14–15`):** Following `u(a)*v(b)` with shared linear maps fits modular multiplication instead of expressing it natively in phase, capping `mod_affine` at `~88%` even standalone.
 
 ---
 
@@ -144,13 +148,15 @@ JIT=2 DEV=PCI+AMD PYTHONPATH=. .venv/bin/python -u scripts/run_wave_day1_falsifi
 
 ## 8. Immediate Next Frontiers
 
-1. **Close 5/5 Section 4 PASS (`> 95%` ID Exact Match):**
-   - Finish evaluating Run 15 (`gate_by_task` 5-way routes, `mod_affine` & `linear_eq` convergence, `ECE`, `AURC`, `Cov@99%`).
-   - If `linear_eq` or `mod_affine` still lags its standalone PoC (`99.1%` / `88.3%`), check two high-leverage diagnostics first: (a) whether the 5-way valve opened smoothly early enough (`gate_by_task`), and (b) whether `InverseLinearTree` or `PrimeClockTree` needs a slightly gentler warm-start / higher LR multiplier while `g_lin`/`g_aff` starts at `0.029` (since early gradient into each tree is scaled by its route weight `g_k`!).
-   - Once 5/5 PASS lands, run a fresh `429k` Baseline (`JIT=2`, `d=88, ff=248`, `0.13%` diff) for exact publication-grade parameter parity.
+1. **Run 16 Pre-Registration — Close 5/5 Section 4 PASS (`> 95%` ID Exact Match):**
+   Two cleanly motivated changes diagnosed from Run 15 + Claude's peer review:
+   - **Per-tree task-masked auxiliary loss (breaks mandatory-road starvation):** Alongside the existing `carry_aux_wt = 0.25` (which already uses `op_label == TASK_MUL` and drove `g_mul → 1.0000`), add a direct auxiliary digit/sign CE loss on each resonant tree over its task's training rows (`op_label == task`, unscaled by router gain `g_k`, zero `op_label` at inference). Each tree learns cleanly from Step 1 regardless of initial route weight, and the 5-way router opens to `~1.0` once the tree beats the flat Wave core — eliminating late-training flat-core overconfidence and healing `ECE` back below `< 0.03`.
+   - **Exact wave form for `mod_affine` (harmonic frequency selection):** Replace the rank-limited `u(a)*v(b)` linear fit with native phase frequency selection — the $h$-th harmonic of $a \cdot b \pmod P$ equals the $(h \cdot b \bmod P)$-th harmonic of $a$, using harmonics up to $\lfloor P/2 \rfloor \le 14$ via conjugate symmetry (or multiplicative $\mathbb{Z}_P^*$ discrete-log phase binding).
+   - **Verification rigor:** Once 5/5 PASS lands on `seed=42`, run a **second seed (twin check)** AND a fresh `429k` Matched Transformer Baseline (`JIT=2`, `d=88, ff=248`, `0.13%` diff) for exact publication-grade parity.
 2. **Scale Beyond Section 4:**
-   - Arbitrary-width length generalization (`4×4`, `5×5`, multi-step chains) & out-of-distribution modulus generalization (training on subset of primes, testing on unseen primes via universal DFT clock faces).
-   - Unify Wave V2.3's resonant phase-binding trees with the V1 Factor-Graph / MATH-500 architecture (`CLAUDE.md §9` Mirror Components) — replacing brute-force symbolic search or flat MLP heads with continuous↔discrete resonant wave solvers.
+   - Arbitrary-width length generalization (`4×4`, `5×5`, multi-step chains).
+   - **Shared-across-$P$ modular parameterization (prerequisite for unseen primes):** Note that `PrimeClockTree` currently stores separate per-modulus tables (`o_re[P, ...]`), and training only touches `P in {11, 13, 17, 19, 23}` (leaving the other 23 moduli untrained). Testing on unseen primes requires re-parameterizing operand waves to share weights across $P$ first.
+   - Generalize from per-task algebraic trees toward reusable, composable operators unifying Wave V2.3 with the V1 Factor-Graph / MATH-500 architecture (`CLAUDE.md §9` Mirror Components).
 
 ---
 

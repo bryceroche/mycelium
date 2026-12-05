@@ -39,19 +39,19 @@ Strictly parameter-matched against a 24-step Looped Transformer Baseline (`RealM
 | Metric | Run 2 Wave (Pure Core) | Run 13 Wave (Base-10 Tree) | **Run 14 Wave (+ PrimeClockTree)** | **Matched 24-Step Transformer** |
 |---|---:|---:|---:|---:|
 | Parameters | 398,987 | 404,634 | **428,706** | 417,713 |
-| **ID Exact Match (All 4 Tasks)** | 50.02% | 57.51% | **90.24%** *(peak 91.6%!)* | 53.22% |
+| **ID Exact Match (All 4 Tasks)** | 50.02% | 57.51% | **90.24%** | 53.22% |
 | **Task 0: `(a+b) mod m` [control]** | 6.10% | 5.70% | **100.00%** | 8.20% |
-| **Task 1: `(a*b+c) mod m` [KILL #1]** | 15.40% | 16.10% | **69.00%** *(peak 76.9%!)* | 17.70% |
-| **Task 2: `a*x+b=c` (signed)** | 86.90% | 49.60% | **78.50%** *(+28.9 pts vs R13!)* | 63.20% |
-| **Task 3: `mul` Overall ID (2,380 ex)** | 67.52% | 100.00% | **100.00%** *(2,380/2,380!)* | 82.86% |
+| **Task 1: `(a*b+c) mod m` [KILL #1]** | 15.40% | 16.10% | **69.00%** | 17.70% |
+| **Task 2: `a*x+b=c` (signed)** | 86.90% | 49.60% | **78.50%** *(+28.9 pts vs R13)* | 63.20% |
+| **Task 3: `mul` Overall ID (2,380 ex)** | 67.52% | 100.00% | **100.00%** *(2,380/2,380)* | 82.86% |
 | **Task 3: `mul 2×2` ID** | 36.00% | 100.00% | **100.00%** | 66.58% |
-| **OOD `3×2` Exact Match (1,000 ex)** | 0.00% | 99.60% | **99.60%** *(996/1,000!)* | 0.00% |
-| **OOD `3×3` Exact Match [KILL #2]** | 0.00% | 99.30% | **99.30%** *(peak 99.60%!)* | 0.00% |
+| **OOD `3×2` Exact Match (1,000 ex)** | 0.00% | 99.60% | **99.60%** *(996/1,000)* | 0.00% |
+| **OOD `3×3` Exact Match [KILL #2]** | 0.00% | 99.30% | **99.30%** | 0.00% |
 | **Val Refusal ECE (`< 0.05` PASS BAR)** | 0.0974 | 0.3300 | **0.0339 (PASS! 6× better)** | 0.2045 |
-| **Val Refusal AURC** | — | 0.2132 | **0.0200 (8.5× lower risk!)** | 0.1691 |
-| **Coverage @ ≥99% Precision** | — | 0.24% | **52.32% (99.01% prec!)** | 19.41% (99.04%) |
+| **Val Refusal AURC** | — | 0.2132 | **0.0200 (8.5× lower risk)** | 0.1691 |
+| **Coverage @ ≥99% Precision** | — | 0.24% | **52.32% (99.01% prec)** | 19.41% (99.04%) |
 
-*Run 14 passes **4/5 Section 4 bars** (`OOD 3×3`, `ECE < 0.05`, `>=99% Precision Coverage`, `Grad Health`) and beats the matched Transformer on **every single task, both OOD splits, ECE, AURC, and 99%-precision coverage** — with zero MLPs and zero hardcoded arithmetic tables in either resonant tree.*
+*All numbers above are **final step-12,000** evaluations on a single seed (`seed=42`; no cherry-picked mid-run peaks). Run 14 passes **4/5 Section 4 bars** and beats the matched Transformer on every task, both OOD splits, ECE, AURC, and 99%-precision coverage. Note on framing: the resonant trees (`DiscreteCarryALU`, `PrimeClockTree`, and Run 15's `InverseLinearTree`) embed strong per-task algebraic/structural priors while learning 100% of their operand encodings, bindings, and routing from scratch with zero MLPs and zero hardcoded tables — see [`docs/WAVE_V2_3_ONBOARDING.md`](docs/WAVE_V2_3_ONBOARDING.md) for the full Run 1–15 ledger and Run 16 plan.*
 
 ### Quick Start (Wave V2.3 on R9700)
 
