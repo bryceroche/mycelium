@@ -55,6 +55,7 @@
 | **Run 13** | **Pure operator-resonance valve + digit-certainty `c_exit`** | **404,634** | **57.51%** | 5.7% | 16.1% | 49.6% | **100.0%** | **99.6%** | **99.3%** | 0.3300 | **Task 3 SOLVED (`100%` ID, `99.6%` OOD `3×2`, `99.3%` OOD `3×3` vs Base `0.0%`)** |
 | **Run 14** | **`PrimeClockTree` (Tasks 0 & 1) + 4-way op router** | **428,706** | **90.24%** | **100.0%** | **69.0%** | **78.5%** | **100.0%** | **99.6%** | **99.3%** | **0.0339** | **Swept ALL 4 tasks + OOD + ECE (`0.0339`) + AURC (`0.020`) + Cov@99% (`52.3%`)! (4/5 PASS)** |
 | **Run 15** | **`InverseLinearTree` (Task 2) + 5-way router + `vsp=0.001`** | **429,262** | 88.31% | **99.9%** | 64.5% | 72.7% | **100.0%** | **99.5%** | **99.3%** | 0.0513 | Confirmed mandatory-road starvation (`g_lin=9.8%`, `g_wave=73.3%` on `lin`, `19.5%` on `aff`); `mul` 100% ID / 99.3% OOD |
+| **Run 16A** | **I1 per-tree aux road (`--tree-aux-wt 0.25`, untwinned)** | **429,262** | **95.45%** | **99.9%** | **82.9%** | **92.7%** | **100.0%** | **99.6%** | **99.3%** | **0.0439** | **5/5 Section 4 PASS (untwinned) + 4/4 guards!** `Cov@99%=92.36%`, `AURC=0.0074`, `g_lin=0.921`, un-gated `lin=100%/add=100%/mul=100%/aff=87.6%` |
 
 ---
 
