@@ -53,7 +53,7 @@
 | Run 11 | **`--muon-lr 0.0075`** (zero code change) | 418,475 | 48.98% | 7.1% | 16.5% | 52.0% | 59.0% | 0.0% | 0.0% | 0.5042 | **Zero craters!** Beat Base thru 6k, OOD `3×3 d1=83.9%` (+18.7 vs Base) |
 | Run 12 | **Bottom-Up 2-Level Concept/Transformation Tree** | 405,804 | **58.29%** | 6.9% | 14.8% | 54.1% | 99.8% | 87.8% | 23.1% *(83.1% @ 3k)* | 0.3786 | **First overall win (+5.1 pts, 11.9k fewer params!)**, `100%` OOD carry acc |
 | **Run 13** | **Pure operator-resonance valve + digit-certainty `c_exit`** | **404,634** | **57.51%** | 5.7% | 16.1% | 49.6% | **100.0%** | **99.6%** | **99.3%** *(99.5% pk)* | 0.3300 | **Task 3 SOLVED (`100%` ID, `99.6%` OOD `3×2`, `99.3%` OOD `3×3` vs Base `0.0%`)** |
-| Run 14 | **`PrimeClockTree` (Tasks 0 & 1) + 4-way op router** | 428,706 | *in progress* | *100% PoC* | *81.6% PoC* | *next: R15* | — | — | — | — | Universal $\mathbb{Z}_P$ clock face (`P in 2..29`), zero MLPs |
+| **Run 14** | **`PrimeClockTree` (Tasks 0 & 1) + 4-way op router** | **428,706** | **90.24%** *(91.6% pk)* | **100.0%** | **69.0%** *(76.9% pk)* | **78.5%** | **100.0%** | **99.6%** | **99.3%** *(99.6% pk)* | **0.0339** | **CRUSHED Base on ALL 4 tasks + OOD + ECE (`0.0339`) + AURC (`0.020`) + Cov@99% (`52.3%`)!** |
 
 ---
 

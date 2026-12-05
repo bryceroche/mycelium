@@ -37,21 +37,22 @@ Standard MLPs and flat Transformers try to memorize arithmetic like recording th
 
 Strictly parameter-matched against a 24-step Looped Transformer Baseline (`RealMuon + AdamW`, identical splits, identical minibatch schedule, identical `--carry-aux-wt 0.25`, strictly held-out OOD `3×2` and `3×3`):
 
-| Metric | Run 2 Wave (Pure Core) | Run 11 Wave (Flat + 5-Harm) | **Run 13 Wave (2-Level Tree)** | **Matched 24-Step Transformer** |
+| Metric | Run 2 Wave (Pure Core) | Run 13 Wave (Base-10 Tree) | **Run 14 Wave (+ PrimeClockTree)** | **Matched 24-Step Transformer** |
 |---|---:|---:|---:|---:|
-| Parameters | 398,987 | 418,475 | **404,634** *(13.1k fewer!)* | 417,713 |
-| **ID Exact Match (All 4 Tasks)** | 50.02% | 48.98% | **57.51%** *(R12: 58.29%)* | 53.22% |
-| **Task 3: `mul` Overall ID (2,380 ex)** | 67.52% | 78.95% | **100.00%** *(2,380/2,380!)* | 82.86% |
-| **Task 3: `mul 2×2` ID** | 36.00% | 59.00% | **100.00%** | 66.58% |
-| **Task 3: `mul 3×1 / 1×3` ID** | — | 98.3 / 99.5% | **100.0% / 100.0%** | 99.75 / 98.5% |
-| **Mul `chain_3plus` (hardest carries)** | 50.66% | 69.32% | **100.00%** | 68.78% |
-| **OOD `3×2` Exact Match (1,000 ex)** | 0.00% | 0.00% | **99.60%** *(996/1,000!)* | 0.00% |
-| **OOD `3×3` Exact Match [KILL #2]** | 0.00% | 0.00% | **99.30%** *(peak 99.50%!)* | 0.00% |
-| **OOD `3×3` Carry-In>0 Col Acc** | 13.05% | 18.59% | **99.83%** | 15.72% |
-| **Carry Accuracy (`2×2` ID / `3×3` OOD)** | — | 98.4 / 53.2% | **100.00% / 100.00%** | — |
-| Task 0 / 1 / 2 (`add` / `aff` / `lin`) | 6.1 / 15.4 / **86.9%** | 7.1 / 16.5 / 52.0% | 5.7 / 16.1 / 49.6% *(R14 target!)* | 8.2 / 17.7 / 63.2% |
+| Parameters | 398,987 | 404,634 | **428,706** | 417,713 |
+| **ID Exact Match (All 4 Tasks)** | 50.02% | 57.51% | **90.24%** *(peak 91.6%!)* | 53.22% |
+| **Task 0: `(a+b) mod m` [control]** | 6.10% | 5.70% | **100.00%** | 8.20% |
+| **Task 1: `(a*b+c) mod m` [KILL #1]** | 15.40% | 16.10% | **69.00%** *(peak 76.9%!)* | 17.70% |
+| **Task 2: `a*x+b=c` (signed)** | 86.90% | 49.60% | **78.50%** *(+28.9 pts vs R13!)* | 63.20% |
+| **Task 3: `mul` Overall ID (2,380 ex)** | 67.52% | 100.00% | **100.00%** *(2,380/2,380!)* | 82.86% |
+| **Task 3: `mul 2×2` ID** | 36.00% | 100.00% | **100.00%** | 66.58% |
+| **OOD `3×2` Exact Match (1,000 ex)** | 0.00% | 99.60% | **99.60%** *(996/1,000!)* | 0.00% |
+| **OOD `3×3` Exact Match [KILL #2]** | 0.00% | 99.30% | **99.30%** *(peak 99.60%!)* | 0.00% |
+| **Val Refusal ECE (`< 0.05` PASS BAR)** | 0.0974 | 0.3300 | **0.0339 (PASS! 6× better)** | 0.2045 |
+| **Val Refusal AURC** | — | 0.2132 | **0.0200 (8.5× lower risk!)** | 0.1691 |
+| **Coverage @ ≥99% Precision** | — | 0.24% | **52.32% (99.01% prec!)** | 19.41% (99.04%) |
 
-*Standalone R9700 verification of Run 14's `PrimeClockTree` (`23.5k` params, zero MLPs): **`100.0%` on held-out `mod_add`** (at step 2,000) and **`81.6%` on `mod_affine`** (at step 3,000, climbing) vs. Transformer `8.2% / 17.7%` after 12,000 steps.*
+*Run 14 passes **4/5 Section 4 bars** (`OOD 3×3`, `ECE < 0.05`, `>=99% Precision Coverage`, `Grad Health`) and beats the matched Transformer on **every single task, both OOD splits, ECE, AURC, and 99%-precision coverage** — with zero MLPs and zero hardcoded arithmetic tables in either resonant tree.*
 
 ### Quick Start (Wave V2.3 on R9700)
 
