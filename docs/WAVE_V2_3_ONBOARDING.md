@@ -1,11 +1,11 @@
 # Mycelium Wave V2.3 — New-Model Onboarding & Progress Brief
 
-**Last Updated:** 2026-12-04  
-**Active Branch:** `wave-v2` (V1 Factor-Graph / MATH-500 ledger preserved intact on `main`)  
+**Last Updated:** 2026-12-05  
+**Active Branch:** `wave-v2` (synced to `main`; V1 Factor-Graph / MATH-500 ledger preserved intact on `main`)  
 **Collaborators:**
 - **Bryce Roche** — Architect & physical intuitions (*jet engine compression, internal map navigation, keys & message passing, local growth like neurons/roots/lightning/mycelium, thrumming resonant cavities, prime-geared clocks, wind-patterned sand on the beach, 2-Tree Concept × Transformation phase binding & conjugate unbinding*).
-- **Gemini** — Co-architect, mathematical formalization, pure tinygrad R9700 implementation, diagnostics, and experimental iteration across **Wave V2.3 Runs 1–15** (`mycelium/wave/`).
-- **Claude** — Co-architect of V1 Factor-Graph / MATH-500 (`main` branch, `CLAUDE.md`, `mycelium/csp_core.py`) and the continuous↔discrete Mirror Components specification (`CLAUDE.md §9`).
+- **Gemini** — Co-architect, mathematical formalization, pure tinygrad R9700 implementation, diagnostics, and experimental iteration across **Wave V2.3 Runs 1–16A** (`mycelium/wave/`).
+- **Claude** — Co-architect of V1 Factor-Graph / MATH-500 (`main` branch, `CLAUDE.md`, `mycelium/csp_core.py`), the continuous↔discrete Mirror Components specification (`CLAUDE.md §9`), and Run 16 pre-registration & scientific audit (`docs/RUN16_PREREG.md`).
 
 > **Purpose of this document:** Bring any newly instantiated model up to full speed in ~2 minutes — core physics thesis, exact codebase map, hard-won R9700/tinygrad invariants, complete Run 1–15 trajectory, falsified dead ends not to repeat, and exact next frontiers.
 
@@ -154,8 +154,8 @@ JIT=2 DEV=PCI+AMD PYTHONPATH=. .venv/bin/python -u scripts/run_wave_day1_falsifi
 1. **Complete Run 16 Pre-Registration ([`docs/RUN16_PREREG.md`](RUN16_PREREG.md)) — Twin & Parity Verification:**
    - **P0 (I2 harmonic-power):** Falsified (`7.7% < 88.3%`) and banked → Run 16B not fired.
    - **Run 16A (I1 per-tree aux road):** **5/5 Section 4 bars PASS (untwinned)** + **4/4 regression guards PASS** (`ID = 95.45%`, `OOD 3×3 = 99.30%`, `ECE = 0.0439`, `Cov@99% = 92.36%`, `AURC = 0.00739`, `g0/g5 = 6.00`).
-   - **Next (holding for Bryce's word):** Fire **16T** (seed twin of 16A: `--seed 2026 --init-seed 2027`, same data split, new init seed), then fire a fresh **`~429k` Matched Transformer Baseline** (`JIT=2`, `d=88, ff=248`, `0.13%` diff) to officially claim **twinned 5/5 PASS**.
-   - *Mechanism note for Run 17+:* Un-gated tree accuracy is already **`97.70%`** (`add = 100%`, `lin = 100%`, `mul = 100%`, `aff = 87.6%`), and the `2.25 pt` gap to routed `95.45%` comes purely from `7–8%` residual `g_wave` logit bleed (`wave_digit_logits` grow unbounded while tree log-probs are bounded). Normalizing logit scales or sealing `g_wave` cleanly unlocks `~97.7%` immediately.
+   - **Next (holding for Bryce's word):** Fire **16T** (seed twin of 16A: `--seed 2026 --init-seed 2027`, same data split, new init seed), then fire a fresh **`~429k` Matched Transformer Baseline** (`JIT=2`, `d=88, ff=248`, `0.13%` diff) to officially claim **twinned 5/5 PASS**. *(Note: 16A's margin over 95.0% is `0.45 pt = 24 items ≈ 1.5 SE`, so `16T` can honestly pass or fail; the bar does not move.)*
+   - *Open mixture-scale autopsy hypothesis for Run 17 (see [`docs/RUN16_PREREG.md`](RUN16_PREREG.md) §5):* Un-gated tree accuracy is already **`97.70%`** (`add = 100%`, `lin = 100%`, `mul = 100%`, `aff = 87.6%`), yet routed `linear_eq` missed its `≥ 95%` prediction at `92.7%` despite `100%` tree accuracy and `g_lin = 0.921`. Hypothesis: mixing unnormalized raw `wave_digit_logits` with bounded tree log-probabilities (`0/−6` upper-digit template, `log 1e-6 ≈ -13.8` floor) lets `~0.08 * wave_logit` flip `d2..d5` or `sign`. Test by autopsy first; if confirmed, register a true probability mixture `log Σ_k g_k p_k` as Run 17.
 2. **Scale Beyond Section 4:**
    - Arbitrary-width length generalization (`4×4`, `5×5`, multi-step chains).
    - **Shared-across-$P$ modular parameterization (prerequisite for unseen primes):** Note that `PrimeClockTree` currently stores separate per-modulus tables (`o_re[P, ...]`), and training only touches `P in {11, 13, 17, 19, 23}` (leaving the other 23 moduli untrained). Testing on unseen primes requires re-parameterizing operand waves to share weights across $P$ first.
