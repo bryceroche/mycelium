@@ -36,6 +36,7 @@ from mycelium.wave.memory import (
 from mycelium.wave.exit_gate import CalibratedExitGate
 from mycelium.wave.carry_alu import DiscreteCarryALU
 from mycelium.wave.prime_clock import PrimeClockTree
+from mycelium.wave.inverse_linear import InverseLinearTree
 from mycelium.wave.arith_data import (
   GLOBAL_DIM,
   PREMISE_DIM,
@@ -216,6 +217,7 @@ class WaveV23Solver:
     use_carry_alu: bool = True,
     carry_gate_bias: float = -3.5,
     use_prime_clock: bool = True,
+    use_inv_linear: bool = True,
     use_gauss: bool = True,
   ):
     self.dim = band_dim * n_bands
@@ -234,6 +236,7 @@ class WaveV23Solver:
     self.cb_target_gap_deg = cb_target_gap_deg
     self.use_carry_alu = use_carry_alu
     self.use_prime_clock = use_prime_clock
+    self.use_inv_linear = use_inv_linear
     self.carry_gate_bias = float(carry_gate_bias)
 
     # 1. Spectral Entry Prism (4 learned bands + Matryoshka Band 0 + Concept/Op split)
@@ -332,6 +335,11 @@ class WaveV23Solver:
       PrimeClockTree(op_dim=op_dim, n_breaths=n_breaths) if use_prime_clock else None
     )
 
+    # 12. Optional 28-param Inverse-Transformation Wave Tree (Task 2: signed linear_eq)
+    self.inv_linear: Optional[InverseLinearTree] = (
+      InverseLinearTree(op_dim=op_dim, n_breaths=n_breaths) if use_inv_linear else None
+    )
+
   def count_parameters(self) -> int:
     seen = set()
     total = 0
@@ -380,6 +388,8 @@ class WaveV23Solver:
       no_decay_real.extend(self.carry_alu.no_decay_params())
     if self.prime_clock is not None:
       no_decay_real.extend(self.prime_clock.no_decay_params())
+    if self.inv_linear is not None:
+      no_decay_real.extend(self.inv_linear.no_decay_params())
 
     for b in self.beats:
       muon_params.extend(b.muon_complex_params())
@@ -409,6 +419,9 @@ class WaveV23Solver:
     if self.prime_clock is not None:
       for t in self.prime_clock.phase_params():
         lr_mult_map[id(t)] = float(physics_lr_mult)
+    if self.inv_linear is not None:
+      for t in self.inv_linear.wave_params():
+        lr_mult_map[id(t)] = float(max(physics_lr_mult * 2.0, 4.0))
     opt_muon = ComplexMuon(muon_params, lr=muon_lr, momentum=0.95, ns_steps=5, ns_mode="quintic", weight_decay=0.0)
     opt_adam = ComplexCoupledAdamW(
       complex_params=complex_adam_params,
@@ -464,14 +477,19 @@ class WaveV23Solver:
     carry_reg = self.carry_alu.init_register(bsz) if self.carry_alu is not None else None
     prev_alu_gate: Optional[Tensor] = None
 
-    # Compute breath-invariant 4-way pure operator-resonance routing [g_wave, g_mul, g_add, g_aff]
+    # Compute breath-invariant pure operator-resonance routing:
+    # 5-way [g_wave, g_mul, g_add, g_aff, g_lin] when all 3 resonant trees are active (4-way without inv_linear)
     routes_4way: Optional[Tensor] = None
     g_mul_override: Optional[Tensor] = None
     if self.carry_alu is not None and self.prime_clock is not None:
       wave_floor = Tensor.full((bsz, 1), -self.carry_gate_bias, device=op_embed.device, dtype=dtypes.float32)
       mul_logit = self.carry_alu.op_logit(op_embed)        # (B, 1)
       mod_logits = self.prime_clock.op_logits(op_embed)    # (B, 2)
-      routes_4way = Tensor.cat(wave_floor, mul_logit, mod_logits, dim=-1).softmax(axis=-1)  # (B, 4)
+      if self.inv_linear is not None:
+        lin_logit = self.inv_linear.op_logit(op_embed)     # (B, 1)
+        routes_4way = Tensor.cat(wave_floor, mul_logit, mod_logits, lin_logit, dim=-1).softmax(axis=-1)  # (B, 5)
+      else:
+        routes_4way = Tensor.cat(wave_floor, mul_logit, mod_logits, dim=-1).softmax(axis=-1)             # (B, 4)
       g_mul_override = routes_4way[:, 1:2]                 # (B, 1)
 
     # Pre-materialize exact (D, D) Strang operators ONCE for the 4 weight-tied beat blocks
@@ -554,19 +572,33 @@ class WaveV23Solver:
     wave_digit_logits = (nb_feat_read.reshape(bsz * self.n_breaths, 2 * self.dim) @ self.digit_w + self.digit_b).reshape(
       bsz, self.n_breaths, 10
     )
+    lin_sign_logits_opt: Optional[Tensor] = None
+    g_lin_opt: Optional[Tensor] = None
     if self.carry_alu is not None and self.prime_clock is not None and routes_4way is not None:
-      carry_digit_logits = Tensor.stack(*alu_digit_logits_list, dim=1)  # (B, 6, 10)
+      carry_digit_logits = Tensor.stack(*alu_digit_logits_list, dim=1)     # (B, 6, 10)
       mod_add_logits, mod_aff_logits = self.prime_clock.forward(x_global)  # each (B, 6, 10)
       g_wave = routes_4way[:, 0:1].unsqueeze(-1)  # (B, 1, 1)
       g_mul = routes_4way[:, 1:2].unsqueeze(-1)   # (B, 1, 1)
       g_add = routes_4way[:, 2:3].unsqueeze(-1)   # (B, 1, 1)
       g_aff = routes_4way[:, 3:4].unsqueeze(-1)   # (B, 1, 1)
-      digit_logits = (
-        g_wave * wave_digit_logits
-        + g_mul * carry_digit_logits
-        + g_add * mod_add_logits
-        + g_aff * mod_aff_logits
-      )
+      if self.inv_linear is not None:
+        lin_digit_logits, lin_sign_logits_opt = self.inv_linear.forward(x_global)  # (B, 6, 10), (B, 2)
+        g_lin_opt = routes_4way[:, 4:5]           # (B, 1)
+        g_lin = g_lin_opt.unsqueeze(-1)           # (B, 1, 1)
+        digit_logits = (
+          g_wave * wave_digit_logits
+          + g_mul * carry_digit_logits
+          + g_add * mod_add_logits
+          + g_aff * mod_aff_logits
+          + g_lin * lin_digit_logits
+        )
+      else:
+        digit_logits = (
+          g_wave * wave_digit_logits
+          + g_mul * carry_digit_logits
+          + g_add * mod_add_logits
+          + g_aff * mod_aff_logits
+        )
       alu_gate_mean: Optional[Tensor] = (1.0 - routes_4way[:, 0])          # (B,) total non-wave tree usage
       carry_logits_all: Optional[Tensor] = Tensor.stack(*alu_carry_logits_list, dim=1)  # (B, 6, 32)
       carry_probs_all: Optional[Tensor] = Tensor.stack(*alu_carry_probs_list, dim=1)    # (B, 6, 32)
@@ -590,7 +622,11 @@ class WaveV23Solver:
     min_max_p = max_p.min(axis=-1, keepdim=True)    # (B, 1) weakest-link digit confidence
     mean_ent = ent.mean(axis=-1, keepdim=True)      # (B, 1)
     cert_feat = Tensor.cat(max_p, ent, min_max_p, mean_ent, dim=-1)  # (B, 14)
-    sign_logits, c_exit, c_exit_logit = self.exit_gate(tier7_anchor, notebook, nb_c, extra_conf_feat=cert_feat)
+    wave_sign_logits, c_exit, c_exit_logit = self.exit_gate(tier7_anchor, notebook, nb_c, extra_conf_feat=cert_feat)
+    if lin_sign_logits_opt is not None and g_lin_opt is not None:
+      sign_logits = (1.0 - g_lin_opt) * wave_sign_logits + g_lin_opt * lin_sign_logits_opt
+    else:
+      sign_logits = wave_sign_logits
 
     return {
       "digit_logits": digit_logits,   # (B, 6, 10)
@@ -624,7 +660,7 @@ class WaveV23Solver:
     conf_wt: float = 0.5,
     cb_repel_loss_wt: float = 0.25,
     carry_aux_wt: float = 0.0,
-    valve_sparse_wt: float = 0.005,
+    valve_sparse_wt: float = 0.001,
     oracle_carries: Optional[Tensor] = None,
   ) -> Tuple[Tensor, Dict[str, Tensor]]:
     """Compute unified Day-1 V2.3 training loss with oracle-supervised c_i and Matryoshka Band-0."""

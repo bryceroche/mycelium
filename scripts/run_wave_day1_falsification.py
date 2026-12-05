@@ -467,7 +467,7 @@ def train_and_eval_wave(
   use_carry_alu: bool = True,
   carry_gate_bias: float = -3.5,
   carry_aux_wt: float = 0.0,
-  valve_sparse_wt: float = 0.005,
+  valve_sparse_wt: float = 0.001,
 ) -> Tuple[WaveV23Solver, Dict[str, object]]:
   Tensor.manual_seed(seed)
   model = WaveV23Solver(
@@ -884,7 +884,7 @@ def main():
   parser.add_argument("--no-carry-alu", action="store_true", help="Disable DiscreteCarryALU register (pure continuous wave)")
   parser.add_argument("--carry-gate-bias", type=float, default=-3.5, help="Initial logit-residual valve bias (negative = unchoked wave)")
   parser.add_argument("--carry-aux-wt", type=float, default=0.0, help="Optional carry-label aux CE weight (0.0 = pure Option 2)")
-  parser.add_argument("--valve-sparse-wt", type=float, default=0.005, help="Local-growth metabolic sparsity weight on carry valve")
+  parser.add_argument("--valve-sparse-wt", type=float, default=0.001, help="Local-growth metabolic sparsity weight on carry/resonant valve")
   parser.add_argument("--mul-3x2-train", type=int, default=0, help="Optional 3x2/2x3 training examples (0 = strictly OOD)")
   parser.add_argument("--model", type=str, choices=("both", "wave", "baseline"), default="both", help="Run wave only, baseline only, or both")
   parser.add_argument("--target-params", type=int, default=0, help="Target param count for standalone baseline parity (0 = auto)")
