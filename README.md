@@ -8,6 +8,7 @@
 **Updated:** 2026-12-04 · **Active Research Branch:** `wave-v2` (V1 MATH-500 ledger intact on `main`)  
 **Platform:** AMD Radeon AI PRO R9700 (32 GB, `gfx1201`, RDNA 4) & 7900 XTX · pure **tinygrad + AM PCI driver** (`DEV=PCI+AMD`) · zero ROCm, zero CUDA, zero PyTorch, **zero external API calls**.
 
+> - **New-model onboarding & progress brief (start here!):** [`docs/WAVE_V2_3_ONBOARDING.md`](docs/WAVE_V2_3_ONBOARDING.md)
 > - **Wave V2.3 guide, architecture, & Run 1–14 ledger:** [`GEMINI.md`](GEMINI.md) · [`docs/WAVE_V2_HANDOFF.md`](docs/WAVE_V2_HANDOFF.md)
 > - **V1 Factor-Graph / MATH-500 brief & ledger:** [`CLAUDE.md`](CLAUDE.md) · [`docs/phase1_skeleton_spec.md`](docs/phase1_skeleton_spec.md)
 
@@ -90,6 +91,7 @@ A word problem becomes a **typed factor graph** (`add(a,b)=c`, `given(c)=45`, `m
 
 | Path | What |
 |---|---|
+| [`docs/WAVE_V2_3_ONBOARDING.md`](docs/WAVE_V2_3_ONBOARDING.md) | **New-model onboarding brief** (thesis, invariants, architecture, Run 1–15 ledger, dead ends, next steps) |
 | [`GEMINI.md`](GEMINI.md) | Wave V2.3 architecture, Run 1–14 ledger, R9700 ops, & attribution |
 | [`CLAUDE.md`](CLAUDE.md) | V1 MATH-500 agent brief, stack, protocol, laws, & Mirror Components |
 | [`mycelium/wave/`](mycelium/wave/) | Pure tinygrad Wave V2.3 primitives (`complex_tensor`, `unitary`, `optim`, `clock`, `prism`, `memory`, `exit_gate`, `carry_alu`, `prime_clock`, `solver`, `baseline`, `arith_data`) |
