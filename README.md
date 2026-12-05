@@ -4,105 +4,101 @@
 
 **Blog and notes: [theshapeofthought.ai](https://theshapeofthought.ai/)**
 
-**A self-certifying natural-language math reasoning system, built on one rule:
-neural proposes, symbolic disposes.**
+**A self-certifying wave-physics and symbolic math reasoning system — built from first principles on one desktop GPU.**
 
-**Author:** Bryce + Claude · **Date:** 2026-07-15 · **Deadline:** Dec 25, 2026
-**Target:** MATH-500 (measured, never trained on)
-**Platform:** one AMD 7900 XTX (24GB) · tinygrad + AM driver · no ROCm, no CUDA,
-no PyTorch, **no external API calls** — everything below runs on one desktop.
+**Authors:** Bryce + Gemini (Wave V2.3 on `wave-v2`) + Claude (V1 Factor-Graph / MATH-500 on `main`)  
+**Updated:** 2026-12-04 · **Active Research Branch:** `wave-v2` (V1 MATH-500 ledger intact on `main`)  
+**Platform:** AMD Radeon AI PRO R9700 (32 GB, `gfx1201`, RDNA 4) & 7900 XTX · pure **tinygrad + AM PCI driver** (`DEV=PCI+AMD`) · zero ROCm, zero CUDA, zero PyTorch, **zero external API calls**.
 
-> The authoritative agent brief is [`CLAUDE.md`](CLAUDE.md). The chronological
-> ledger of every registered prediction, bar, verdict, and law is
-> [`docs/phase1_skeleton_spec.md`](docs/phase1_skeleton_spec.md). The
-> machine-readable deployed-stack manifest is `.cache/GENERATION.json`.
-> The June-era engine docs are archived at [`docs/archive/`](docs/archive/).
+> - **Wave V2.3 guide, architecture, & Run 1–14 ledger:** [`GEMINI.md`](GEMINI.md) · [`docs/WAVE_V2_HANDOFF.md`](docs/WAVE_V2_HANDOFF.md)
+> - **V1 Factor-Graph / MATH-500 brief & ledger:** [`CLAUDE.md`](CLAUDE.md) · [`docs/phase1_skeleton_spec.md`](docs/phase1_skeleton_spec.md)
 
 ---
 
-## The idea
+## Wave V2.3 (`wave-v2` branch — December 2026)
 
-A word problem becomes a **typed factor graph** — variables, and factors like
-`add(a,b)=c`, `given(c)=45`, `mod`, `sel`, `pct`, `fdiv` — and splits into two
-jaws:
+### Core Thesis: Resonant Frequencies, Not SQL Cross-Joins
 
-- **CONSTRUCTION (neural, small, supervised):** a ~3.2M-parameter head over a
-  *frozen* Llama-3.2-1B L0–L3 trunk reads the text and emits the graph — slot
-  banks for variables and factors, bilinear pointers, digit heads. The trunk
-  never trains; all learning lives in the head.
-- **SOLVING (symbolic, complete, auditable):** a general CSP core (GAC
-  propagation, MRV/LCV ordering, forced-only commits) solves the graph exactly.
-  Domain knowledge enters only through a predicate registry — the core contains
-  zero domain code.
+Standard MLPs and flat Transformers try to memorize arithmetic like recording the GPS coordinates of every grain of sand on a beach (an SQL cross-join). The instant operand width grows (e.g., `2×2` training → unseen `3×3` multiplication), they collapse to **0.00%**.
 
-Between them sits a **certification chain** measured link by link:
-**mouth → vote → panel → key.** The mouth (input-space OOD recognition on
-frozen-trunk geometry) refuses foreign register before parsing. The vote (5
-sentence-permutation views, majority) certifies invariance across *diagrams* —
-5/5 unanimity measured at **1.0000 precision on 866/1500**. The panel
-(cross-model consensus across training lineages and widths) certifies
-invariance across *landscapes*, and dissents on ~90% of wild-register parses
-that slip the mouth. The answer key grades everything that enters training.
-Abstraction may live in annotation and recognition — **never in verification**.
+**Mycelium Wave V2.3** replaces flat memorization with **differentiable wave physics**, **Concept × Transformation phase binding**, **conjugate unbinding**, and **local-growth operator-resonance routing** — all implemented natively in pure tinygrad on complex Riemann-Silberstein wave states $\mathbf{F} = \mathbf{E} + i c \mathbf{B}$:
 
-## How it's built: the method is the product
+- **Conservative–Dissipative Wave Core (`mycelium/wave/`):**
+  - 4-band `SpectralEntryPrism` (orthogonal bands + Matryoshka Band-0 coarse head + contrastive operator separation)
+  - 6 breaths × 4 beats (24-beat unroll) of radix-2 unitary `ButterflyMZI` + symmetric Heaviside-damped `StrangStep` ($U_{\text{half}} e^{-\sigma \Delta t} U_{\text{half}}$) + optical Kerr SPM + conjugate-lookup attention over immutable `PremiseBank` (4 slots) & repulsive-packed `CuttingBoard` (16 slots, `33.95°` min phase gap)
+  - Append-only `PerBreathNotebook` with exact unitary `T6` ($60^\circ$/breath) phase rotation around the Tier 7 anchor + `CalibratedExitGate`
+  - Phase-preserving optimizers: `ComplexMuon` ($G G^H$ quintic Newton-Schulz) + `ComplexCoupledAdamW` (shared $|g|^2$ variance for zero phase shear, global L2 gradient clipping, strictly zero weight decay on MZI angles)
+- **Bottom-Up 2-Level Concept / Transformation Tree (`mycelium/wave/carry_alu.py`):**
+  - **Zero MLPs, zero hardcoded multiplication tables.** Weight-tied leaves bind operand pairs `(a[k-j], b[j])` via pure complex wave multiplication (`c_u * t_v`), compose associatively up a 2-level binary tree on the **5-harmonic $\mathbb{Z}_{10}$ Fourier clock** ($10 = 2 \times 5$), rotate by the discrete carry register via **Phase Binding**, unbind via **Complex Conjugate**, and quantize base-10 carries via exact RBF intensity superposition.
+- **Prime-Geared Resonant Clock Tree (`mycelium/wave/prime_clock.py` — Run 14):**
+  - **Zero MLPs, zero hardcoded modular formulas.** Uses a universal Fourier clock face bank over all integer moduli $P \in \{2 \dots 29\}$ with 100% learned complex `(re, im)` digit waves and 2-level multiplicative + additive phase binding (`u(a) * v(b)` → `* psi(c)`), routed cleanly alongside the Base-10 Tree and Wave Core via a bias-free 4-way **pure operator-resonance valve**.
 
-Every capability was grown the same way, and the ledger records all of it:
+### Section 4 Brittle-Arithmetic Falsification Scoreboard (R9700, 12,000 steps)
 
-1. **Registered predictions.** Bars and kill-criteria are pinned *before* any
-   measurement. Batteries end with a verdict script that either writes the
-   manifest and prints PROMOTED, or prints the kill and touches nothing — the
-   word and the JSON are one atomic act.
-2. **Instruments before campaigns.** The odometer was straightened (a length
-   bias in pooled distance, native control r = −0.825 → −0.024 after
-   correction) *two reads before* it would have graded its first book.
-   Train/test disjointness is verified **up to graph isomorphism** (canonical
-   WL digests; 42 invisible isomorphs found and excluded before any tables froze).
-3. **Refusal → mechanism → recipe.** Every failure gets a slot-level autopsy
-   before any fix is claimed. Three generations of flat performance on squares
-   turned out to be an *unrepresentable* target (the decoder literally could not
-   emit `args=[a,a]`); one bit fixed it, 0.32 → 0.75. A "wall family" dissolved
-   into an annotation convention (consecutive letters). The schedule probe found
-   curriculum training was burning ~2/3 of every budget at scale.
-4. **The books campaign.** Real MATH-train prose is annotated by hand into the
-   parser's dialect, gated by vote + answer key, and mixed into training as a
-   *regime* (2.9% share × 10 reps — measured: regularizes; pure prose fine-tune:
-   poison). **Book 2 (n=100) verdict: books scale** — register distance −31.1%,
-   census recovery +8 at the pre-pinned bar, and a new in-register record as a
-   side effect. December's budget is now arithmetic, not hope.
+Strictly parameter-matched against a 24-step Looped Transformer Baseline (`RealMuon + AdamW`, identical splits, identical minibatch schedule, identical `--carry-aux-wt 0.25`, strictly held-out OOD `3×2` and `3×3`):
 
-## Current state (2026-07-15)
+| Metric | Run 2 Wave (Pure Core) | Run 11 Wave (Flat + 5-Harm) | **Run 13 Wave (2-Level Tree)** | **Matched 24-Step Transformer** |
+|---|---:|---:|---:|---:|
+| Parameters | 398,987 | 418,475 | **404,634** *(13.1k fewer!)* | 417,713 |
+| **ID Exact Match (All 4 Tasks)** | 50.02% | 48.98% | **57.51%** *(R12: 58.29%)* | 53.22% |
+| **Task 3: `mul` Overall ID (2,380 ex)** | 67.52% | 78.95% | **100.00%** *(2,380/2,380!)* | 82.86% |
+| **Task 3: `mul 2×2` ID** | 36.00% | 59.00% | **100.00%** | 66.58% |
+| **Task 3: `mul 3×1 / 1×3` ID** | — | 98.3 / 99.5% | **100.0% / 100.0%** | 99.75 / 98.5% |
+| **Mul `chain_3plus` (hardest carries)** | 50.66% | 69.32% | **100.00%** | 68.78% |
+| **OOD `3×2` Exact Match (1,000 ex)** | 0.00% | 0.00% | **99.60%** *(996/1,000!)* | 0.00% |
+| **OOD `3×3` Exact Match [KILL #2]** | 0.00% | 0.00% | **99.30%** *(peak 99.50%!)* | 0.00% |
+| **OOD `3×3` Carry-In>0 Col Acc** | 13.05% | 18.59% | **99.83%** | 15.72% |
+| **Carry Accuracy (`2×2` ID / `3×3` OOD)** | — | 98.4 / 53.2% | **100.00% / 100.00%** | — |
+| Task 0 / 1 / 2 (`add` / `aff` / `lin`) | 6.1 / 15.4 / **86.9%** | 7.1 / 16.5 / 52.0% | 5.7 / 16.1 / 49.6% *(R14 target!)* | 8.2 / 17.7 / 63.2% |
 
-- **Parser (gate lineage):** one-shot ANSWER 1149/1500 on the widest fixture;
-  factor-exact validation 0.899; 8/8 acceptance probes unanimous at the last
-  promoted gate; certification tier at 1.0000/57.7% coverage.
-- **The frontier**, counted honestly after every standing door was tried: one
-  frame-entanglement family (trunk-level, z = −2.05 — the pathology lives in
-  the language↔graph *binding*, which is also the project's central theorem:
-  concepts are not recoverable from surface alone or wiring alone) and one
-  suspected encoding gap (chained division), plus counted solver-side families.
-- **The recursion:** a schema miner proposes recurring subgraph classes as
-  macro-factors through a rank-never-admit gate; future books annotate one
-  floor up while the key grades every layer in primitives. Books teach the
-  system to read books that couldn't be written yet.
-- **The June engine** (validated, resting): a breathing-transformer deducer that
-  runs coloring, Boolean circuits, and KenKen with one weight set, and a search
-  tier proven across coloring/SAT/KenKen/Sudoku with zero core edits. It waits
-  as the Alternator's soft-graph backend. See `docs/archive/`.
+*Standalone R9700 verification of Run 14's `PrimeClockTree` (`23.5k` params, zero MLPs): **`100.0%` on held-out `mod_add`** (at step 2,000) and **`81.6%` on `mod_affine`** (at step 3,000, climbing) vs. Transformer `8.2% / 17.7%` after 12,000 steps.*
 
-## Repository map
+### Quick Start (Wave V2.3 on R9700)
+
+```bash
+# 14/14 Wave V2.3 physics & optimizer unit tests
+DEV=PCI+AMD PYTHONPATH=. .venv/bin/python tests/test_wave_v2_3.py
+
+# 3/3 Section 4 falsification contract & @TinyJit smoke tests
+DEV=PCI+AMD PYTHONPATH=. .venv/bin/python tests/test_wave_day1_falsification.py
+
+# Section 4 benchmark (run Wave and Baseline in separate OS processes on R9700; use JIT=2 for Baseline)
+DEV=PCI+AMD PYTHONPATH=. .venv/bin/python -u scripts/run_wave_day1_falsification.py \
+  --model wave --steps 12000 --eval-every 1500 --muon-lr 0.0075 --grad-clip 1.0 \
+  --physics-lr-mult 2.0 --valve-sparse-wt 0.005 --carry-aux-wt 0.25 \
+  --out results/wave_day1_falsification_wave.json
+
+JIT=2 DEV=PCI+AMD PYTHONPATH=. .venv/bin/python -u scripts/run_wave_day1_falsification.py \
+  --model baseline --wave-json results/wave_day1_falsification_wave.json \
+  --steps 12000 --eval-every 1500 --carry-aux-wt 0.25 \
+  --out results/wave_day1_falsification.json
+```
+
+---
+
+## V1: Factor-Graph / MATH-500 Foundation (`main` branch — July–Nov 2026)
+
+*Original V1 thesis: **neural proposes, symbolic disposes** — preserved intact on `main`.*
+
+A word problem becomes a **typed factor graph** (`add(a,b)=c`, `given(c)=45`, `mod`, `sel`, `pct`, `fdiv`) split into two jaws:
+- **CONSTRUCTION (neural, ~3.2M-param head over frozen Llama-3.2-1B L0–L3):** emits variable/factor slot banks, bilinear pointers, and digit heads.
+- **SOLVING (symbolic CSP core, `mycelium/csp_core.py`):** general GAC propagation, MRV/LCV ordering, forced-only commits with zero domain code.
+- **Certification chain (`mouth → vote → panel → key`):** 5/5 permutation unanimity measured at **1.0000 precision on 866/1500**, one-shot ANSWER **1149/1500**, factor-exact validation **0.899**, Book 2 register distance **−31.1%**.
+
+---
+
+## Repository Map
 
 | Path | What |
 |---|---|
-| `CLAUDE.md` | agent brief: stack, protocol, laws, substrate |
-| `docs/phase1_skeleton_spec.md` | THE LEDGER (chronological, complete) |
-| `docs/NEXT_SESSION.md` | cold-start board state |
-| `scripts/phase1_algebra_head.py` | the parser head (train/eval/precompute) |
-| `mycelium/csp_core.py`, `csp_domains.py` | the symbolic jaw |
-| `scripts/book2_*.py`, `harvest_*.py` | the books campaign |
-| `scripts/lattice_*.py`, `recognition_mouth.py` | certification instruments |
-| `scripts/schema_miner.py`, `knot_matrix.py` | the recursion's instruments |
-| `mycelium/factor_graph_engine.py` | the June deducer (validated) |
-| `.cache/GENERATION.json` | the deployed-stack manifest |
+| [`GEMINI.md`](GEMINI.md) | Wave V2.3 architecture, Run 1–14 ledger, R9700 ops, & attribution |
+| [`CLAUDE.md`](CLAUDE.md) | V1 MATH-500 agent brief, stack, protocol, laws, & Mirror Components |
+| [`mycelium/wave/`](mycelium/wave/) | Pure tinygrad Wave V2.3 primitives (`complex_tensor`, `unitary`, `optim`, `clock`, `prism`, `memory`, `exit_gate`, `carry_alu`, `prime_clock`, `solver`, `baseline`, `arith_data`) |
+| [`scripts/run_wave_day1_falsification.py`](scripts/run_wave_day1_falsification.py) | Section 4 Wave vs. matched 24-step Transformer benchmark |
+| [`tests/test_wave_v2_3.py`](tests/test_wave_v2_3.py) | 14/14 Wave V2.3 physics, unitarity, phase-shear, & calibration unit tests |
+| [`tests/test_wave_day1_falsification.py`](tests/test_wave_day1_falsification.py) | 3/3 Section 4 data, parity, zero-WD, & `@TinyJit` smoke tests |
+| [`docs/WAVE_V2_HANDOFF.md`](docs/WAVE_V2_HANDOFF.md) | Wave V2.3 spec contract & session handoff |
+| [`docs/phase1_skeleton_spec.md`](docs/phase1_skeleton_spec.md) | V1 chronological prediction/verdict ledger |
+| [`mycelium/csp_core.py`](mycelium/csp_core.py) | V1 symbolic CSP core |
 
 *The mycelium holds: many threads, one organism, every growth ring recorded.*
