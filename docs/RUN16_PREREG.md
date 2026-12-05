@@ -95,3 +95,20 @@ The new form adds **zero parameters** and deletes the affine branch's ~20k (the 
 - Each tree carries a strong **per-task algebraic prior** (carry convolution, modular clock, `(c−b)·w(a)` with ±50 slots sized to x ∈ [−49, 49]).
   The win over the generic transformer is a win for structural priors. Every write-up states this.
 - Unseen-modulus generalization stays structurally excluded (per-P learned waves; only {11,13,17,19,23} train). That is a separate future form.
+
+---
+
+## 5. Verdicts (appended 2026-12-04, after the reads; §0–§4 untouched)
+
+- **P0 (I2 harmonic-power):** FAIL, banked. val_aff 7.7% at 6k (33.0% with ψ₁ detached + gauge-fixed) vs the 88.3% kill bar.
+  Both registered risks showed up (phase-error amplification, oscillatory minima). 16B not fired, per §2.
+- **16A (I1):** **5/5 Section 4 + 4/4 guards, UNTWINNED.** ID 95.45% (5,135/5,380). The margin over the bar is 0.45 pt (24 items);
+  binomial SE at p≈0.95, n=5,380 is ≈0.30 pt, so the margin is ~1.5 SE. **The twin can honestly fail. The bar does not move if it does.**
+- **Mechanism predictions:**
+  - Hits: g_lin 0.921 (≥0.90), lin tree-own 100% (≥98%), aff tree-own 87.6% (80–88%), aff routed 82.9% (≥74%), ID ≥95%.
+  - **MISS: linear_eq routed 92.7% vs ≥95% predicted**, even though the tree alone is 100% exact on all 1,000 items.
+- **Open hypothesis for the miss (to be tested by autopsy, not assumed):** the router mixes **unnormalized** wave-core logits
+  (`nb_feat @ digit_w + digit_b`) with the trees' **log-probabilities** (floored at log 1e-6 ≈ −13.8; upper digits d2..d5 use a
+  fixed 0/−6 template, sign mixed the same way). A g_wave of ~0.08 times a large raw logit can outvote the tree's 0.92 × 6 margin on the
+  upper digits or the sign. Prediction: the 73 routed-wrong lin items concentrate on d2..d5 and/or the sign, not on d0/d1.
+  If confirmed, the next form is a true mixture, `log Σ_k g_k p_k`, registered as Run 17. It cannot rescue or alter 16A/16T.
