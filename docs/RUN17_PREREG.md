@@ -83,3 +83,24 @@ $$\text{sign\_logits} = \log\Big((1 - g_{\text{lin}}) \cdot \operatorname{softma
 - `17T` is an init/dropout twin (same split `seed=2026` and batch order).
 - The three resonant trees carry strong per-task algebraic priors (`DiscreteCarryALU`, `PrimeClockTree`, `InverseLinearTree` with `[-50..+50]` slots sized to `x in [-49, 49]`); the win over the matched Transformer is a win for differentiable zero-MLP algebraic wave primitives + learned routing over flat attention/FFNs.
 - Unseen-modulus generalization stays structurally excluded (per-$P$ tables; only `{11, 13, 17, 19, 23}` train).
+
+---
+
+## 5. Verdict & Autopsy (Appended 2026-12-06, After the Read; §0–§4 Untouched)
+
+- **17A (`9258bc5c`, `--seed 2026`, final step 12,000):** **5/5 Section 4 bars PASSED**, **4/5 regression guards PASSED**, **1/5 regression guard BREACHED (`OOD 3×3 = 98.00% < 98.5%`) → ARM FAILS PREREG GUARD (Kill Rule 3).** `17T` is not fired under Run 17; the guard does not move.
+- **Headline numbers (step 12,000):**
+  - **ID Exact Match:** **`97.73%`** (`5,258 / 5,380` — +2.73 pts / >9 SE above `95.0%`!).
+    - `mod_add = 100.0%`, `linear_eq = 100.0%`, `mul = 99.96%` (`2,379/2,380`), `mod_affine = 87.9%`.
+  - **OOD:** `OOD 3×2 = 99.70%` (PASS, new record), **`OOD 3×3 = 98.00%`** (**FAIL** vs `≥ 98.5%` guard by 5/1,000 items).
+  - **Calibration & Refusal:** **`ECE = 0.0388`** (PASS — explicit I3 guard cleared cleanly!), **`Cov@99% = 98.70%`** at `99.00%` prec (PASS), **`AURC = 0.00066`** (256.2× lower risk than Baseline `0.16910`!), `g0/g5 = 2.88` (PASS).
+  - **Mechanism predictions — ALL 5/5 HIT:**
+    - `linear_eq` routed: **`100.0%`** (pred `≥ 98.0%`)
+    - `mod_affine` routed: **`87.9%`** (pred `≥ 84.0%`, vs `88.0%` tree-own)
+    - Overall ID: **`97.73%`** (pred `≥ 96.8%`)
+    - Late-run decay: **zero** (`97.4%` @ 9k → `97.6%` @ 10.5k → `97.73%` @ 12k)
+    - `gate_by_task`: `mod_add [0,0,1.0,0,0]`, `mod_affine [0.0058,0,0,0.9942,0]`, `linear_eq [0,0,0,0,1.0]`, `mul [0,1.0,0,0,0]` (all valves sealed to `99.4%–100.0%`!).
+- **Slot-level OOD `3×3` autopsy (Kill Rule 3):**
+  - `OOD 3×3 per_digit_acc = [100.0%, 100.0%, 98.8%, 99.4%, 99.8%, 99.8%]`, `carry_pred_acc(3×3) = 0.9987` (vs `1.0000` in 16A/16T).
+  - **Root cause:** `DiscreteCarryALU` (`mul`) was the **only** one of the 4 resonant trees without direct digit CE in `tree_aux_loss` (only carries received `carry_aux_wt`, not `carry_digit_logits`). Under probability-space EM gradients, `mul` lost the first ~2,500 steps waking up (`2×2 = 17.8%`, `OOD 3×3 = 0.9%` at Step 1,500 vs `88.0% / 71.1%` in 16A; `44.6%` at Step 3,000 vs `76.5%`), leaving `d2` (`98.8%`) slightly under-converged at Step 12,000 (`98.5%` @ 10.5k, `98.0%` @ 12k).
+  - **Next registered candidate (Run 18):** Add `carry_digit_logits` (`op_label == TASK_MUL`) to `tree_aux_loss` so all 4 resonant trees share the identical two-terminal aux road (zero gradient into router), then run `18A` + `18T` twin + fresh `429k` Baseline.
