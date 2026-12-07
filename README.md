@@ -39,22 +39,22 @@ Standard MLPs and flat Transformers try to memorize arithmetic like recording th
 
 Strictly parameter-matched against a 24-step Looped Transformer Baseline (`RealMuon + AdamW`, identical splits, identical minibatch schedule, identical `--carry-aux-wt 0.25`, strictly held-out OOD `3×2` and `3×3`):
 
-| Metric | Run 2 Wave (Pure Core) | Run 13 Wave (Base-10 Tree) | Run 16A Wave (I1, untwinned) | **Run 17A Wave (I3 `log Σ g_k p_k`, untwinned)** | **Matched 24-Step Transformer** |
+| Metric | Run 2 Wave (Pure Core) | Run 13 Wave (Base-10 Tree) | Run 16A Wave (I1, untwinned) | **Run 18A Wave (I3+I4, untwinned)** | **Matched 24-Step Transformer** |
 |---|---:|---:|---:|---:|---:|
-| Parameters | 398,987 | 404,634 | 429,262 | **429,262** | 417,713 |
-| **ID Exact Match (All 4 Tasks)** | 50.02% | 57.51% | 95.45% | **97.73%** *(5,258/5,380)* | 53.22% |
-| **Task 0: `(a+b) mod m` [control]** | 6.10% | 5.70% | 99.90% | **100.00%** | 8.20% |
-| **Task 1: `(a*b+c) mod m` [KILL #1]** | 15.40% | 16.10% | 82.90% | **87.90%** *(tree: 88.0%)* | 17.70% |
+| Total Params *(answering trees)* | 398,987 *(0)* | 404,634 *(~5.1k)* | 429,262 *(28,661)* | **429,262** *(28,661)* | 417,713 |
+| **ID Exact Match (All 4 Tasks)** | 50.02% | 57.51% | 95.45% | **97.84%** *(5,264/5,380)* | 53.22% |
+| **Task 0: `(a+b) mod m` [control]** | 6.10% | 5.70% | 99.90% | **100.00%** *(1,000/1,000)* | 8.20% |
+| **Task 1: `(a*b+c) mod m` [KILL #1]** | 15.40% | 16.10% | 82.90% | **88.40%** *(tree: 88.4%)* | 17.70% |
 | **Task 2: `a*x+b=c` (signed)** | 86.90% | 49.60% | 92.70% | **100.00%** *(1,000/1,000)* | 63.20% |
-| **Task 3: `mul` Overall ID (2,380 ex)** | 67.52% | 100.00% | 100.00% | **99.96%** *(2,379/2,380)* | 82.86% |
-| **Task 3: `mul 2×2` ID** | 36.00% | 100.00% | 100.00% | **99.92%** | 66.58% |
-| **OOD `3×2` Exact Match (1,000 ex)** | 0.00% | 99.60% | 99.60% | **99.70%** *(997/1,000)* | 0.00% |
-| **OOD `3×3` Exact Match [KILL #2]** | 0.00% | 99.30% | 99.30% | 98.00% *(guard miss: <98.5%)* | 0.00% |
-| **Val Refusal ECE (`< 0.05` PASS BAR)** | 0.0974 | 0.3300 | 0.0439 | **0.0388 (PASS)** | 0.2045 |
-| **Val Refusal AURC** | — | 0.2132 | 0.0074 | **0.00066 (256× lower risk)** | 0.1691 |
-| **Coverage @ ≥99% Precision** | — | 0.24% | 92.36% | **98.70% (99.00% prec)** | 19.41% (99.04%) |
+| **Task 3: `mul` Overall ID (2,380 ex)** | 67.52% | 100.00% | 100.00% | **100.00%** *(2,380/2,380)* | 82.86% |
+| **Task 3: `mul 2×2` ID** | 36.00% | 100.00% | 100.00% | **100.00%** | 66.58% |
+| **OOD `3×2` Exact Match (1,000 ex)** | 0.00% | 99.60% | 99.60% | **99.50%** *(995/1,000)* | 0.00% |
+| **OOD `3×3` Exact Match [KILL #2]** | 0.00% | 99.30% | 99.30% | **99.60%** *(996/1,000)* | 0.00% |
+| **Val Refusal ECE (`< 0.05` PASS BAR)** | 0.0974 | 0.3300 | 0.0439 | **0.0368 (PASS)** | 0.2045 |
+| **Val Refusal AURC** | — | 0.2132 | 0.0074 | **0.00116 (146× lower risk)** | 0.1691 |
+| **Coverage @ ≥99% Precision** | — | 0.24% | 92.36% | **98.81% (99.00% prec)** | 19.41% (99.04%) |
 
-*All numbers above are **final step-12,000** evaluations (`seed=2026`; no cherry-picked mid-run peaks). Run 16A passed 5/5 untwinned (`95.45%`) while its twin 16T scored `93.35%` (ID fail). Run 17A (`log Σ g_k p_k`) cleared all **5/5 Section 4 bars** with huge margins (`97.73%` ID, `100%` `add`/`lin`, `ECE = 0.0388`, `Cov@99% = 98.70%`, `AURC = 0.00066`, valves `99.4–100%` sealed), **but missed the pinned `OOD 3×3 ≥ 98.5%` regression guard at `98.00%`** ([`docs/RUN17_PREREG.md`](docs/RUN17_PREREG.md) §5) because `mul`'s `carry_digit_logits` lacked a symmetric `tree_aux` road — queued for Run 18 + twin + fresh `429k` Baseline. Note on framing: the three resonant trees embed strong per-task algebraic/structural priors while learning 100% of their operand encodings, bindings, and routing from scratch with zero MLPs and zero hardcoded tables — see [`docs/WAVE_V2_3_ONBOARDING.md`](docs/WAVE_V2_3_ONBOARDING.md).*
+*All numbers above are **final step-12,000** evaluations (`seed=2026`; no cherry-picked mid-run peaks). Run 18A passes **all 5/5 Section 4 bars and all 5/5 regression guards (untwinned)** — awaiting `18T` twin and fresh `429k` Baseline ([`docs/RUN18_PREREG.md`](docs/RUN18_PREREG.md) §6). **Honest architectural disclosure:** Cutoff A/B on 18A's saved weights proves that **100% of answers come from the `28,661`-param hand-built zero-MLP structured wave trees** (+ `1,600` router params + `op_embed`), while the `367,504`-param 24-beat Wave Core contributes `0.00%` to answers (`g_wave ≈ 0`) and lifts exit-gate ranking (`Cov@99%`: `88.88% → 98.81%`, `AURC`: `0.00244 → 0.00115`; with core severed, `ECE = 0.0318`). Read this honestly as **learned routing over hand-built structured wave trees vs. a generic flat Transformer** — see [`docs/WAVE_V2_3_ONBOARDING.md`](docs/WAVE_V2_3_ONBOARDING.md) & [`docs/WAVE_V3_BLUEPRINT.md`](docs/WAVE_V3_BLUEPRINT.md).*
 
 ### Quick Start (Wave V2.3 on R9700)
 

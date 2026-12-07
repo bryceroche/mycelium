@@ -59,6 +59,7 @@
 | **Run 16A** | **I1 per-tree aux road (`--tree-aux-wt 0.25`, `seed=2026`)** | **429,262** | **95.45%** | **99.9%** | **82.9%** | **92.7%** | **100.0%** | **99.6%** | **99.3%** | **0.0439** | **5/5 Section 4 PASS (untwinned) + 4/4 guards!** `Cov@99%=92.36%`, `AURC=0.0074`, `g_lin=0.921`, un-gated `97.70%` |
 | **Run 16T** | **Init/dropout twin of 16A (`--init-seed 2027`)** | **429,262** | 93.35% | **100.0%** | 73.9% | 90.3% | **100.0%** | **99.6%** | **99.0%** | **0.0483** | **Twin FAIL on ID (`<95%`, 4/5 bars, 4/4 guards)!** Un-gated `97.21%` (`lin/add/mul=100%`); `d0/d1` dragged by `~8%` raw `wave_digit_logits` → Run 17 `log Σ g_k p_k` |
 | **Run 17A** | **I3 probability-space mixture (`log Σ g_k p_k`, `seed=2026`)** | **429,262** | **97.73%** | **100.0%** | **87.9%** | **100.0%** | **99.9%** | **99.7%** | 98.0% | **0.0388** | **5/5 Sec-4 PASS, 1/5 guard FAIL (`OOD 3×3=98.0%<98.5%`)!** `Cov@99%=98.7%`, `AURC=0.00066`, valves `99.4–100%` sealed; `mul` lacked `carry_digit_logits` in `tree_aux` → Run 18 |
+| **Run 18A** | **I4 symmetric 4-tree aux + ckpt + Cutoff A/B (`seed=2026`)** | **429,262** | **97.84%** | **100.0%** | **88.4%** | **100.0%** | **100.0%** | **99.5%** | **99.6%** | **0.0368** | **5/5 Sec-4 + 5/5 guards PASS (untwinned)!** `Cov@99%=98.81%`, `AURC=0.00116`, Step-1.5k HIT (`75.4%/90.4%`); Cutoff B `core=0`: `ID=97.84%`, `ECE=0.0318`, `Cov@99%=88.88%` |
 
 ---
 
