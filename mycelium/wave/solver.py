@@ -591,25 +591,22 @@ class WaveV23Solver:
       g_mul = routes_4way[:, 1:2].unsqueeze(-1)   # (B, 1, 1)
       g_add = routes_4way[:, 2:3].unsqueeze(-1)   # (B, 1, 1)
       g_aff = routes_4way[:, 3:4].unsqueeze(-1)   # (B, 1, 1)
+      # Run 17 (I3): probability-space mixture log(sum_k g_k * softmax(l_k) + eps) so unbounded raw wave logits
+      # cannot outvote bounded tree log-probabilities when g_wave ~ 0.08
+      p_wave = wave_digit_logits.softmax(axis=-1)
+      p_mul = carry_digit_logits.softmax(axis=-1)
+      p_add = mod_add_logits.softmax(axis=-1)
+      p_aff = mod_aff_logits.softmax(axis=-1)
       if self.inv_linear is not None:
         lin_digit_logits, lin_sign_logits_opt = self.inv_linear.forward(x_global)  # (B, 6, 10), (B, 2)
         lin_digit_logits_opt = lin_digit_logits
         g_lin_opt = routes_4way[:, 4:5]           # (B, 1)
         g_lin = g_lin_opt.unsqueeze(-1)           # (B, 1, 1)
-        digit_logits = (
-          g_wave * wave_digit_logits
-          + g_mul * carry_digit_logits
-          + g_add * mod_add_logits
-          + g_aff * mod_aff_logits
-          + g_lin * lin_digit_logits
-        )
+        p_lin = lin_digit_logits.softmax(axis=-1)
+        p_mix = g_wave * p_wave + g_mul * p_mul + g_add * p_add + g_aff * p_aff + g_lin * p_lin
       else:
-        digit_logits = (
-          g_wave * wave_digit_logits
-          + g_mul * carry_digit_logits
-          + g_add * mod_add_logits
-          + g_aff * mod_aff_logits
-        )
+        p_mix = g_wave * p_wave + g_mul * p_mul + g_add * p_add + g_aff * p_aff
+      digit_logits = (p_mix + 1e-7).log()
       alu_gate_mean: Optional[Tensor] = (1.0 - routes_4way[:, 0])          # (B,) total non-wave tree usage
       carry_logits_all: Optional[Tensor] = Tensor.stack(*alu_carry_logits_list, dim=1)  # (B, 6, 32)
       carry_probs_all: Optional[Tensor] = Tensor.stack(*alu_carry_probs_list, dim=1)    # (B, 6, 32)
@@ -617,7 +614,8 @@ class WaveV23Solver:
       carry_digit_logits = Tensor.stack(*alu_digit_logits_list, dim=1)  # (B, 6, 10)
       carry_digit_logits_opt = carry_digit_logits
       g_alu = Tensor.stack(*alu_gates, dim=1)                           # (B, 6, 1)
-      digit_logits = (1.0 - g_alu) * wave_digit_logits + g_alu * carry_digit_logits
+      p_mix = (1.0 - g_alu) * wave_digit_logits.softmax(axis=-1) + g_alu * carry_digit_logits.softmax(axis=-1)
+      digit_logits = (p_mix + 1e-7).log()
       alu_gate_mean = g_alu.mean(axis=1).squeeze(-1)  # (B,)
       carry_logits_all = Tensor.stack(*alu_carry_logits_list, dim=1)  # (B, 6, 32)
       carry_probs_all = Tensor.stack(*alu_carry_probs_list, dim=1)    # (B, 6, 32)
@@ -636,7 +634,8 @@ class WaveV23Solver:
     cert_feat = Tensor.cat(max_p, ent, min_max_p, mean_ent, dim=-1)  # (B, 14)
     wave_sign_logits, c_exit, c_exit_logit = self.exit_gate(tier7_anchor, notebook, nb_c, extra_conf_feat=cert_feat)
     if lin_sign_logits_opt is not None and g_lin_opt is not None:
-      sign_logits = (1.0 - g_lin_opt) * wave_sign_logits + g_lin_opt * lin_sign_logits_opt
+      p_sign_mix = (1.0 - g_lin_opt) * wave_sign_logits.softmax(axis=-1) + g_lin_opt * lin_sign_logits_opt.softmax(axis=-1)
+      sign_logits = (p_sign_mix + 1e-7).log()
     else:
       sign_logits = wave_sign_logits
 
