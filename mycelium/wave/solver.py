@@ -446,6 +446,8 @@ class WaveV23Solver:
     x_rel: Tensor,
     beat_probes: Optional[List[Tuple[Tensor, Tensor]]] = None,
     capture_beats: bool = False,
+    force_zero_wave_route: bool = False,
+    zero_core_exit_input: bool = False,
   ) -> Dict[str, object]:
     """Run 6 breaths x 4 beats = 24 beats of V2.3 wave-physics reasoning."""
     bsz = x_global.shape[0]
@@ -490,9 +492,17 @@ class WaveV23Solver:
       mod_logits = self.prime_clock.op_logits(op_embed)    # (B, 2)
       if self.inv_linear is not None:
         lin_logit = self.inv_linear.op_logit(op_embed)     # (B, 1)
-        routes_4way = Tensor.cat(wave_floor, mul_logit, mod_logits, lin_logit, dim=-1).softmax(axis=-1)  # (B, 5)
+        if force_zero_wave_route:
+          tree_r = Tensor.cat(mul_logit, mod_logits, lin_logit, dim=-1).softmax(axis=-1)  # (B, 4)
+          routes_4way = Tensor.cat(Tensor.zeros((bsz, 1), device=op_embed.device, dtype=dtypes.float32), tree_r, dim=-1)
+        else:
+          routes_4way = Tensor.cat(wave_floor, mul_logit, mod_logits, lin_logit, dim=-1).softmax(axis=-1)  # (B, 5)
       else:
-        routes_4way = Tensor.cat(wave_floor, mul_logit, mod_logits, dim=-1).softmax(axis=-1)             # (B, 4)
+        if force_zero_wave_route:
+          tree_r = Tensor.cat(mul_logit, mod_logits, dim=-1).softmax(axis=-1)  # (B, 3)
+          routes_4way = Tensor.cat(Tensor.zeros((bsz, 1), device=op_embed.device, dtype=dtypes.float32), tree_r, dim=-1)
+        else:
+          routes_4way = Tensor.cat(wave_floor, mul_logit, mod_logits, dim=-1).softmax(axis=-1)             # (B, 4)
       g_mul_override = routes_4way[:, 1:2]                 # (B, 1)
 
     # Pre-materialize exact (D, D) Strang operators ONCE for the 4 weight-tied beat blocks
@@ -632,7 +642,13 @@ class WaveV23Solver:
     min_max_p = max_p.min(axis=-1, keepdim=True)    # (B, 1) weakest-link digit confidence
     mean_ent = ent.mean(axis=-1, keepdim=True)      # (B, 1)
     cert_feat = Tensor.cat(max_p, ent, min_max_p, mean_ent, dim=-1)  # (B, 14)
-    wave_sign_logits, c_exit, c_exit_logit = self.exit_gate(tier7_anchor, notebook, nb_c, extra_conf_feat=cert_feat)
+    if zero_core_exit_input:
+      z_t7 = ComplexTensor(Tensor.zeros_like(tier7_anchor.re), Tensor.zeros_like(tier7_anchor.im))
+      z_nb = ComplexTensor(Tensor.zeros_like(notebook.re), Tensor.zeros_like(notebook.im))
+      z_nbc = Tensor.zeros_like(nb_c)
+      wave_sign_logits, c_exit, c_exit_logit = self.exit_gate(z_t7, z_nb, z_nbc, extra_conf_feat=cert_feat)
+    else:
+      wave_sign_logits, c_exit, c_exit_logit = self.exit_gate(tier7_anchor, notebook, nb_c, extra_conf_feat=cert_feat)
     if lin_sign_logits_opt is not None and g_lin_opt is not None:
       p_sign_mix = (1.0 - g_lin_opt) * wave_sign_logits.softmax(axis=-1) + g_lin_opt * lin_sign_logits_opt.softmax(axis=-1)
       sign_logits = (p_sign_mix + 1e-7).log()
@@ -739,8 +755,9 @@ class WaveV23Solver:
       alu_gate_mean.mean() if (valve_sparse_wt > 0.0 and alu_gate_mean is not None) else Tensor(0.0, dtype=dtypes.float32)
     )
 
-    # Per-tree task-masked auxiliary road (Run 16A I1 — un-gated tree CE on each tree's own task rows;
-    # trees read only x_global, so zero gradient enters op_embed or the 5-way router)
+    # Per-tree task-masked auxiliary road (Run 16A I1 + Run 18 I4 symmetric 4-tree aux):
+    # un-gated digit/sign CE on all 4 resonant trees on each tree's own task rows;
+    # trees read only x_global / x_rel, so zero gradient enters op_embed or the 5-way router.
     tree_aux_loss = Tensor(0.0, dtype=dtypes.float32)
     if tree_aux_wt > 0.0:
       d_idx = Tensor.arange(10, device=y_digits.device, dtype=y_digits.dtype).reshape(1, 1, 10)
@@ -748,11 +765,16 @@ class WaveV23Solver:
       s_idx = Tensor.arange(2, device=y_sign.device, dtype=y_sign.dtype).reshape(1, 2)
       y_sgn_oh = (y_sign.unsqueeze(-1) == s_idx).cast(dtypes.float32)    # (B, 2)
 
-      mod_add_logits_t: Optional[Tensor] = out.get("mod_add_logits")    # type: ignore
-      mod_aff_logits_t: Optional[Tensor] = out.get("mod_aff_logits")    # type: ignore
-      lin_dig_logits_t: Optional[Tensor] = out.get("lin_digit_logits")  # type: ignore
-      lin_sgn_logits_t: Optional[Tensor] = out.get("lin_sign_logits")   # type: ignore
+      carry_dig_logits_t: Optional[Tensor] = out.get("carry_digit_logits")  # type: ignore
+      mod_add_logits_t: Optional[Tensor] = out.get("mod_add_logits")        # type: ignore
+      mod_aff_logits_t: Optional[Tensor] = out.get("mod_aff_logits")        # type: ignore
+      lin_dig_logits_t: Optional[Tensor] = out.get("lin_digit_logits")      # type: ignore
+      lin_sgn_logits_t: Optional[Tensor] = out.get("lin_sign_logits")       # type: ignore
 
+      if carry_dig_logits_t is not None:
+        m_mul_t = (op_label == TASK_MUL).cast(dtypes.float32)
+        nll_mul_d = -(carry_dig_logits_t.log_softmax(axis=-1) * y_dig_oh).sum(axis=-1).mean(axis=-1)
+        tree_aux_loss = tree_aux_loss + (nll_mul_d * m_mul_t).sum() / (m_mul_t.sum() + 1e-6)
       if mod_add_logits_t is not None:
         m_add = (op_label == TASK_MOD_ADD).cast(dtypes.float32)
         nll_add = -(mod_add_logits_t.log_softmax(axis=-1) * y_dig_oh).sum(axis=-1).mean(axis=-1)
