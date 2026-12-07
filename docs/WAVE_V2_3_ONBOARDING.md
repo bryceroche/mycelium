@@ -7,7 +7,7 @@
 - **Gemini** — Co-architect, mathematical formalization, pure tinygrad R9700 implementation, diagnostics, and experimental iteration across **Wave V2.3 Runs 1–16A** (`mycelium/wave/`).
 - **Claude** — Co-architect of V1 Factor-Graph / MATH-500 (`main` branch, `CLAUDE.md`, `mycelium/csp_core.py`), the continuous↔discrete Mirror Components specification (`CLAUDE.md §9`), and Run 16 pre-registration & scientific audit (`docs/RUN16_PREREG.md`).
 
-> **Purpose of this document:** Bring any newly instantiated model up to full speed in ~2 minutes — core physics thesis, exact codebase map, hard-won R9700/tinygrad invariants, complete Run 1–15 trajectory, falsified dead ends not to repeat, and exact next frontiers.
+> **Purpose of this document:** Bring any newly instantiated model up to full speed in ~2 minutes — core physics thesis, exact codebase map, hard-won R9700/tinygrad invariants, complete Run 1–16A trajectory, falsified dead ends not to repeat, and exact next frontiers.
 
 ---
 
@@ -15,13 +15,16 @@
 
 Standard MLPs and flat Transformers memorize arithmetic like recording the GPS coordinates of every grain of sand on a beach (an SQL cross-join). The instant operand width grows (`2×2` training → unseen `3×3` multiplication), they collapse to **0.00%**. **Mycelium Wave V2.3** replaces flat memorization with **differentiable complex wave physics** ($\mathbf{F} = \mathbf{E} + i c \mathbf{B}$), **Concept × Transformation phase binding** ($\phi = \psi \cdot T$), **conjugate unbinding** ($\operatorname{Re}(\phi \cdot \overline{\text{basis}})$), **universal Fourier clock faces with 100% learned operand waves**, and **local-growth operator-resonance routing** — all implemented from scratch in pure **tinygrad** on a single desktop AMD R9700 GPU with **zero ROCm, zero CUDA, zero PyTorch, and zero hardcoded arithmetic tables**.
 
-**Headline Proof (Section 4 Brittle-Arithmetic Falsification, 12,000 steps, ~420k params, single seed — final step-12k metrics only):**
-- **Matched 24-Step Looped Transformer Baseline (`417,713` params):** `53.22%` ID exact match, `8.2%` `(a+b) mod m`, `17.7%` `(a*b+c) mod m`, `63.2%` `a*x+b=c`, `66.6%` `2×2` mul, **`0.00%` OOD `3×2`**, **`0.00%` OOD `3×3`**, `ECE = 0.2045`, `AURC = 0.1691`, `Cov@99% = 19.41%`.
-- **Wave V2.3 Run 14 (`428,706` params):** **`90.24%` ID exact match**, **`100.00%`** `(a+b) mod m`, **`69.00%`** `(a*b+c) mod m`, **`78.50%`** `a*x+b=c`, **`100.00%`** `mul` ID (`2,380/2,380`), **`99.60%` OOD `3×2`**, **`99.30%` OOD `3×3`**, **`ECE = 0.0339` (6× better)**, **`AURC = 0.0200` (8.5× lower risk)**, **`Cov@99% = 52.32%`** (**4/5 Section 4 bars**).
-- **Wave V2.3 Run 15 (`429,262` params):** `88.31%` ID exact match (`99.9%` `mod_add`, `64.5%` `mod_affine`, `72.7%` `linear_eq`, `100.0%` `mul`, `99.5%` OOD `3×2`, `99.3%` OOD `3×3`, `ECE = 0.0513`). **Key diagnostic finding:** `gate_by_task['linear_eq'] = [0.733, 0.009, 0.097, 0.062, 0.098]` — confirming **mandatory-road starvation** (`InverseLinearTree` hit `99.1%` standalone, but starved at `g_lin = 9.8%` inside the full model because the flat Wave core out-voted it early).
-- **Wave V2.3 Run 16A (`429,262` params — I1 per-tree aux road `--tree-aux-wt 0.25`, untwinned):** **`95.45%` ID exact match** (`99.9%` `mod_add`, `82.9%` `mod_affine`, `92.7%` `linear_eq`, `100.0%` `mul`), **`99.60%` OOD `3×2`**, **`99.30%` OOD `3×3`**, **`ECE = 0.0439`**, **`AURC = 0.00739` (22.9× lower risk than Baseline)**, **`Cov@99% = 92.36%` (`99.01%` prec)**, **`g0/g5 = 6.00`** — **5/5 Section 4 bars PASS (untwinned)** + **4/4 regression guards PASS**! Un-gated per-tree accuracy: `mod_add = 100.0%`, `linear_eq = 100.0%`, `mul = 100.0%`, `mod_affine = 87.6%`; routes: `g_lin = 0.9214`, `g_aff = 0.9257`, `g_add = 0.8716`, `g_mul = 1.0000`. *(Awaiting seed twin `16T` + fresh `429k` Baseline before claiming twinned 5/5 PASS per [`docs/RUN16_PREREG.md`](RUN16_PREREG.md).)*
+**Headline Proof (Section 4 Brittle-Arithmetic Falsification, 12,000 steps, `0.13%` param parity, twinned on `18A` + `18T` — final step-12k metrics only):**
+- **Fresh Matched 24-Step Looped Transformer Baseline (`428,721` params, `d=88, ff=248`, `0.13%` diff, `JIT=2`):** `58.72%` ID exact match (`13.0%` `mod_add`, `22.7%` `mod_affine`, `70.5%` `linear_eq`, `77.2%` `2×2` mul), **`0.00%` OOD `3×2`**, **`0.00%` OOD `3×3`**, `ECE = 0.3443`, `AURC = 0.1370`, `Cov@99% = 24.18%`. *(Earlier Run 6 `417,713`-param Baseline scored `53.22%` ID, `0.00%` OOD, `ECE = 0.2045`.)*
+- **Wave V2.3 Run 18A (`seed=2026`) & Run 18T (`--init-seed 2027` twin) (`429,262` total params = `28,661` answering trees + `1,600` router + `28,774` prism + `367,504` Wave Core + `2,723` exit gate):**
+  - **ID Exact Match:** **`97.84%` (`18A`) / `97.30%` (`18T`)** (`100.0%` `mod_add`, `100.0%` `linear_eq`, `100.0%` `mul`, `88.4% / 85.5%` `mod_affine`).
+  - **OOD Length Generalization:** **`99.50% / 99.50%` OOD `3×2`**, **`99.60% / 98.90%` OOD `3×3`** (vs Baseline `0.00%`).
+  - **Calibration & Refusal:** **`ECE = 0.0368 / 0.0416`**, **`Cov@99% = 98.81% / 98.27%`**, **`AURC = 0.00116 / 0.00072`** (`118×–190×` lower risk than Baseline), **`g0/g5 = 8.72 / 2.50`**.
+  - **OFFICIAL TWINNED 5/5 SECTION 4 PASS + 5/5 REGRESSION GUARDS** (Wave V2.3 ledger frozen cleanly; see [`docs/RUN18_PREREG.md`](RUN18_PREREG.md) §6).
+  - **Two-Seed Cutoff B Audit (367k Wave Core severed):** `ID = 97.84% / 97.32%`, `OOD 3×3 = 99.60% / 98.90%`, `ECE = 0.0318 / 0.0194`, `Cov@99% = 88.88% / 79.55%` — proving the `28,661`-param hand-built trees produce 100% of answers and pass every bar alone, while the 367k core adds a `+9.9 / +18.7 pt` `Cov@99%` ranking lift on `mod_affine` misses.
 
-> **Honest Scope & Scientific Framing (read before citing):** The three resonant trees (`DiscreteCarryALU`, `PrimeClockTree`, `InverseLinearTree`) embed **strong per-task algebraic/structural priors** (shift-equivariant carry recursion, modular Fourier clocks, and affine inversion $(c-b)\cdot w(a)$ over $\{-50 \dots +50\}$ matching the dataset's $x \in [-49, 49]$ range), while learning 100% of their operand encodings, bindings, scales, reciprocals, and routing from scratch with zero MLPs and zero hardcoded tables. The win over the generic Looped Transformer is real, and should be read honestly as a win for **differentiable zero-MLP algebraic wave primitives + learned routing** over flat attention/FFNs — not as generic prior-free wave physics. All runs to date are single-seed (`seed=42`); landmark claims require a second seed (twin check).
+> **Honest Scope & Scientific Framing (read before citing):** Wave V2.3 proves that **learned routing over hand-built, zero-MLP structured wave trees (`28,661` answering params)** given direct per-tree training signals (`--tree-aux-wt 0.25`) beats a `428,721`-param generic Looped Transformer by `+38.6–39.1 pts` ID and `+98.9–99.6 pts` OOD `3×3`. It is **not** evidence that an unstructured wave core discovers algebraic structure on its own (Run 2 pure core scored `50.02%` vs Baseline `53.22%`, and Cutoff B proved the 367k core produces `0%` of Run 18's answers). Note: `18T` is an init/dropout twin holding data split (`seed=2026`) and batch order fixed.
 
 ---
 
@@ -102,7 +105,12 @@ Every Wave V2.3 component lives in pure tinygrad under [`mycelium/wave/`](../myc
 | **Run 13** | **Pure op-resonance valve + digit-certainty `c_exit`** | **404,634** | **57.51%** | 5.7% | 16.1% | 49.6% | **100.0%** | **99.6%** | **99.3%** | 0.3300 | 3/5 | **Task 3 SOLVED (`100%` ID, `99.6%` `3×2`, `99.3%` `3×3` vs Base `0.0%`)** |
 | **Run 14** | **`PrimeClockTree` (Tasks 0 & 1) + 4-way op router** | **428,706** | **90.24%** | **100.0%** | **69.0%** | **78.5%** | **100.0%** | **99.6%** | **99.3%** | **0.0339** | **4/5** | **Swept ALL 4 tasks + OOD + ECE (`0.0339`) + AURC (`0.020`) + Cov@99% (`52.3%`)!** |
 | **Run 15** | **`InverseLinearTree` (Task 2) + 5-way router + `vsp=0.001`** | **429,262** | 88.31% | **99.9%** | 64.5% | 72.7% | **100.0%** | **99.5%** | **99.3%** | 0.0513 | 3/5 | Confirmed **mandatory-road starvation**: `g_lin=9.8%` (`g_wave=73.3%` on `lin`, `19.5%` on `aff`); `mul` 100% ID / 99.3% OOD |
-| **Run 16A** | **I1 per-tree aux road (`--tree-aux-wt 0.25`, untwinned)** | **429,262** | **95.45%** | **99.9%** | **82.9%** | **92.7%** | **100.0%** | **99.6%** | **99.3%** | **0.0439** | **5/5\*** | **5/5 (untwinned) + 4/4 guards!** `Cov@99%=92.36%`, `AURC=0.0074`, `g_lin=0.921`, un-gated `lin=100% / add=100% / mul=100% / aff=87.6%` |
+| **Run 16A** | **I1 per-tree aux road (`--tree-aux-wt 0.25`, `seed=2026`)** | **429,262** | **95.45%** | **99.9%** | **82.9%** | **92.7%** | **100.0%** | **99.6%** | **99.3%** | **0.0439** | **5/5\*** | **5/5 (untwinned) + 4/4 guards!** `Cov@99%=92.36%`, `AURC=0.0074`, `g_lin=0.921`, un-gated `97.70%` (`lin/add/mul=100%`, `aff=87.6%`) |
+| **Run 16T** | **Init/dropout twin of 16A (`--init-seed 2027`)** | **429,262** | 93.35% | **100.0%** | 73.9% | 90.3% | **100.0%** | **99.6%** | **99.0%** | **0.0483** | 4/5 | **Twin FAIL on ID (`<95%`), 4/4 guards PASS!** Un-gated `97.21%` (`lin/add/mul=100%`, `aff=85.0%`); `d0/d1` dragged by `~8%` raw `wave_digit_logits` |
+| **Run 17A** | **I3 probability-space mixture (`log Σ g_k p_k`, `seed=2026`)** | **429,262** | **97.73%** | **100.0%** | **87.9%** | **100.0%** | **99.9%** | **99.7%** | 98.0% | **0.0388** | **5/5†** | **5/5 Sec-4 PASS, 1/5 guard FAIL (`OOD 3×3=98.0% < 98.5%`)!** `Cov@99%=98.7%`, `AURC=0.00066`, valves `99.4–100%` sealed; `mul` lacked `carry_digit_logits` in `tree_aux` |
+| **Run 18A** | **I4 symmetric 4-tree aux + ckpt + Cutoff A/B (`seed=2026`)** | **429,262** | **97.84%** | **100.0%** | **88.4%** | **100.0%** | **100.0%** | **99.5%** | **99.6%** | **0.0368** | **5/5** | **Twinned 5/5 + 5/5 guards PASS!** `Cov@99%=98.81%`, `AURC=0.00116`, Cutoff B `core=0`: `ID=97.84%`, `ECE=0.0318`, `Cov@99%=88.88%` |
+| **Run 18T** | **Init/dropout twin of 18A (`--init-seed 2027`)** | **429,262** | **97.30%** | **100.0%** | **85.5%** | **100.0%** | **100.0%** | **99.5%** | **98.9%** | **0.0416** | **5/5** | **Twinned 5/5 + 5/5 guards CONFIRMED!** `Cov@99%=98.27%`, `AURC=0.00072`, Cutoff B `core=0`: `ID=97.32%`, `ECE=0.0194`, `Cov@99%=79.55%` |
+| **Base (R18)** | **Fresh 429k Matched Transformer (`d=88, ff=248`, `JIT=2`)** | **428,721** | 58.72% | 13.0% | 22.7% | 70.5% | 77.2% | 0.0% | 0.0% | 0.3443 | 2/5 | `0.13%` exact param parity vs Wave (`429,262`); `0.00%` OOD `3×2`/`3×3`, `AURC=0.1370`, `Cov@99%=24.18%` |
 
 ---
 
@@ -149,13 +157,15 @@ JIT=2 DEV=PCI+AMD PYTHONPATH=. .venv/bin/python -u scripts/run_wave_day1_falsifi
 
 ---
 
-## 8. Immediate Next Frontiers
+## 8. Next Chapter: Wave V2.3 Frozen → Wave V3 Step 1
 
-1. **Complete Run 16 Pre-Registration ([`docs/RUN16_PREREG.md`](RUN16_PREREG.md)) — Twin & Parity Verification:**
-   - **P0 (I2 harmonic-power):** Falsified (`7.7% < 88.3%`) and banked → Run 16B not fired.
-   - **Run 16A (I1 per-tree aux road):** **5/5 Section 4 bars PASS (untwinned)** + **4/4 regression guards PASS** (`ID = 95.45%`, `OOD 3×3 = 99.30%`, `ECE = 0.0439`, `Cov@99% = 92.36%`, `AURC = 0.00739`, `g0/g5 = 6.00`).
-   - **Next (holding for Bryce's word):** Fire **16T** (seed twin of 16A: `--seed 2026 --init-seed 2027`, same data split, new init seed), then fire a fresh **`~429k` Matched Transformer Baseline** (`JIT=2`, `d=88, ff=248`, `0.13%` diff) to officially claim **twinned 5/5 PASS**. *(Note: 16A's margin over 95.0% is `0.45 pt = 24 items ≈ 1.5 SE`, so `16T` can honestly pass or fail; the bar does not move.)*
-   - *Open mixture-scale autopsy hypothesis for Run 17 (see [`docs/RUN16_PREREG.md`](RUN16_PREREG.md) §5):* Un-gated tree accuracy is already **`97.70%`** (`add = 100%`, `lin = 100%`, `mul = 100%`, `aff = 87.6%`), yet routed `linear_eq` missed its `≥ 95%` prediction at `92.7%` despite `100%` tree accuracy and `g_lin = 0.921`. Hypothesis: mixing unnormalized raw `wave_digit_logits` with bounded tree log-probabilities (`0/−6` upper-digit template, `log 1e-6 ≈ -13.8` floor) lets `~0.08 * wave_logit` flip `d2..d5` or `sign`. Test by autopsy first; if confirmed, register a true probability mixture `log Σ_k g_k p_k` as Run 17.
+1. **Wave V2.3 Officially Closed & Frozen ([`docs/RUN18_PREREG.md`](RUN18_PREREG.md)):**
+   - **Twinned 5/5 Section 4 PASS + 5/5 guards (`18A` + `18T`)** verified against a fresh `0.13%`-parity `428,721`-param Matched Transformer Baseline (`97.84% / 97.30%` vs `58.72%` ID; `99.60% / 98.90%` vs `0.00%` OOD `3×3`; `ECE 0.0368 / 0.0416` vs `0.3443`; `Cov@99% 98.81% / 98.27%` vs `24.18%`).
+   - Two-seed Cutoff B proved the `367k` continuous core contributes `0%` to answers and only a secondary `Cov@99%` ranking lift (`+9.9 / +18.7 pts`) on `mod_affine` misses — V3 must either put the core on the answer path or not carry it.
+2. **Wave V3 Step 1 ([`docs/WAVE_V3_BLUEPRINT.md`](WAVE_V3_BLUEPRINT.md)) — Shared Composable Value Interface First:**
+   - V2.3's trees read fixed `x_global` slots and output digit probabilities, so they cannot chain into unseen compositions like $a(bx+c)+d$.
+   - **V3 Step 1:** Build a **shared wave-in / wave-out value representation** + **snap-per-hop cleanup** (preventing P0's compounding phase error) + elementary operators trained with the Algebraic-Grammar Nursery Loss, then run the Frozen-Tree Composition Test.
+   - **V3 Step 2 (Asymmetric Unitary + Measurement Split):** Romeo = reversible unitary exploration / structure extraction from ambiguous or text inputs; Juliet = irreversible discrete snap-per-hop + exact substitution verification (`a·x + b = c`, per `CLAUDE.md §9`).
 2. **Scale Beyond Section 4:**
    - Arbitrary-width length generalization (`4×4`, `5×5`, multi-step chains).
    - **Shared-across-$P$ modular parameterization (prerequisite for unseen primes):** Note that `PrimeClockTree` currently stores separate per-modulus tables (`o_re[P, ...]`), and training only touches `P in {11, 13, 17, 19, 23}` (leaving the other 23 moduli untrained). Testing on unseen primes requires re-parameterizing operand waves to share weights across $P$ first.
@@ -163,4 +173,4 @@ JIT=2 DEV=PCI+AMD PYTHONPATH=. .venv/bin/python -u scripts/run_wave_day1_falsifi
 
 ---
 
-*See also: [`README.md`](../README.md) · [`GEMINI.md`](../GEMINI.md) · [`CLAUDE.md`](../CLAUDE.md) · [`docs/SPEC_DYNAMICS_V2_3.md`](SPEC_DYNAMICS_V2_3.md) · [`docs/WAVE_V2_HANDOFF.md`](WAVE_V2_HANDOFF.md)*
+*See also: [`README.md`](../README.md) · [`GEMINI.md`](../GEMINI.md) · [`CLAUDE.md`](../CLAUDE.md) · [`docs/RUN16_PREREG.md`](RUN16_PREREG.md) · [`docs/WAVE_V3_BLUEPRINT.md`](WAVE_V3_BLUEPRINT.md) · [`docs/SPEC_DYNAMICS_V2_3.md`](SPEC_DYNAMICS_V2_3.md) · [`docs/WAVE_V2_HANDOFF.md`](WAVE_V2_HANDOFF.md)*

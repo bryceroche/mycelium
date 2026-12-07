@@ -7,11 +7,11 @@
 **A self-certifying wave-physics and symbolic math reasoning system — built from first principles on one desktop GPU.**
 
 **Authors:** Bryce + Gemini (Wave V2.3 on `wave-v2`) + Claude (V1 Factor-Graph / MATH-500 on `main` & Run 16 pre-registration/audit)  
-**Updated:** 2026-12-05 · **Active Research Branch:** `wave-v2` (V1 MATH-500 ledger intact on `main`)  
+**Updated:** 2026-12-07 · **Active Research Branch:** `wave-v2` (Wave V2.3 frozen cleanly with twinned 5/5 PASS; V1 MATH-500 ledger intact on `main`)  
 **Platform:** AMD Radeon AI PRO R9700 (32 GB, `gfx1201`, RDNA 4) & 7900 XTX · pure **tinygrad + AM PCI driver** (`DEV=PCI+AMD`) · zero ROCm, zero CUDA, zero PyTorch, **zero external API calls**.
 
 > - **New-model onboarding & progress brief (start here!):** [`docs/WAVE_V2_3_ONBOARDING.md`](docs/WAVE_V2_3_ONBOARDING.md)
-> - **Wave V2.3 guide, architecture, & Run 1–16A ledger:** [`GEMINI.md`](GEMINI.md) · [`docs/RUN16_PREREG.md`](docs/RUN16_PREREG.md) · [`docs/WAVE_V2_HANDOFF.md`](docs/WAVE_V2_HANDOFF.md)
+> - **Wave V2.3 guide, architecture, & Run 1–18T ledger:** [`GEMINI.md`](GEMINI.md) · [`docs/RUN18_PREREG.md`](docs/RUN18_PREREG.md) · [`docs/WAVE_V3_BLUEPRINT.md`](docs/WAVE_V3_BLUEPRINT.md)
 > - **V1 Factor-Graph / MATH-500 brief & ledger:** [`CLAUDE.md`](CLAUDE.md) · [`docs/phase1_skeleton_spec.md`](docs/phase1_skeleton_spec.md)
 
 ---
@@ -41,22 +41,22 @@ Standard MLPs and flat Transformers try to memorize arithmetic like recording th
 
 Strictly parameter-matched against a 24-step Looped Transformer Baseline (`RealMuon + AdamW`, identical splits, identical minibatch schedule, identical `--carry-aux-wt 0.25`, strictly held-out OOD `3×2` and `3×3`):
 
-| Metric | Run 2 Wave (Pure Core) | Run 13 Wave (Base-10 Tree) | Run 14 Wave (+ PrimeClock) | **Run 16A Wave (+ InvLinear + I1, untwinned)** | **Matched 24-Step Transformer** |
-|---|---:|---:|---:|---:|---:|
-| Parameters | 398,987 | 404,634 | 428,706 | **429,262** | 417,713 |
-| **ID Exact Match (All 4 Tasks)** | 50.02% | 57.51% | 90.24% | **95.45%** | 53.22% |
-| **Task 0: `(a+b) mod m` [control]** | 6.10% | 5.70% | 100.00% | **99.90%** *(tree: 100.0%)* | 8.20% |
-| **Task 1: `(a*b+c) mod m` [KILL #1]** | 15.40% | 16.10% | 69.00% | **82.90%** *(tree: 87.6%)* | 17.70% |
-| **Task 2: `a*x+b=c` (signed)** | 86.90% | 49.60% | 78.50% | **92.70%** *(tree: 100.0%)* | 63.20% |
-| **Task 3: `mul` Overall ID (2,380 ex)** | 67.52% | 100.00% | 100.00% | **100.00%** *(2,380/2,380)* | 82.86% |
-| **Task 3: `mul 2×2` ID** | 36.00% | 100.00% | 100.00% | **100.00%** | 66.58% |
-| **OOD `3×2` Exact Match (1,000 ex)** | 0.00% | 99.60% | 99.60% | **99.60%** *(996/1,000)* | 0.00% |
-| **OOD `3×3` Exact Match [KILL #2]** | 0.00% | 99.30% | 99.30% | **99.30%** | 0.00% |
-| **Val Refusal ECE (`< 0.05` PASS BAR)** | 0.0974 | 0.3300 | 0.0339 | **0.0439 (PASS)** | 0.2045 |
-| **Val Refusal AURC** | — | 0.2132 | 0.0200 | **0.0074 (22.9× lower risk)** | 0.1691 |
-| **Coverage @ ≥99% Precision** | — | 0.24% | 52.32% | **92.36% (99.01% prec)** | 19.41% (99.04%) |
+| Metric | Run 2 Wave (Pure Core) | **Wave 18A (`seed=2026`)** | **Wave 18T (`init=2027` twin)** | **Fresh 429k Transformer (`d=88, ff=248`)** |
+|---|---:|---:|---:|---:|
+| Total Params *(answering trees)* | 398,987 *(0)* | **429,262** *(28,661)* | **429,262** *(28,661)* | **428,721** (`0.13%` diff) |
+| **ID Exact Match (All 4 Tasks)** | 50.02% | **97.84%** *(5,264/5,380)* | **97.30%** *(5,235/5,380)* | 58.72% |
+| **Task 0: `(a+b) mod m` [control]** | 6.10% | **100.00%** | **100.00%** | 13.00% |
+| **Task 1: `(a*b+c) mod m` [KILL #1]** | 15.40% | **88.40%** | **85.50%** | 22.70% |
+| **Task 2: `a*x+b=c` (signed)** | 86.90% | **100.00%** | **100.00%** | 70.50% |
+| **Task 3: `mul` Overall ID (2,380 ex)** | 67.52% | **100.00%** | **100.00%** | 86.43% |
+| **Task 3: `mul 2×2` ID** | 36.00% | **100.00%** | **100.00%** | 77.17% |
+| **OOD `3×2` Exact Match (1,000 ex)** | 0.00% | **99.50%** | **99.50%** | 0.00% |
+| **OOD `3×3` Exact Match [KILL #2]** | 0.00% | **99.60%** | **98.90%** | 0.00% |
+| **Val Refusal ECE (`< 0.05` PASS BAR)** | 0.0974 | **0.0368 (PASS)** | **0.0416 (PASS)** | 0.3443 |
+| **Val Refusal AURC** | — | **0.00116 (`118×` lower)** | **0.00072 (`190×` lower)** | 0.1370 |
+| **Coverage @ ≥99% Precision** | — | **98.81%** (`99.00%` prec) | **98.27%** (`99.02%` prec) | 24.18% (`99.08%` prec) |
 
-*All numbers above are **final step-12,000** evaluations on a single seed (`seed=2026`; no cherry-picked mid-run peaks). Run 16A passes **5/5 Section 4 bars (untwinned)** and **4/4 regression guards** — awaiting seed twin `16T` and fresh `429k` Baseline per [`docs/RUN16_PREREG.md`](docs/RUN16_PREREG.md). Note on framing: the three resonant trees (`DiscreteCarryALU`, `PrimeClockTree`, `InverseLinearTree`) embed strong per-task algebraic/structural priors while learning 100% of their operand encodings, bindings, and routing from scratch with zero MLPs and zero hardcoded tables — see [`docs/WAVE_V2_3_ONBOARDING.md`](docs/WAVE_V2_3_ONBOARDING.md) for the full Run 1–16A ledger.*
+*All numbers above are **final step-12,000** evaluations (`seed=2026`; `18T` is an init/dropout twin `--init-seed 2027` with identical split and batch order; no cherry-picked peaks). **Wave V2.3 (`18A` + `18T`) achieves an official twinned 5/5 Section 4 PASS + 5/5 regression guards** against a `0.13%`-parity Matched Transformer Baseline ([`docs/RUN18_PREREG.md`](docs/RUN18_PREREG.md) §6) and is now frozen cleanly. **Honest architectural disclosure:** Two-seed Cutoff A/B on saved weights proves **100% of answers come from the `28,661`-param hand-built zero-MLP structured wave trees** (+ `1,600` router + `op_embed`), while the `367,504`-param 24-beat Wave Core contributes `0.00%` to answers (`g_wave ≈ 0`) and lifts exit-gate ranking (`Cov@99%`: `88.88%→98.81%` on 18A, `79.55%→98.27%` on 18T; with core severed, `ECE = 0.0318 / 0.0194`). Read this honestly as **learned routing over hand-built structured wave trees vs. a generic flat Transformer** — next chapter: [`docs/WAVE_V3_BLUEPRINT.md`](docs/WAVE_V3_BLUEPRINT.md).*
 
 ### Quick Start (Wave V2.3 on R9700)
 
@@ -96,9 +96,10 @@ A word problem becomes a **typed factor graph** (`add(a,b)=c`, `given(c)=45`, `m
 
 | Path | What |
 |---|---|
-| [`docs/WAVE_V2_3_ONBOARDING.md`](docs/WAVE_V2_3_ONBOARDING.md) | **New-model onboarding brief** (thesis, invariants, architecture, Run 1–16A ledger, dead ends, next steps) |
-| [`docs/RUN16_PREREG.md`](docs/RUN16_PREREG.md) | Pinned Run 16 pre-registration (I1/I2 arms, pass bars, kill rules) + appended P0/16A verdicts |
-| [`GEMINI.md`](GEMINI.md) | Wave V2.3 architecture, Run 1–16A ledger, R9700 ops, & attribution |
+| [`docs/WAVE_V2_3_ONBOARDING.md`](docs/WAVE_V2_3_ONBOARDING.md) | **New-model onboarding brief** (thesis, invariants, architecture, closed Run 1–18T ledger, dead ends, V3 bridge) |
+| [`docs/WAVE_V3_BLUEPRINT.md`](docs/WAVE_V3_BLUEPRINT.md) | **Wave V3 architecture blueprint** (composable wave-in/wave-out trees, snap-per-hop, Nursery Loss, Frozen-Tree falsification) |
+| [`docs/RUN18_PREREG.md`](docs/RUN18_PREREG.md) | Pinned Run 18 pre-registration + closed twinned 5/5 verdict (`18A` + `18T` + Cutoff A/B + fresh `429k` Baseline) |
+| [`GEMINI.md`](GEMINI.md) | Wave V2.3 architecture, Run 1–18T ledger, R9700 ops, & attribution |
 | [`CLAUDE.md`](CLAUDE.md) | V1 MATH-500 agent brief, stack, protocol, laws, & Mirror Components |
 | [`mycelium/wave/`](mycelium/wave/) | Pure tinygrad Wave V2.3 primitives (`complex_tensor`, `unitary`, `optim`, `clock`, `prism`, `memory`, `exit_gate`, `carry_alu`, `prime_clock`, `inverse_linear`, `solver`, `baseline`, `arith_data`) |
 | [`scripts/run_wave_day1_falsification.py`](scripts/run_wave_day1_falsification.py) | Section 4 Wave vs. matched 24-step Transformer benchmark |

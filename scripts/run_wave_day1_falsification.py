@@ -469,6 +469,8 @@ def train_and_eval_wave(
   carry_aux_wt: float = 0.0,
   tree_aux_wt: float = 0.0,
   valve_sparse_wt: float = 0.001,
+  save_ckpt: str = "",
+  save_preds: str = "",
 ) -> Tuple[WaveV23Solver, Dict[str, object]]:
   Tensor.manual_seed(seed)
   model = WaveV23Solver(
@@ -669,6 +671,93 @@ def train_and_eval_wave(
         if own_total > 0:
           tree_own_acc_by_task[t_name] = round(float(own_hits / own_total), 4)
 
+  # Optional checkpoint & per-item prediction dumps + registered Wave-Core cutoff tests (Run 18)
+  if save_ckpt:
+    from tinygrad.nn.state import get_state_dict, safe_save
+    os.makedirs(os.path.dirname(save_ckpt) or ".", exist_ok=True)
+    safe_save(get_state_dict(model), save_ckpt)
+    print(f"Saved Wave checkpoint to {save_ckpt}")
+
+  def _eval_wave_eager(ds: ArithDataset, force_zero_wave_route: bool = False, zero_core_exit_input: bool = False):
+    n_ds = len(ds)
+    dp_all = np.zeros((n_ds, N_OUT_DIGITS), dtype=np.int32)
+    sp_all = np.zeros((n_ds,), dtype=np.int32)
+    ce_all = np.zeros((n_ds,), dtype=np.float32)
+    nbc_all = np.zeros((n_ds, N_OUT_DIGITS), dtype=np.float32)
+    for st in range(0, n_ds, 256):
+      en = min(st + 256, n_ds)
+      out_e = model.forward(
+        Tensor(ds.x_global[st:en]),
+        Tensor(ds.x_premises[st:en]),
+        Tensor(ds.x_rel[st:en]),
+        force_zero_wave_route=force_zero_wave_route,
+        zero_core_exit_input=zero_core_exit_input,
+      )
+      dp_all[st:en] = out_e["digit_logits"].numpy().argmax(axis=-1).astype(np.int32)  # type: ignore
+      sp_all[st:en] = out_e["sign_logits"].numpy().argmax(axis=-1).astype(np.int32)   # type: ignore
+      ce_all[st:en] = out_e["c_exit"].numpy().astype(np.float32)                      # type: ignore
+      nbc_all[st:en] = out_e["nb_c"].numpy().astype(np.float32)                       # type: ignore
+    metrics_e = evaluate_predictions(ds, dp_all, sp_all, ce_all, nbc_all)
+    return metrics_e, dp_all, sp_all, ce_all
+
+  if save_preds:
+    os.makedirs(os.path.dirname(save_preds) or ".", exist_ok=True)
+    pred_dict: Dict[str, np.ndarray] = {}
+    for split_k, ds_k in (("val_id", val_ds), ("mul_3x2_ood", splits["mul_3x2_ood"]), ("mul_3x3_ood", splits["mul_3x3_ood"])):
+      _, dp_k, sp_k, ce_k = _eval_wave_eager(ds_k, force_zero_wave_route=False, zero_core_exit_input=False)
+      ex_k = (dp_k == ds_k.y_digits).all(axis=-1) & (sp_k == ds_k.y_sign)
+      pred_dict[f"{split_k}_pred_digits"] = dp_k
+      pred_dict[f"{split_k}_pred_sign"] = sp_k
+      pred_dict[f"{split_k}_c_exit"] = ce_k
+      pred_dict[f"{split_k}_y_digits"] = ds_k.y_digits
+      pred_dict[f"{split_k}_y_sign"] = ds_k.y_sign
+      pred_dict[f"{split_k}_op_label"] = ds_k.op_label
+      pred_dict[f"{split_k}_subtype"] = ds_k.subtype
+      pred_dict[f"{split_k}_exact"] = ex_k.astype(np.int8)
+    np.savez_compressed(save_preds, **pred_dict)
+    print(f"Saved per-item predictions to {save_preds}")
+
+  cutoff_tests: Dict[str, object] = {}
+  if model.carry_alu is not None and model.prime_clock is not None:
+    ca_val, _, _, _ = _eval_wave_eager(val_ds, force_zero_wave_route=True, zero_core_exit_input=False)
+    ca_32, _, _, _ = _eval_wave_eager(splits["mul_3x2_ood"], force_zero_wave_route=True, zero_core_exit_input=False)
+    ca_33, _, _, _ = _eval_wave_eager(splits["mul_3x3_ood"], force_zero_wave_route=True, zero_core_exit_input=False)
+    cb_val, _, _, _ = _eval_wave_eager(val_ds, force_zero_wave_route=True, zero_core_exit_input=True)
+    cb_32, _, _, _ = _eval_wave_eager(splits["mul_3x2_ood"], force_zero_wave_route=True, zero_core_exit_input=True)
+    cb_33, _, _, _ = _eval_wave_eager(splits["mul_3x3_ood"], force_zero_wave_route=True, zero_core_exit_input=True)
+    cutoff_tests = {
+      "cutoff_a_zero_g_wave": {
+        "val_id_exact": round(float(ca_val["exact_match"]), 4),
+        "per_task": {k: v["exact_match"] for k, v in ca_val["per_task"].items()},  # type: ignore
+        "ood_3x2_exact": round(float(ca_32["exact_match"]), 4),
+        "ood_3x3_exact": round(float(ca_33["exact_match"]), 4),
+        "ece": ca_val["refusal"]["ece"],                # type: ignore
+        "aurc": ca_val["refusal"]["aurc"],              # type: ignore
+        "cov_at_99": ca_val["refusal"]["cov_at_99pct_prec"],  # type: ignore
+      },
+      "cutoff_b_core_severed": {
+        "val_id_exact": round(float(cb_val["exact_match"]), 4),
+        "per_task": {k: v["exact_match"] for k, v in cb_val["per_task"].items()},  # type: ignore
+        "ood_3x2_exact": round(float(cb_32["exact_match"]), 4),
+        "ood_3x3_exact": round(float(cb_33["exact_match"]), 4),
+        "ece": cb_val["refusal"]["ece"],                # type: ignore
+        "aurc": cb_val["refusal"]["aurc"],              # type: ignore
+        "cov_at_99": cb_val["refusal"]["cov_at_99pct_prec"],  # type: ignore
+      },
+    }
+    print(
+      f"  [CUTOFF A g_wave=0]     ID={cutoff_tests['cutoff_a_zero_g_wave']['val_id_exact']*100:.2f}% "
+      f"OOD3x3={cutoff_tests['cutoff_a_zero_g_wave']['ood_3x3_exact']*100:.2f}% "
+      f"ECE={cutoff_tests['cutoff_a_zero_g_wave']['ece']:.4f} AURC={cutoff_tests['cutoff_a_zero_g_wave']['aurc']:.5f} "
+      f"Cov@99={cutoff_tests['cutoff_a_zero_g_wave']['cov_at_99']*100:.2f}%"
+    )
+    print(
+      f"  [CUTOFF B core=0]       ID={cutoff_tests['cutoff_b_core_severed']['val_id_exact']*100:.2f}% "
+      f"OOD3x3={cutoff_tests['cutoff_b_core_severed']['ood_3x3_exact']*100:.2f}% "
+      f"ECE={cutoff_tests['cutoff_b_core_severed']['ece']:.4f} AURC={cutoff_tests['cutoff_b_core_severed']['aurc']:.5f} "
+      f"Cov@99={cutoff_tests['cutoff_b_core_severed']['cov_at_99']*100:.2f}%"
+    )
+
   total_time = time.perf_counter() - t0
   return model, {
     "model": "WaveV23Solver",
@@ -685,6 +774,7 @@ def train_and_eval_wave(
     "wave_physics_mul_3x3": phys_3x3,
     "alu_gate_by_task": alu_gate_by_task,
     "tree_own_acc_by_task": tree_own_acc_by_task,
+    "cutoff_tests": cutoff_tests,
   }
 
 
@@ -933,6 +1023,8 @@ def main():
   parser.add_argument("--model", type=str, choices=("both", "wave", "baseline"), default="both", help="Run wave only, baseline only, or both")
   parser.add_argument("--target-params", type=int, default=0, help="Target param count for standalone baseline parity (0 = auto)")
   parser.add_argument("--wave-json", type=str, default="", help="Optional Wave JSON path to read target_params and merge combined report")
+  parser.add_argument("--save-ckpt", type=str, default="", help="Optional safetensors path to save final Wave weights")
+  parser.add_argument("--save-preds", type=str, default="", help="Optional .npz path to save per-item val/OOD predictions")
   parser.add_argument("--out", type=str, default="results/wave_day1_falsification.json", help="Output JSON path")
   args = parser.parse_args()
 
@@ -978,6 +1070,8 @@ def main():
       carry_aux_wt=args.carry_aux_wt,
       tree_aux_wt=args.tree_aux_wt,
       valve_sparse_wt=args.valve_sparse_wt,
+      save_ckpt=args.save_ckpt,
+      save_preds=args.save_preds,
     )
 
   if args.model in ("both", "baseline"):

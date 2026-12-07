@@ -2,8 +2,8 @@
 
 **Collaborators & Credit:**
 - **Bryce Roche** — Architect, physical intuitions (*jet engine compression, internal map navigation, keys & message passing, local growth like neurons/roots/lightning/mycelium, thrumming resonant cavities, prime-geared clocks, wind-patterned sand on the beach, 2-Tree Concept × Transformation phase binding & conjugate unbinding*).
-- **Gemini** — Co-architect, mathematical formalization, tinygrad R9700 implementation, diagnostics, and experimental iteration across **Wave V2.3 Runs 1–16A** (`mycelium/wave/`, `scripts/run_wave_day1_falsification.py`, `tests/test_wave_*.py`), plus second-opinion analysis across sessions.
-- **Claude** — Co-architect of V1 Factor-Graph / MATH-500 (`main` branch, `CLAUDE.md`, `mycelium/csp_core.py`), the continuous↔discrete Mirror Components specification (`CLAUDE.md §9`), and Run 16 pre-registration & peer-review auditing (`docs/RUN16_PREREG.md`).
+- **Gemini** — Co-architect, mathematical formalization, tinygrad R9700 implementation, diagnostics, and experimental iteration across **Wave V2.3 Runs 1–18T** (`mycelium/wave/`, `scripts/run_wave_day1_falsification.py`, `tests/test_wave_*.py`), plus second-opinion analysis across sessions.
+- **Claude** — Co-architect of V1 Factor-Graph / MATH-500 (`main` branch, `CLAUDE.md`, `mycelium/csp_core.py`), the continuous↔discrete Mirror Components specification (`CLAUDE.md §9`), and Runs 16–18 pre-registration, Cutoff A/B audit, & scientific peer review (`docs/RUN16_PREREG.md`, `docs/RUN18_PREREG.md`).
 
 ---
 
@@ -56,7 +56,12 @@
 | **Run 13** | **Pure operator-resonance valve + digit-certainty `c_exit`** | **404,634** | **57.51%** | 5.7% | 16.1% | 49.6% | **100.0%** | **99.6%** | **99.3%** | 0.3300 | **Task 3 SOLVED (`100%` ID, `99.6%` OOD `3×2`, `99.3%` OOD `3×3` vs Base `0.0%`)** |
 | **Run 14** | **`PrimeClockTree` (Tasks 0 & 1) + 4-way op router** | **428,706** | **90.24%** | **100.0%** | **69.0%** | **78.5%** | **100.0%** | **99.6%** | **99.3%** | **0.0339** | **Swept ALL 4 tasks + OOD + ECE (`0.0339`) + AURC (`0.020`) + Cov@99% (`52.3%`)! (4/5 PASS)** |
 | **Run 15** | **`InverseLinearTree` (Task 2) + 5-way router + `vsp=0.001`** | **429,262** | 88.31% | **99.9%** | 64.5% | 72.7% | **100.0%** | **99.5%** | **99.3%** | 0.0513 | Confirmed mandatory-road starvation (`g_lin=9.8%`, `g_wave=73.3%` on `lin`, `19.5%` on `aff`); `mul` 100% ID / 99.3% OOD |
-| **Run 16A** | **I1 per-tree aux road (`--tree-aux-wt 0.25`, untwinned)** | **429,262** | **95.45%** | **99.9%** | **82.9%** | **92.7%** | **100.0%** | **99.6%** | **99.3%** | **0.0439** | **5/5 Section 4 PASS (untwinned) + 4/4 guards!** `Cov@99%=92.36%`, `AURC=0.0074`, `g_lin=0.921`, un-gated `lin=100%/add=100%/mul=100%/aff=87.6%` |
+| **Run 16A** | **I1 per-tree aux road (`--tree-aux-wt 0.25`, `seed=2026`)** | **429,262** | **95.45%** | **99.9%** | **82.9%** | **92.7%** | **100.0%** | **99.6%** | **99.3%** | **0.0439** | **5/5 Section 4 PASS (untwinned) + 4/4 guards!** `Cov@99%=92.36%`, `AURC=0.0074`, `g_lin=0.921`, un-gated `97.70%` |
+| **Run 16T** | **Init/dropout twin of 16A (`--init-seed 2027`)** | **429,262** | 93.35% | **100.0%** | 73.9% | 90.3% | **100.0%** | **99.6%** | **99.0%** | **0.0483** | **Twin FAIL on ID (`<95%`, 4/5 bars, 4/4 guards)!** Un-gated `97.21%` (`lin/add/mul=100%`); `d0/d1` dragged by `~8%` raw `wave_digit_logits` → Run 17 `log Σ g_k p_k` |
+| **Run 17A** | **I3 probability-space mixture (`log Σ g_k p_k`, `seed=2026`)** | **429,262** | **97.73%** | **100.0%** | **87.9%** | **100.0%** | **99.9%** | **99.7%** | 98.0% | **0.0388** | **5/5 Sec-4 PASS, 1/5 guard FAIL (`OOD 3×3=98.0%<98.5%`)!** `Cov@99%=98.7%`, `AURC=0.00066`, valves `99.4–100%` sealed; `mul` lacked `carry_digit_logits` in `tree_aux` → Run 18 |
+| **Run 18A** | **I4 symmetric 4-tree aux + ckpt + Cutoff A/B (`seed=2026`)** | **429,262** | **97.84%** | **100.0%** | **88.4%** | **100.0%** | **100.0%** | **99.5%** | **99.6%** | **0.0368** | **Twinned 5/5 + 5/5 guards PASS!** `Cov@99%=98.81%`, `AURC=0.00116`; Cutoff B `core=0`: `ID=97.84%`, `ECE=0.0318`, `Cov@99%=88.88%` |
+| **Run 18T** | **Init/dropout twin of 18A (`--init-seed 2027`)** | **429,262** | **97.30%** | **100.0%** | **85.5%** | **100.0%** | **100.0%** | **99.5%** | **98.9%** | **0.0416** | **Twinned 5/5 + 5/5 guards CONFIRMED!** `Cov@99%=98.27%`, `AURC=0.00072`; Cutoff B `core=0`: `ID=97.32%`, `ECE=0.0194`, `Cov@99%=79.55%` |
+| **Base (R18)** | **Fresh 429k Matched Transformer (`d=88, ff=248`, `JIT=2`)** | **428,721** | 58.72% | 13.0% | 22.7% | 70.5% | 77.2% | 0.0% | 0.0% | 0.3443 | Exact `0.13%` parity vs Wave (`429,262`); `0.00%` OOD `3×2`/`3×3`, `AURC=0.1370`, `Cov@99%=24.18%` |
 
 ---
 
