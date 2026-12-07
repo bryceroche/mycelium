@@ -375,20 +375,22 @@ def main():
   parser.add_argument("--beta", type=float, default=12.0, help="Simplex cosine temperature")
   parser.add_argument("--n-eval", type=int, default=2000, help="Frozen eval samples per suite")
   parser.add_argument("--seeds", type=int, nargs="+", default=[2026, 2027], help="Seeds to run (twinned)")
+  parser.add_argument("--arm", type=str, choices=("all", "A1_V3_Wave", "A2_NoNursery", "A3_V3_MLP"), default="all", help="Run a single arm (clean OS process) or all")
   parser.add_argument("--out", type=str, default="results/wave_v3_step1.json", help="Output JSON path")
   args = parser.parse_args()
 
   dev = Device[Device.DEFAULT]
-  print(f"=== Mycelium Wave V3 Step 1 Falsification | P={args.p} | Device={Device.DEFAULT} ({getattr(dev, 'arch', 'cpu')}) ===")
+  print(f"=== Mycelium Wave V3 Step 1 Falsification ({args.arm}) | P={args.p} | Device={Device.DEFAULT} ({getattr(dev, 'arch', 'cpu')}) ===")
   spec = OperatorSpec(p=args.p)
   simplex = ConceptSimplex(p=args.p)
   suites = build_eval_suites(spec, n_eval=args.n_eval, seed=9999)
 
-  arms = [
+  all_arms = [
     ("A1_V3_Wave", "householder", args.nursery_wt),
     ("A2_NoNursery", "householder", 0.0),
     ("A3_V3_MLP", "mlp", args.nursery_wt),
   ]
+  arms = all_arms if args.arm == "all" else [a for a in all_arms if a[0] == args.arm]
 
   all_results: List[Dict[str, object]] = []
   for seed in args.seeds:
