@@ -95,6 +95,7 @@ A word problem becomes a **typed factor graph** (`add(a,b)=c`, `given(c)=45`, `m
 | Path | What |
 |---|---|
 | [`docs/WAVE_V2_3_ONBOARDING.md`](docs/WAVE_V2_3_ONBOARDING.md) | **New-model onboarding brief** (thesis, invariants, architecture, Run 1–16A ledger, dead ends, next steps) |
+| [`docs/WAVE_V3_BLUEPRINT.md`](docs/WAVE_V3_BLUEPRINT.md) | **Wave V3 architecture blueprint** (non-commuting reflections/affine group, Dual Clockwork, T256 bus, Nursery Loss, Frozen-Tree falsification) |
 | [`docs/RUN16_PREREG.md`](docs/RUN16_PREREG.md) | Pinned Run 16 pre-registration (I1/I2 arms, pass bars, kill rules) + appended P0/16A verdicts |
 | [`GEMINI.md`](GEMINI.md) | Wave V2.3 architecture, Run 1–16A ledger, R9700 ops, & attribution |
 | [`CLAUDE.md`](CLAUDE.md) | V1 MATH-500 agent brief, stack, protocol, laws, & Mirror Components |
