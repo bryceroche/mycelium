@@ -112,4 +112,17 @@ Run 18 adds three non-training instrumentation hooks to `scripts/run_wave_day1_f
   - **Cutoff B (`g_wave = 0` AND 367k Wave Core severed from `CalibratedExitGate`):** `ID = 97.84%`, `OOD 3×2 = 99.50%`, `OOD 3×3 = 99.60%`, **`ECE = 0.0318`**, `AURC = 0.00244`, `Cov@99% = 88.88%`.
   - **Interpretation:** (1) The 367k 24-beat Wave Core contributes **0.00%** to answer accuracy — 100% of answers come from the `28,661`-param hand-built structured trees + `1,600`-param router + `op_embed`. (2) Even with the 367k Wave Core completely severed, the trees' `p_dig` certainty features alone clear every Section 4 bar (`ECE = 0.0318`, `Cov@99% = 88.88%`). (3) The 367k Wave Core *does* earn a measurable secondary ranking signal inside `CalibratedExitGate` on `mod_affine` misses (`AURC`: `0.00244 → 0.00115`, `Cov@99%`: `88.88% → 98.81%`).
 - **Artifacts saved locally:** `results/wave_day1_falsification_run18a.safetensors`, `results/wave_day1_falsification_run18a_preds.npz`, `results/wave_day1_falsification_run18a.json`.
-- **Next (holding for Bryce's word):** Fire **`18T`** (init/dropout twin `--seed 2026 --init-seed 2027`) + fresh **`~429k` Matched Baseline** (`JIT=2`, `d=88, ff=248`) to close V2.3 cleanly, then pivot to V3 shared wave-in/wave-out value interface + snap-per-hop.
+- **18T (`e5477d53`, init/dropout twin `--seed 2026 --init-seed 2027`, final step 12,000):** **5/5 Section 4 bars PASSED + 5/5 regression guards PASSED!**
+  - **ID Exact Match:** **`97.30%`** (`5,235 / 5,380`, +7.7 SE above `95.0%`; `mod_add 100.0%`, `linear_eq 100.0%`, `mul 100.0%`, `mod_affine 85.5%`).
+  - **OOD:** `OOD 3×2 = 99.50%` (PASS), `OOD 3×3 = 98.90%` (PASS), `carry_acc(2×2 / 3×3) = 1.000 / 1.000`.
+  - **Calibration & Refusal:** `ECE = 0.0416` (PASS), `Cov@99% = 98.27%` at `99.02%` prec (PASS), `AURC = 0.00072`, `g0/g5 = 2.50` (PASS).
+  - **Step-1,500 Warmup — BOTH HIT:** `OOD 3×3 = 68.9% ≥ 60%`, `mul 2×2 = 88.3% ≥ 80%`.
+  - **Routes & un-gated accuracy:** `gate_by_task = {mod_add: 1.0000, mod_affine: 0.9941, linear_eq: 1.0000, mul: 1.0000}`; `tree_own_acc = {mod_add: 1.0, mod_affine: 0.856, linear_eq: 1.0, mul: 1.0}`.
+  - **Zero-GPU Cutoff Test (`run18t.safetensors`):**
+    - Cutoff A (`g_wave = 0`): `ID = 97.32%`, `OOD 3×3 = 98.90%`, `ECE = 0.0414`, `AURC = 0.00072`, `Cov@99% = 98.29%`.
+    - Cutoff B (`core = 0`): `ID = 97.32%`, `OOD 3×3 = 98.90%`, **`ECE = 0.0194`**, `AURC = 0.00339`, `Cov@99% = 79.55%` (reproducing 18A: 367k core contributes `0.00%` to answers and `+18.74 pt` `Cov@99%` / `4.7×` `AURC` ranking lift on `mod_affine` misses).
+- **Fresh `429k` Matched Transformer Baseline (`JIT=2`, `d_model=88, d_ff=248`, `428,721` params, `0.13%` diff vs Wave `429,262`, identical `seed=2026` & `carry_aux=0.25`, `results/wave_day1_falsification_run18.json`):**
+  - **ID Exact Match:** `58.72%` (`mod_add 13.0%`, `mod_affine 22.7%`, `linear_eq 70.5%`, `mul 2×2 77.17%`, `3×1 / 1×3 99.0% / 99.0%`).
+  - **OOD:** **`OOD 3×2 = 0.00%`**, **`OOD 3×3 = 0.00%`** (`carry>0` col acc `15.92%` vs Wave `99.88%`).
+  - **Calibration & Refusal:** `ECE = 0.3443` (9.4× worse than Wave 18A), `AURC = 0.1370` (118×–190× higher risk), `Cov@99% = 24.18%` (`99.08%` prec), `g0/g5 = 20.79`.
+- **WAVE V2.3 CLOSED VERDICT:** **OFFICIAL TWINNED 5/5 SECTION 4 PASS + 5/5 REGRESSION GUARDS** (with exact `0.13%`-parity Baseline and two-seed Cutoff A/B audit). Wave V2.3 is now frozen cleanly as the benchmark ledger: *learned routing over hand-built zero-MLP structured wave trees (`28,661` answering params + `1,600` router) beats a `428,721`-param generic Looped Transformer by `+38.6–39.1 pts` ID and `+98.9–99.6 pts` OOD `3×3`*. Next chapter: **Wave V3 Step 1** (shared wave-in/wave-out value interface + snap-per-hop cleanup).
