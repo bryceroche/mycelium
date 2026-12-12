@@ -205,4 +205,12 @@ The bar values below are for `G_max = 40k`. For 20k, the thresholds in brackets 
   - Dialect vs. `GSM8K-TRAIN`: small-town shop monoculture `~90% → ~8%`, banned compound nature-word shop names `0 / 100`, manual S1 direct `Subject + Verb` `84%` (vs `81.8%` `TRAIN`), mean words `45.7` (vs `46.2` `TRAIN`), matched-`n` unique vocab `1,052` (vs `1,044` `TRAIN`), `$` share `30.1%` (vs `29.6%` `TRAIN`), `"how many"` `55.2%` (vs `55.2%` `TRAIN`). Three minor remaining tells flagged by W5 (`22%` `"Name1 and Name2"` S1 tic, `16%` `"How many dollars"`, 150-topic saturation at 20k) patched in `step3d_gate.py` (`75%` 1-name bias + `50%` open broad-category hints) prior to `20k` scaling.
 - **Condition 4 — W3 Model-Family Disclosure:** `pro` (generator) and `flash` (blind solver) belong to the same Gemini model family, so correlated blind spots remain possible and are explicitly disclosed here.
 
+### 6.4 Claude audit of §6.3 (2026-12-12)
+
+- **Controls and re-pilot: accepted.** 50/50 plants caught by a gate that now demonstrably fires; the dialect is calibrated to TRAIN only. `G_max = 20k` stands.
+- **The 8-cell (U, M, S) read has no artifact.** No script or JSON in `scripts/` or `results/` carries the odds ratios or cell masses (conviction index: numbers quote artifacts or get struck). Commit the script and `results/wave_v3_umsx_cells.json` before the read is cited again.
+- **S is almost always 1** (valid execution 99.9%), so the hexagon reduces to a 2×2 in U × M. "Solve" here is the exact executor, which is right by construction; it is not a measured skill.
+- **The coupling may be an alignment artifact.** Steps are scored by position k against gold. Once a model skips, inserts or reorders a step, every later step fails op AND pointer together, which inflates P(U & M) with no shared cause. Re-read on **k = 0 only** (first step, no cascade possible) and on aligned steps (match by gold op/operand set, not by index). If the OR stays ≈ 4 at k = 0, the coupling is real.
+- **The largest single failure cell is U1M0S1 (33%: op right, pointers wrong).** Binding is the bigger wall in mass. The read does not "validate" the 50:50 R:N split (that was pinned before the read); it is consistent with it.
+
 *(D0–D3 training verdicts appended after `20k` generation, `TCFNAME`/`TCFNUM` build, student-state precompute, and Bryce's GPU fire word; §0–§5 untouched)*
