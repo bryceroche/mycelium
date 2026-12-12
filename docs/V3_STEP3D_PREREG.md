@@ -1,0 +1,159 @@
+# Wave V3 Step 3D — Answer-Key-Gated Offline Data Expansion (Pre-Registration)
+
+**Pinned:** 2026-12-12, before any Step 3D generation, training, or measurement. **Authors:** Claude (draft) · Bryce (the word) · Gemini (implementation).
+**Base:** `S3-Ctrl` recipe (`docs/V3_STEP3_PREREG.md` §4, §5: student word states, `bs 64`, `dropout 0.20`, `wd 1e-2`, final step only).
+**Rule:** bars are read at the final step only, on twinned seeds `2026` and `2027`, and they do not bend after the read.
+
+---
+
+## 0. Why this step exists (what Step 3S established)
+
+`S3-Ctrl` on nested natural subsets at a fixed 3,000 steps (`results/wave_v3_step3_scaling.json`):
+
+| natural n | TEST_step_all | TEST_step_op | TEST_step_ptr | TEST_ans |
+|---|---:|---:|---:|---:|
+| 1,334 | 13.15% | 45.44% | 18.56% | 3.36% |
+| 2,668 | 16.36% | 49.45% | 21.32% | 7.41% |
+| 5,337 | 19.65% | 52.14% | 24.65% | 9.34% |
+
+- Each doubling of natural data adds about **+3.25 pts of TEST_step_all**, and the two increments match (+3.21, +3.29).
+- The epoch-matched control holds: 50% data at 3k steps versus 100% at 6k steps (both 72 epochs) still gives +3.62 pts.
+- Training longer alone is flat: going from 3k to 6k steps on 100% adds only +0.33 pts.
+
+**Read honestly, the curve has limits:**
+- Not every metric grows at a constant rate per doubling. TEST_ans increments are **+4.05 then +1.93**, and TEST_step_op is +4.01 then +2.69; both are slowing down. Only step_all and step_ptr look constant.
+- The slope was measured on **natural GSM8K-train text**. Generated text will transfer at some efficiency `e` below 1. This step measures `e`, and its bars are pinned assuming `e ≈ 0.3`, not `e = 1`.
+- The ORIG figures on the 25% and 50% arms are partly held-out reads, because ORIG items are not all inside the nested prefixes. They are not fit numbers.
+
+**Theory line served:** CLAUDE.md §8, Data. GSM8K-style natural-language text, graded on intermediate gold, with "the answer key gates all training data."
+
+---
+
+## 1. The contract: generators emit raw GSM8K format, and the existing machinery does everything else
+
+Each generated item is a GSM8K-shaped record: `question`, and an `answer` whose solution lines carry `<<expr=res>>` calculator annotations and end in `#### final`.
+It passes **unchanged** through the same pipeline as the real data:
+- tokenization, mining, and binarization in `scripts/gsm_bench_data.py`;
+- licensed constants and the 29-constant bank from `gsm8k_counterfactual_v2.licensed`;
+- the representability census: KMAX = 10, LQMAX = 240, unsourced, unary, or power operands excluded, last step must equal final;
+- the same student-reader state precompute that produced `.cache/gsmb_student_states.npy`.
+
+Generation needs no new miner and no new executor. If an item can't be mined, it is rejected and counted.
+
+### 1.1 Two tiers of generated text
+
+| Tier | Prompt input | What it adds |
+|---|---|---|
+| **R (re-skin)** | one TRAIN item (question + annotated solution) | A new scenario, new entities, new numbers, new wording, and the **same op skeleton**. It targets the measured wall: choosing the op from unseen wording (oracle-type read: gold type lifts TEST_step_all from 0.12 to 0.42). |
+| **N (novel)** | an op skeleton sampled from TRAIN's distribution of op sequences (length 2–8), plus a topic seed from a fixed list | New programs that are not copies of a TRAIN skeleton. Adds program diversity. |
+
+The main dose arms use an R:N mix of **50:50**.
+
+### 1.2 Prompting fences (from the 10-22 ruling)
+
+Generation is offline, done by Claude Code subagents. It is a dataset made in advance, not an API call inside the system.
+- **No generator prompt ever contains a GSM8K-TEST item, a TEST-derived item, or a MATH item.**
+- Generator code does not import the TEST split.
+- TEST is loaded only by the post-hoc disjointness filter (W4 below), which never writes back into prompts.
+
+---
+
+## 2. The gate (custody: generated answers are not gold until witnessed)
+
+An item enters training only if **all five** checks pass. Each accepted item carries a stamp recording which checks it passed, and every rejection is logged with its reason.
+
+| # | Witness | Passes when |
+|---|---|---|
+| **W1** | Format + miner | Parses as GSM8K. Every `<<expr=res>>` is arithmetically correct (miner check, zero tolerance). The last step equals `#### final`. It passes the representability census. |
+| **W2** | Juliet | The mined pointer program, run by `JulietSymbolicExecutor` on the question's own numerals and licensed constants, reproduces `final`. Every step is valid, and `final` is a non-negative number. |
+| **W3** | Blind solver | A **separate** agent instance, on a different model from the generator, sees only the question and solves it. Its answer must equal `final`. This catches **underdetermined text** (a question that agrees with its own annotation but doesn't pin it down), the main failure mode of synthetic GSM data. W1 and W2 can't catch it. |
+| **W4** | Disjointness | Text is normalized (lower case, numerals → `<num>`). Reject if the item shares any **10-token span** with any GSM8K-TEST question, or has token-set Jaccard **> 0.5** with any TEST question, or matches any TEST item's (op sequence, numeral multiset). Exact duplicates within the generated set and against TRAIN are removed. |
+| **W5** | Spot audit | 100 accepted items drawn at random are read for sense (is the problem coherent, and does the annotation match the story). The fault rate is reported. |
+
+**W4 baseline (computed before generation and reported):** the same three statistics for natural TRAIN against TEST. The accepted generated set's flag rate before filtering must not exceed TRAIN's own natural rate by more than 2×. If it does, the generator is drifting toward TEST and that is a finding, even after filtering.
+
+---
+
+## 3. Sequence (hold for the word before each GPU fire; generation itself costs no GPU)
+
+| Step | What | Gate to continue |
+|---|---|---|
+| **P0 pilot** | Generate 1,000 items (500 R, 500 N). Run W1–W5. Report acceptance per witness, W3 agreement, W5 fault rate, op-sequence and length histograms against TRAIN, the W4 baseline comparison, and **tokens spent per accepted item**. | Overall acceptance **≥ 40%**, W5 fault rate **≤ 5%**, W4 flag rate within 2× of the TRAIN baseline. A miss → fix the generator prompts and re-pilot; no scaling. |
+| **Budget pin** | From the P0 cost per accepted item, Bryce picks `G_max ∈ {20k, 40k}` **before any training read.** Doses are then fixed (§4). | — |
+| **Generate** | Generate to `G_max` accepted items in rounds. Doses are **nested prefixes** (`G_1 ⊂ G_2 ⊂ G_max`), as in 3S. Mine, then precompute student states (CPU/GPU precompute only). | Census and stamps logged; W4 is re-run on the full set. |
+| **TEST-CF build** | Eval-only TEST-derived counterfactuals (§4.3). | — |
+| **D runs** | §4 arms. | — |
+
+---
+
+## 4. Arms and bars
+
+### 4.1 Arms (`S3-Ctrl` architecture; uniform sampling over the union; 36 epochs over the union)
+
+The step budget scales with the union so that every item gets the same number of epochs: `steps = ceil(36 · (5,337 + G) / 64)`.
+
+The 3S read supports this choice: 36 epochs was near the TEST peak, more steps alone were flat, and epoch-matched data still added +3.62 pts.
+
+**Dose law declaration:** natural share of the mix is `5,337 / (5,337 + G)`, reps-per-unique = 36 for every item, natural and generated alike.
+
+| Arm | Data | Seeds | Role |
+|---|---|---|---|
+| **D0** | natural 5,337 (36 ep = 3,000 steps) | 2026, 2027 | anchor (reused from Step 3 / 3S) |
+| **D1** | natural + G_1 | 2026, 2027 | dose |
+| **D2** | natural + G_2 | 2026, 2027 | dose |
+| **D3** | natural + G_max | 2026, 2027, **2028** | top dose; seed 2028 is Panel D's third member |
+| **D-R** | natural + G_2 of tier R only | 2026 | attribution (diagnostic, unbarred) |
+| **D-N** | natural + G_2 of tier N only | 2026 | attribution (diagnostic, unbarred) |
+
+**Doses:**
+- if `G_max = 40k`: `G_1 = 5k`, `G_2 = 15k`, `G_max = 40k`. The union is about 1.9×, 3.8× and 8.5× natural, roughly 0.9, 1.9 and 3.1 doublings.
+- if `G_max = 20k`: `G_1 = 5k`, `G_2 = 10k`, `G_max = 20k`. That is roughly 0.9, 1.6 and 2.4 doublings.
+
+### 4.2 Bars (D3 against D0; twinned means unless stated)
+
+The bar values below are for `G_max = 40k`. For 20k, the thresholds in brackets apply.
+
+| Bar | Pass condition |
+|---|---|
+| **D-B1 transfer** | mean TEST_step_all(D3) − mean(D0) **≥ +3.0 pts** [+2.3], and **both** D3 seeds score above D0's mean |
+| **D-B2 answers** | mean TEST_ans(D3) − mean(D0) **≥ +2.5 pts** [+2.0] |
+| **D-B3 dose** | mean TEST_step_all strictly increasing across D0 < D1 < D2 < D3 |
+| **D-B4 op wall** | mean TEST_step_op(D3) − mean(D0) **≥ +3.0 pts** [+2.3] (the measured wall moves, not only pointers) |
+| **D-B5 seed spread** | per-arm \|2026 − 2027\| ≤ 2.5 pts on TEST_step_all (a miss → seed 2029 before any claim) |
+| **D-B6 Panel D** | D3 seeds 2026, 2027 and 2028, 3/3 unanimous on TEST: precision **≥ 35%** at coverage **≥ 5.0%** (G6's bar, carried over unbent) |
+
+**Arithmetic behind the bars:**
+- With 3.1 doublings at `e = 0.3` and 3.25 pts per natural doubling, the expected D-B1 lift is about **+3.0 pts**.
+- The SE of a TEST_step_all read at n = 1,012 and p ≈ 0.2 is about 1.26 pts. The SE of a difference between two twin means is about 1.26 pts as well. So +3.0 pts is about 2.4 SE, and the both-seeds clause guards against a single lucky seed.
+- **Honest prior:** `e` is unknown. Gains from synthetic GSM-style data in the literature vary a lot with how faithful the generator is. My expectation is that D-B1 passes narrowly or misses narrowly. D-B6 is the least likely to pass.
+
+### 4.3 Mechanism reads (reported, not barred)
+
+- **Efficiency `e`** for each dose = (TEST_step_all gain over D0) ÷ (3.25 × log₂ of the union over natural). This is the headline number for deciding whether to generate more.
+- **Tier attribution:** D-R minus D-N on TEST_step_op and TEST_step_ptr. **Prediction:** R moves step_op more and N moves step_ptr more. That prediction is pinned here; it is not a bar.
+- **TCFNAME (TEST-derived name counterfactuals, eval only, never trained on):** first names in TEST questions are swapped using the CFNAME machinery, and the pointers are re-run. Report TCFNAME_ans ÷ TEST_ans for D0 and D3.
+  - A TEST-derived **number** counterfactual is **not built**. Numerals are masked to `<num>` in this bench, so it would have TEST's own token sequence and measure nothing new.
+- **Generator-dialect monitor:** accuracy on a held-out 1,000 generated items. Report the gap: generated held-out − TEST.
+- ORIG / CFNUM / CFNAME are reported as fit monitors only, with no bars (Step 3's correction: these reward train-graph fit).
+
+### 4.4 Kill and diagnosis rules (read in this order)
+
+1. **A W4 post-hoc failure** in any accepted training item (a TEST overlap found after training) **voids every arm that included it**. Re-filter, then re-run.
+2. **D3 − D0 < +1.0 pt on TEST_step_all** → generated text does not transfer (`e ≈ 0`). Stop generating. Autopsy the distribution gap: lexical statistics, op-sequence and length histograms against TEST, and W5 faults. The next form is a generator change, not a bigger dose.
+3. **The dialect gap is large** (generated held-out much higher than TEST, and D-B1 fails) → the model learned the generator's dialect. Report it; tier R with more varied wording is the next form.
+4. **D-B1 passes but D-B4 fails** → data moved pointers but not op choice. The op wall is then representational (type recognition), which points back to the oracle-type read and the step-type organs.
+
+---
+
+## 5. Disclosures
+
+- Generated text is **not GSM8K text**. Every write-up states that the TEST gain comes from GSM8K-train plus generated, answer-key-gated, TEST-disjoint problems. The headline number is the raw GSM8K figure (× 1,012 / 1,319), with the representable-subset number next to it.
+- W3 makes acceptance depend on an LLM solving the problem. That biases the corpus toward problems a model can solve blind, which are likely easier than TEST on average. The difficulty distribution (steps per item) is reported against TEST.
+- Wave V3 organs do not enter this step. Step 3 found no measurable organ effect (`S3-A = S3-Ctrl`). Data is tested on the control chassis alone, so the data effect is attributed cleanly. If the organs are to be re-auditioned at scale, that is a separate registration fired only after D3 passes.
+- Cost: generation spends LLM tokens for roughly 2 × G_max / acceptance calls, counting generation and blind solving. P0 measures the cost before Bryce pins G_max.
+
+---
+
+## 6. Verdicts
+
+*(appended after the reads; §0–§5 untouched)*
