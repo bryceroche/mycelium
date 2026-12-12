@@ -204,14 +204,15 @@ class GSM8KPointerReader:
     dropout: float = 0.20,
     stu_dim: int = 2048,
   ):
-    assert mode in ("ctrl", "wave", "conv_wave", "sil", "silp")
+    assert mode in ("ctrl", "wave", "conv_wave", "sil", "silp", "silt")
     assert in_mode in ("stu", "scratch")
     self.mode = mode
     self.in_mode = in_mode
     self.use_wave = mode in ("wave", "conv_wave")
     # Silhouette road (docs/V3_SILHOUETTE_PREREG.md): S3-Ctrl chassis + each step's committed op type rotates its pointer
     # queries by a learned per-type phase (phase binding as a network switch). "silp" = placebo: the type comes from another item.
-    self.use_sil = mode in ("sil", "silp")
+    self.use_sil = mode in ("sil", "silp", "silt")
+    # "silt" (Spark 1, the combination lock): inverse ops turn the dial backward -- phi(-) = -phi(+), phi(/) = -phi(*).
     self.d_model = d_model
     self.dropout = dropout
     self.clk_planes = d_model // 4  # 32 complex planes = 64 real dims (disjoint Clock half)
@@ -265,8 +266,14 @@ class GSM8KPointerReader:
     self.ptr_scale = 1.0 / math.sqrt(float(d_model))
     if self.use_sil:
       # Mandatory road: per-type phases start spread over [-pi, pi], so the switch is ON from birth; no gain to vote down.
-      self.sil_phi_a = Tensor.uniform(N_OPS, d_model // 2, low=-math.pi, high=math.pi, dtype=dtypes.float32)
-      self.sil_phi_b = Tensor.uniform(N_OPS, d_model // 2, low=-math.pi, high=math.pi, dtype=dtypes.float32)
+      n_free = 3 if mode == "silt" else N_OPS  # silt: free phases for (+, *, STOP) only
+      self.sil_phi_a = Tensor.uniform(n_free, d_model // 2, low=-math.pi, high=math.pi, dtype=dtypes.float32)
+      self.sil_phi_b = Tensor.uniform(n_free, d_model // 2, low=-math.pi, high=math.pi, dtype=dtypes.float32)
+
+  def _sil_phases(self, phi: Tensor) -> Tensor:
+    if self.mode != "silt": return phi
+    # OP_TO_ID: + 0, - 1, * 2, / 3, . 4  ->  [phi+, -phi+, phi*, -phi*, phi_stop]
+    return Tensor.stack(phi[0], -phi[0], phi[1], -phi[1], phi[2], dim=0)
 
   def param_count(self) -> int:
     return int(sum(int(np.prod(p.shape)) for p in get_parameters(self)))
@@ -346,7 +353,7 @@ class GSM8KPointerReader:
         ar = _get_const("op_ar5s", np.arange(N_OPS, dtype=np.int32), mem.device, dtype=dtypes.int32)
         sil_type = (op_logits.detach().argmax(axis=-1).unsqueeze(-1) == ar).cast(dtypes.float32)  # (B, K, 5)
         if self.mode == "silp": sil_type = sil_type[1:].cat(sil_type[:1], dim=0)  # placebo: another item's types
-      ang_a, ang_b = sil_type @ self.sil_phi_a, sil_type @ self.sil_phi_b  # (B, K, D/2)
+      ang_a, ang_b = sil_type @ self._sil_phases(self.sil_phi_a), sil_type @ self._sil_phases(self.sil_phi_b)  # (B, K, D/2)
       qa = _rotate_complex_pairs(qa, ang_a.cos(), ang_a.sin())
       qb = _rotate_complex_pairs(qb, ang_b.cos(), ang_b.sin())
     kt = mem @ self.kt_w  # (B, L, D)

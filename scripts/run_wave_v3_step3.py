@@ -78,6 +78,7 @@ def run_train_eval_arm(
     "S3_Scratch": ("wave", "scratch"),
     "S3_Sil": ("sil", "stu"),
     "S3_SilP": ("silp", "stu"),
+    "S3_SilT": ("silt", "stu"),
   }
   mode, in_mode = mode_map[arm]
 
@@ -472,7 +473,7 @@ def run_merge_scaling() -> None:
 
 def main() -> None:
   ap = argparse.ArgumentParser()
-  ap.add_argument("--arm", required=True, choices=["S3_Ctrl", "S3_A", "S3_Arch", "S3_Scratch", "S3_Sil", "S3_SilP", "merge", "merge_scaling"])
+  ap.add_argument("--arm", required=True, choices=["S3_Ctrl", "S3_A", "S3_Arch", "S3_Scratch", "S3_Sil", "S3_SilP", "S3_SilT", "merge", "merge_scaling"])
   ap.add_argument("--seed", type=int, default=2026)
   ap.add_argument("--steps", type=int, default=3000)
   ap.add_argument("--batch-size", type=int, default=64)

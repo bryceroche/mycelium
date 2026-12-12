@@ -75,8 +75,36 @@
 
 - **Step 3D is untouched.** This registration runs on natural TRAIN only (the D0 data), so it neither enters nor contaminates the Step 3D data arms (`V3_STEP3D_PREREG.md` §5: "organs do not enter this step"). If D3 passes, re-reading the silhouette on the D3 data is a separate registration.
 - The diagnostic register (Goodhart fence) is unaffected: no coupling statistic enters any loss.
+- **Disclosure added before any read (Claude, 2026-12-12 ~10:10): the S3 chassis carries feed-forward MLPs** (`ff1_w`/`ff2_w` in every
+  encoder and decoder block; d_ff 256). Under THE NO-MLP RULING (10-29) an MLP arm is a measurement control, never built forward. This
+  registration therefore measures whether the silhouette road works **on the control chassis**. Whatever the verdict, carrying it forward
+  needs an MLP-free chassis; that conflict is flagged to Bryce, not resolved here.
 
 ---
+
+## 9. Registration 2, Spark 1: inverse ops turn the dial backward (pinned 2026-12-12 10:06, before the §8 read)
+
+**Idea (Bryce's combination lock):** subtraction is addition turned backward and division is multiplication turned backward: φ(−) = −φ(+),
+φ(÷) = −φ(×) (the conjugate mirror rule applied to the op types). **S3-SilT** = S3-Sil with only (+, ×, STOP) phases free and the inverse
+ops their conjugates: +384 parameters instead of +640 (`mode="silt"`; CPU-verified exact mirrors).
+
+**9.1 Zero-GPU read first (`scripts/eval_wave_v3_silhouette_conjugacy.py`, on the S3-Sil checkpoints):** did the FREE phases discover it?
+A rotation common to all types is absorbed by the query projection, so the gauge-invariant form is, per plane,
+c = cos((θ+ + θ−) − (θ× + θ÷)), compared with the two other pairings of the four ops. **Prediction: NO** (mean c of the conjugate pairing
+not above both alternative pairings by ≥ 0.2). Uninformative if the phases barely moved from their seeded init (mean move < 0.1 rad).
+
+**9.2 Fire rule:** S3-SilT (seeds 2026, 2027; same recipe) fires after the §8 verdict **unless SIL-B3 fails** (the road harms the reader);
+tying phases on a harmful road is not informative.
+
+**9.3 Bars (S3-SilT against S3-Sil):**
+| Bar | Pass condition |
+|---|---|
+| **T-B1 equivalence** | \|mean TEST_step_all(SilT) − mean(Sil)\| ≤ 1.0 pt AND \|mean P(M \| U=1)(SilT) − mean(Sil)\| ≤ 2.5 pts |
+| **T-B2 inverse-op transfer (directional)** | on k = 0 steps whose gold op is − or ÷ (TEST n = 331), mean P(M \| U=1)(SilT) − mean(Sil) ≥ +5.0 pts, both seeds above Sil's mean |
+
+**Power, stated before the read:** T-B2 has about 165 U=1 steps per seed, SE about 3.9 pts per seed, so +5 pts is about 1.3 SE: **underpowered**;
+a pass is suggestive, a miss is not a refutation. T-B1 is the real test: the lock's structure is "earned" if it costs nothing with fewer free phases.
+**Prediction:** T-B1 PASS, T-B2 FAIL.
 
 ## 8. Verdict
 
