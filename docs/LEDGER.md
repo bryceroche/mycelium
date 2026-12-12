@@ -28,3 +28,9 @@ Every registration, bar, verdict and ruling, chronological. If it isn't here it 
   linear maps and a dense 2048 -> 256 content projection, so under the canonical doc (no dense weight matrices) it is a DIAGNOSTIC
   CONTROL for message passing on the bus, not a canonical form. Its verdict is read as pinned; the canonical form replaces the dense maps
   with reflections / unitary permutations.
+
+### 2026-12-12 13:22 -- S3-PBT VERDICT: PB-1/2/3 FAIL (form closes: underfit, number-only buses); THE CANONICAL FORM PINNED (Bryce: "word given for the canonical form with reflections!")
+- S3-PBT step_all 0.032 / 0.031 vs S3-Ctrl 0.192 / 0.201; train loss 4.3 vs 2.9 (underfit); the placebo without messages slightly ahead
+  (−0.025). Diagnosis: the buses carried only number tokens; the question's words never reached the step state. `docs/V3_PURE_BT_PREREG.md` §7.
+- Pinned before any run: S3-PBTR (reflections + diagonal phases, no dense matrix, 59,651 params, + the sentence CONTEXT BUS) and its dense
+  twin S3-PBTD; bars CR-1 (starvation), CR-2 (reflections' cost), CR-3 (parity). `docs/V3_CANONICAL_BT_PREREG.md`.

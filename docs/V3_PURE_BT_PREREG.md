@@ -49,3 +49,16 @@ Scope: TEST 1,012 items, one decoder chassis, two seeds + one placebo seed.
 This form's complex maps (M_q, M_r, M_a, M_b, M_o) and the 2048 -> 256 content projection are dense, so S3-PBT is a DIAGNOSTIC
 CONTROL for message passing on a prime-stamped bus, not a canonical BT component. The bars are read exactly as pinned; the canonical
 form replaces the dense maps with Householder reflections / unitary permutations.
+
+## 7. Verdict (2026-12-12 13:22; `docs/artifacts/wave_v3_pure_bt_verdict.json`): **PB-1 FAIL, PB-2 FAIL, PB-3 FAIL -> this form CLOSES**
+| arm | step_op | step_ptr | step_all | P(M \| U=1) k=0 / k>=1 | ORIG step_all (train-like) |
+|---|---|---|---|---|---|
+| S3-Ctrl 2026 / 2027 | 0.523 / 0.519 | 0.242 / 0.251 | 0.192 / 0.201 | 0.457 / 0.324 ; 0.458 / 0.352 | (S3-Sil-era chassis: 0.43) |
+| S3-PBT 2026 / 2027 | 0.318 / 0.325 | 0.086 / 0.078 | **0.032 / 0.031** | 0.147 / 0.071 ; 0.129 / 0.074 | 0.050 / 0.053 |
+| S3-PBT0 2026 | 0.342 | 0.098 | 0.040 | 0.146 / 0.096 | — |
+- PB-1: −0.165 (bar −0.020). PB-2: −0.266. PB-3: PBT − PBT0 = −0.025 (bar +0.030; the placebo is ahead by ~1 SE). Predictions: PB-1
+  FAIL right, PB-2 FAIL right, PB-3 PASS miss.
+- **READ: the form UNDERFITS its own training data** (final train loss 4.29–4.39 vs the chassis' 2.89; ORIG step_all 0.05 vs 0.43), so it
+  is not a decode bug. The op head barely learned (predicts × on 76% of steps vs 38% gold). **Diagnosis (representability): the buses
+  carry only NUMBER tokens, so the question's words never reach the step state** (S3-Ctrl's decoder cross-attends every token). Message
+  passing could not matter on a starved state. Next form: the canonical form with the sentence context bus (`docs/V3_CANONICAL_BT_PREREG.md`).

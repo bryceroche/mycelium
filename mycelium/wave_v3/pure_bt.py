@@ -59,23 +59,49 @@ class _CLin:
   def __call__(self, zr, zi): return zr @ self.wr - zi @ self.wi, zr @ self.wi + zi @ self.wr
 
 
+class _CRefl:
+  """Unitary map with no dense matrix: k complex Householder reflections H = I - 2 v v^H / |v|^2, then a diagonal phase e^{i alpha}."""
+  def __init__(self, p: int, k: int = 4):
+    self.vr = Tensor.normal(k, p, mean=0.0, std=1.0, dtype=dtypes.float32)
+    self.vi = Tensor.normal(k, p, mean=0.0, std=1.0, dtype=dtypes.float32)
+    self.alpha = Tensor.uniform(p, low=-math.pi, high=math.pi, dtype=dtypes.float32)
+    self.k = k
+  def __call__(self, zr, zi):
+    for j in range(self.k):
+      vr, vi = self.vr[j], self.vi[j]
+      c = 2.0 / ((vr * vr + vi * vi).sum() + 1e-6)
+      ar = (zr * vr + zi * vi).sum(-1, keepdim=True); ai = (zi * vr - zr * vi).sum(-1, keepdim=True)   # a = v^H z
+      zr, zi = zr - c * (vr * ar - vi * ai), zi - c * (vr * ai + vi * ar)
+    return _cmul(zr, zi, self.alpha.cos(), self.alpha.sin())
+
+
+N_SENT = 16   # sentence slots on the context bus (max sentence id in GSM8K-B is 12)
+
+
 class PureBTDecoder:
   compute_loss = GSM8KPointerReader.compute_loss      # identical loss (op CE + valid-set marginal pointer NLL)
 
   def __init__(self, mode: str = "pbt", in_mode: str = "stu", p: int = 256, n_breaths: int = 3, dropout: float = 0.20, stu_dim: int = 2048):
-    assert mode in ("pbt", "pbt0") and in_mode == "stu"
+    assert mode in ("pbt", "pbt0", "pbtr", "pbtd") and in_mode == "stu"
     self.mode, self.in_mode, self.p, self.nb, self.dropout = mode, in_mode, p, n_breaths, dropout
-    self.messages = mode == "pbt"
+    self.messages = mode != "pbt0"
+    self.ctx = mode in ("pbtr", "pbtd")      # the sentence CONTEXT BUS (U-Net collapse: one packet per sentence)
+    self.refl = mode == "pbtr"               # the CANONICAL form: reflections + diagonal phases, no dense weight matrix
+    self.stu_dim = stu_dim
     u = lambda *s: Tensor.uniform(*s, low=-math.pi, high=math.pi, dtype=dtypes.float32)
     self.in_ln = LayerNorm1D(stu_dim)
-    sc = 1.0 / math.sqrt(stu_dim)
-    self.c_wr = Tensor.normal(stu_dim, p, mean=0.0, std=sc, dtype=dtypes.float32)   # reader state -> token content phasor
-    self.c_wi = Tensor.normal(stu_dim, p, mean=0.0, std=sc, dtype=dtypes.float32)
+    if self.refl:
+      assert stu_dim % (2 * p) == 0
+      self.in_v = Tensor.normal(16, stu_dim, mean=0.0, std=1.0, dtype=dtypes.float32)   # 16 real reflections of the reader state
+    else:
+      sc = 1.0 / math.sqrt(stu_dim)
+      self.c_wr = Tensor.normal(stu_dim, p, mean=0.0, std=sc, dtype=dtypes.float32)   # reader state -> token content phasor
+      self.c_wi = Tensor.normal(stu_dim, p, mean=0.0, std=sc, dtype=dtypes.float32)
     self.const_phi = u(N_CONSTS, p)          # constant contents
     self.prev_phi = u(N_OPS + 1, p)          # z0: previous op (0..4, BOS 5)
     self.nbop_phi = u(N_OPS + 1, p)          # notebook packet: the step's op
     self.cert_phi = u(3, p)                  # notebook packet: cert bits (valid, is_int, is_nonneg) bind phases
-    self.m_q, self.m_r, self.m_a, self.m_b, self.m_o = (_CLin(p) for _ in range(5))
+    self.m_q, self.m_r, self.m_a, self.m_b, self.m_o = ((_CRefl(p) if self.refl else _CLin(p)) for _ in range(5))
     self.log_tau = Tensor([math.log(10.0)] * 3, dtype=dtypes.float32)   # temperatures: context read, pointers, op
 
   def param_count(self) -> int:
@@ -85,6 +111,10 @@ class PureBTDecoder:
   def _stamps(self, dev):
     a = prime_stamp_angles(PTR_DIM, self.p)
     return _get_const(f"pbt_sr{self.p}", np.cos(a).astype(np.float32), dev), _get_const(f"pbt_si{self.p}", np.sin(a).astype(np.float32), dev)
+
+  def _ctx_stamps(self, dev):
+    a = prime_stamp_angles(PTR_DIM + N_SENT, self.p)[PTR_DIM:]                 # sentence slots continue the prime clock
+    return _get_const(f"pbt_xr{self.p}", np.cos(a).astype(np.float32), dev), _get_const(f"pbt_xi{self.p}", np.sin(a).astype(np.float32), dev)
 
   def _op_codes(self, dev):
     a = np.random.default_rng(20261212).uniform(-math.pi, math.pi, size=(N_OPS, self.p)).astype(np.float32)
@@ -98,7 +128,15 @@ class PureBTDecoder:
   def encode_question(self, x_in: Tensor, is_num: Tensor, is_name: Tensor, pad_mask: Tensor) -> Tensor:
     x = self.in_ln(x_in)
     if self.dropout > 0.0: x = x.dropout(self.dropout)                  # regularize the READER side
-    cr, ci = _unit(x @ self.c_wr, x @ self.c_wi)
+    if self.refl:
+      for j in range(self.in_v.shape[0]):                                 # x <- x - 2 v (v.x) / |v|^2
+        v = self.in_v[j]
+        x = x - (2.0 / ((v * v).sum() + 1e-6)) * (x * v).sum(-1, keepdim=True) * v
+      b_, l_, d_ = x.shape
+      x = x.reshape(b_, l_, d_ // (2 * self.p), 2 * self.p).sum(2)          # fixed fold: every coordinate lands on one plane
+      cr, ci = _unit(x[..., :self.p], x[..., self.p:])
+    else:
+      cr, ci = _unit(x @ self.c_wr, x @ self.c_wi)
     return cr.cat(ci, dim=-1)                                             # (B, L, 2P)
 
   def _cleanup(self, ur, ui, sr, si):
@@ -162,14 +200,29 @@ class PureBTDecoder:
 
     all_r, all_i = tb_r.unsqueeze(1) + nbus_r + cb_r.reshape(1, 1, p), tb_i.unsqueeze(1) + nbus_i + cb_i.reshape(1, 1, p)
     tau = self.log_tau.exp()
+    rd_sr, rd_si = sr, si
+    if self.ctx:
+      # CONTEXT BUS: each sentence collapses to ONE packet (the bundle of its tokens' contents), stamped by the prime clock
+      memb = (tok_ticks.unsqueeze(-1) == _get_const("pbt_ar16", np.arange(N_SENT, dtype=np.float32), dev)).cast(dtypes.float32) * (1.0 - pad_mask).unsqueeze(-1)
+      sx_r, sx_i = _unit(memb.transpose(1, 2) @ cr, memb.transpose(1, 2) @ ci)          # (B, 16, P)
+      xr_, xi_ = self._ctx_stamps(dev)
+      q1, q2 = _cmul(xr_.unsqueeze(0), xi_.unsqueeze(0), sx_r, sx_i)
+      xb_r, xb_i = q1.sum(1), q2.sum(1)                                                  # (B, P)
+      sent_bias = ((memb.sum(1) > 0).cast(dtypes.float32) - 1.0).reshape(b, 1, N_SENT) * 1e9
+      all_r, all_i = all_r + xb_r.unsqueeze(1), all_i + xb_i.unsqueeze(1)
+      rd_sr, rd_si = sr.cat(xr_, dim=0), si.cat(xi_, dim=0)
 
     # z0: the step's own stamp bound with its previous op (no learned position; the clock is the address)
     z0r, z0i = _cmul(s_sr.unsqueeze(0), s_si.unsqueeze(0), po @ self.prev_phi.cos(), po @ self.prev_phi.sin())
     zr, zi = z0r, z0i
     for _ in range(self.nb):                                              # weight-tied breaths; the state is replaced
       qr, qi = _unit(*self.m_q(zr, zi))
-      pctx = (bus_logits(qr, qi) * tau[0]).softmax(-1)                   # (B, K, 219) which stamp to read
-      hr, hi = pctx @ sr, pctx @ si                                       # soft stamp
+      lg = bus_logits(qr, qi)
+      if self.ctx:
+        ur, ui = _cmulc(xb_r.unsqueeze(1), xb_i.unsqueeze(1), qr, qi)
+        lg = lg.cat(self._cleanup(ur, ui, xr_, xi_) + sent_bias, dim=-1)  # the breath may read a sentence (context), not only operands
+      pctx = (lg * tau[0]).softmax(-1)                                    # which stamp to read
+      hr, hi = pctx @ rd_sr, pctx @ rd_si                                 # soft stamp
       rr, ri = _cmulc(all_r, all_i, hr, hi)                               # second hop: unbind -> the selected CONTENT
       mr, mi = _unit(*self.m_r(rr, ri))
       zr, zi = _unit(*_cmul(z0r, z0i, mr, mi))
