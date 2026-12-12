@@ -156,4 +156,25 @@ The bar values below are for `G_max = 40k`. For 20k, the thresholds in brackets 
 
 ## 6. Verdicts
 
-*(appended after the reads; §0–§5 untouched)*
+### 6.1 P0 Pilot Verdict (2026-12-12, 1,000 Items, Zero GPU — **3/3 P0 GATES PASS**, Dialect Fix Flagged Before Scaling)
+
+- **Models Pinned for Pilot:** `pro` generator (20 strictly `TEST`-fenced shards of 50 items: `500` Tier-R + `500` Tier-N) + `flash` independent blind solver (`W3`, strictly separate model reading question-text only). Commit `799e86aa` (`results/wave_v3_step3d_p0_census.json`).
+- **W4 Natural `TRAIN`-vs-`TEST` Baseline (`n = 5,337` vs `1,319` raw / `1,012` mined `TEST`):** `111 / 5,337` flagged (**`2.08%`**; `21` `span10`, `57` `jaccard`, `33` `sig`) → **`2×` cap = `4.16%`**.
+- **P0 Witness Cascade (`1,000` generated items):**
+  - **W1 + W2 (unchanged `gsm_bench_data.program()` + `JulietSymbolicExecutor`, `final ≥ 0`):** **`1,000 / 1,000` (`100.0%`)** (`500` R, `500` N).
+  - **W3 (`flash` blind solver, question-only):** **`1,000 / 1,000` (`100.0%`)** exact agreement.
+  - **W4 (post-hoc TEST disjointness):** **`999 / 1,000`** accepted (`1` `w4:sig` filtered; `0` `span10`, `0` `jaccard`, `0` `dup_train`, `0` `dup_gen`) → pre-filter flag rate **`0.10%`** (`20×` below natural `TRAIN`, **PASS ≤ `4.16%`**).
+  - **Overall Acceptance:** **`99.9%` (`999 / 1,000`: `499` R + `500` N)** → **PASS (`≥ 40%`)**.
+  - **W5 (100-item independent spot audit of `.cache/step3d_p0/w5_spot_audit_100.md`):** **`0 / 100` (`0.0%`) hard faults**, **`4 / 100` (`4.0%`) strict borderline coherence/scope faults** (`P0_N_0430`, `P0_R_0210`, `P0_R_0225`, `P0_N_0205`) → **PASS (`≤ 5%`)** under both hard and strict counting.
+- **Distribution Match vs. Real `GSM8K_TEST` (`n = 1,012`):**
+  - Mean length: `P0 = 54.7` tokens vs. `TRAIN = 51.0`, `TEST = 51.4`.
+  - Op share (`+ / - / * / /`): `P0 = 27.0% / 16.4% / 37.8% / 18.8%` vs. `TEST = 27.6% / 16.7% / 38.2% / 17.6%` (within `~1 pt` on all 4 ops; step lengths span `2..10`).
+- **Honest Dialect / "LLM-ese" Audit Warning (Fix Before Full Scaling!):**
+  - Lexical audit + W5 caught a real **generator-dialect risk** driven by our 30 small-business `NOVEL_TOPICS` seeds: unique vocab is `3,705` vs `4,323` in `GSM8K_TEST` (`85.7%`), ~95% of W5 items sit in 13–14 small-town shop domains (missing household/family, sibling ages/heights, shopping/allowances/tips/taxes, recipes/homework/grades, speed/distance, perimeter/area), compound nature-word shop names (`Pinecrest`, `Oakridge`, `Sunridge`) and a narrow 33-person name pool recurred (including 1 near-clone gift-card pair at `n=100`), ~47% opened S1 with a fronted scene-setting comma clause rather than GSM8K's direct `Subject + Verb`, and `"how many"` outweighed `"how much"` (`557` vs `327` in TEST).
+  - **Required pre-scaling prompt fix (zero re-architecture):** expand `NOVEL_TOPICS` from 30 → 150+ GSM8K-matched everyday domains, inject random person names from the full names corpus (banning compound nature-word business names), target ≥70% direct `Subject + Verb` S1 openings, and balance `"how much"` vs `"how many"` before generating to `G_max`.
+- **Cost & Throughput Estimate (for Bryce's `G_max ∈ {20k, 40k}` Budget Pin):**
+  - Payload I/O measured: `~327` tokens / accepted item (`~800–1,000` total tokens / accepted item including system prompt + blind-solver CoT).
+  - Wall-clock observed: `~24 min` for `1,000` accepted items across 6 parallel subagent workers (`pro` gen + `flash` blind solve) → `20k` ≈ `~16–20M` tokens (`~8h` at 6 workers / `~4h` at 12 workers); `40k` ≈ `~32–40M` tokens (`~16h` at 6 workers / `~8h` at 12 workers).
+  - **Also note (student-state precompute audit):** `.cache/distill_reader_nmdb768x8_s30000.safetensors` + `scripts/distill_reader.py` are verified on disk for precomputing exact `2048`-dim student states on generated items; and `.cache/gsmb_student_states.npy` encodes raw numerals (`max_abs_diff(ORIG, CFNUM) = 1.084`).
+
+*(D0–D3 training verdicts appended after Bryce pins `G_max` and runs complete; §0–§5 untouched)*
