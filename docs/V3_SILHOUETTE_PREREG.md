@@ -108,4 +108,23 @@ a pass is suggestive, a miss is not a refutation. T-B1 is the real test: the loc
 
 ## 8. Verdict
 
-*(appended after the runs; §0–§7 untouched)*
+### 8.1 Verdict (2026-12-12 10:24; `scripts/eval_wave_v3_silhouette_verdict.py` → `docs/artifacts/wave_v3_silhouette_verdict.json`): **B1 FAIL, B2 FAIL, B3 PASS, B4 PASS → the decoder-side form CLOSES** (§6 kill: B1 FAIL)
+
+| read | S3-Ctrl 2026 / 2027 | S3-Sil 2026 / 2027 | S3-SilP 2026 |
+|---|---|---|---|
+| TEST_step_all | 0.1921 / 0.2009 | 0.2124 / 0.2026 | 0.1885 |
+| TEST_step_op | 0.5234 / 0.5194 | 0.5402 / 0.5234 | 0.5279 |
+| TEST_step_ptr | 0.2421 / 0.2509 | 0.2577 / 0.2504 | 0.2371 |
+| TEST_ans | 0.0840 / 0.1028 | 0.1028 / 0.0840 | 0.0879 |
+| k=0 P(M \| U=1) | 0.4570 / 0.4583 | 0.4782 / 0.4672 | 0.4387 |
+| k=0 within-model OR | 3.00 / 3.32 | 3.11 / 4.01 | 2.78 |
+
+- **SIL-B1: FAIL.** ratio(S3-Sil) **1.46** (bar ≥ 1.60) vs 1.33; Δ log +0.096, bootstrap 95% CI **[−0.080, +0.283]** (bar: lower > 0). Prediction PASS: **miss**.
+- **SIL-B2: FAIL.** mean P(M | U=1) **+1.5 pts** (bar +4.0); both seeds above the S3-Ctrl mean (the clause holds; the size does not). Prediction lean FAIL: right.
+- **SIL-B3: PASS.** step_all +1.1 pts, step_ptr +0.8 pts (bars ≥ −1.0). Prediction PASS: right.
+- **SIL-B4: PASS.** S3-Sil 2026 − S3-SilP 2026 = **+3.9 pts** (bar +3.0). Prediction "follows B2": miss (B4 passed alone).
+- **§5 oracle read (reported; `docs/artifacts/wave_v3_silhouette_oracle.json`):** gold type as the silhouette: P(M) **+1.1 / +2.1 pts**; on items whose own op was wrong **+3.2 / +5.9 pts**. Prediction ≥ +5 overall: miss. The road IS used (not ≈ 0), weakly.
+- **§9.1 conjugacy read (zero-GPU; `docs/artifacts/wave_v3_silhouette_conjugacy.json`): UNINFORMATIVE by the pinned rule.** The free phases moved 0.083–0.101 rad (threshold 0.1) and every statistic tracks its seeded-init value (e.g. 0.061 vs init 0.057; 0.170 vs 0.161). Beside: the switch worked as **fixed random type codes**; the network learned around them. S3-SilT therefore tests conjugate-structured random codes against independent random codes.
+- **READ (no claim):** every read points the same way and none clears its bar: the item's own type helps a little (+1 to +1.5 pts), and a wrong item's type (the placebo) **hurts** (below S3-Ctrl on every read). At n = 1,012 these sit at about one SE. The step type, delivered to the pointer query as a label, is a weak shared cause; most of the coupling stays in the items.
+- **§6 next form (named, not registered): the silhouette at the reader** -- segment and classify the step span before decoding, so the operand query is built from the classified span rather than from a type label. Must be built MLP-free (§7 disclosure).
+- **§9.2 fire rule:** SIL-B3 passed → **S3-SilT fires** (unit `silt`, queued under `.cache/gpu.lock` behind the shtuka arm).
