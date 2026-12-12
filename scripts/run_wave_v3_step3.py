@@ -63,6 +63,10 @@ def run_train_eval_arm(
   lr_max: float = 1e-3,
   weight_decay: float = 1e-2,
   dropout: float = 0.20,
+  train_frac: float = 1.0,
+  tag: str | None = None,
+  eval_splits: Tuple[str, ...] = ("ORIG", "CFNUM", "CFNAME", "TEST"),
+  save_ckpt: bool = True,
 ) -> None:
   RESULTS_DIR.mkdir(parents=True, exist_ok=True)
   t0 = time.perf_counter()
@@ -76,10 +80,17 @@ def run_train_eval_arm(
   mode, in_mode = mode_map[arm]
 
   splits = load_gsmb_splits()
-  train_items = splits["TRAIN"]
+  all_train = splits["TRAIN"]
+  # Nested deterministic prefix subset (fixed shuffle seed=42 so 25% ⊂ 50% ⊂ 100%)
+  if train_frac < 1.0:
+    perm = np.random.default_rng(42).permutation(len(all_train))
+    n_keep = max(batch_size, int(round(len(all_train) * train_frac)))
+    train_items = [all_train[int(i)] for i in perm[:n_keep]]
+  else:
+    train_items = all_train
   n_tr = len(train_items)
   stu_states = np.load(DEFAULT_STU_STATES_PATH, mmap_mode="r") if in_mode == "stu" else None
-  scratch_vocab = build_scratch_vocab(train_items) if in_mode == "scratch" else None
+  scratch_vocab = build_scratch_vocab(all_train) if in_mode == "scratch" else None
 
   Tensor.manual_seed(seed)
   model = GSM8KPointerReader(mode=mode, in_mode=in_mode, dropout=dropout)
@@ -121,16 +132,18 @@ def run_train_eval_arm(
       Tensor.realize(loss)
       return loss
 
+  run_label = tag if tag else f"{arm}_seed{seed}"
   rng = np.random.default_rng(seed + 101)
   print(
-    f"[{arm:10s} seed={seed}] mode={mode} in={in_mode} params={n_params:,} steps={steps} bs={batch_size} dev={Device.DEFAULT}",
+    f"[{run_label}] mode={mode} in={in_mode} params={n_params:,} n_tr={n_tr} ({train_frac:.0%}) steps={steps} bs={batch_size} dev={Device.DEFAULT}",
     flush=True,
   )
+  log_every = max(300, steps // 5)
   for step in range(1, steps + 1):
     idx = rng.integers(0, n_tr, size=(batch_size,))
     batch = [train_items[int(i)] for i in idx]
     arrs = prepare_batch_arrays(batch, stu_states, in_mode=in_mode, scratch_vocab=scratch_vocab, include_gold=True)
-    lr_val = _cosine_lr(step - 1, steps, lr_max=lr_max, lr_min=5e-5, warmup=200)
+    lr_val = _cosine_lr(step - 1, steps, lr_max=lr_max, lr_min=5e-5, warmup=min(200, steps // 10))
     opt.lr.assign(Tensor([lr_val], dtype=dtypes.float32)).realize()
     loss = train_step(
       Tensor(arrs["x_in"], dtype=x_dtype),
@@ -150,21 +163,22 @@ def run_train_eval_arm(
       Tensor(arrs["valid_a"], dtype=dtypes.float32),
       Tensor(arrs["valid_b"], dtype=dtypes.float32),
     )
-    if step % 600 == 0 or step == steps:
+    if step % log_every == 0 or step == steps:
       print(
         f"  step {step:4d}/{steps} | loss={float(loss.numpy()):.4f} | lr={lr_val:.5f} | elapsed={time.perf_counter()-t0:.1f}s",
         flush=True,
       )
 
-  # Save checkpoint weights
-  ckpt_path = RESULTS_DIR / f"wave_v3_step3_{arm}_seed{seed}.npz"
-  sd = get_state_dict(model)
-  np.savez(ckpt_path, **{k: v.numpy() for k, v in sd.items()})
+  ckpt_path = ""
+  if save_ckpt:
+    cp = RESULTS_DIR / f"wave_v3_step3_{run_label}.npz"
+    sd = get_state_dict(model)
+    np.savez(cp, **{k: v.numpy() for k, v in sd.items()})
+    ckpt_path = str(cp)
 
-  # Final-step-only non-oracle evaluation on ORIG, CFNUM, CFNAME, TEST
   split_metrics: Dict[str, Dict[str, object]] = {}
   test_preds_saved: List[Dict[str, object]] = []
-  for sp in ("ORIG", "CFNUM", "CFNAME", "TEST"):
+  for sp in eval_splits:
     items = splits[sp]
     raw_items = strip_gold_for_nonoracle_eval(items)
     preds = decode_programs_nonoracle(model, raw_items, stu_states, scratch_vocab=scratch_vocab, batch_size=64)
@@ -175,25 +189,28 @@ def run_train_eval_arm(
     raw_str = f" raw_gsm8k={rep['raw_gsm8k_ans']:.4f}" if "raw_gsm8k_ans" in rep else ""
     print(
       f"  [{sp:6s}] step_op={rep['step_op']:.4f} step_ptr={rep['step_ptr']:.4f} step_all={rep['step_all']:.4f} "
-      f"valid={rep['valid_exec']:.4f} ans={rep['ans']:.4f}{raw_str} aurc={rep['aurc']:.5f}",
+      f"valid={rep['valid_exec']:.4f} ans={rep['ans']:.4f}{raw_str} aurc={rep['aurc']:.5f} ece={rep['ece']:.4f}",
       flush=True,
     )
 
   out = {
     "arm": arm,
+    "tag": run_label,
     "mode": mode,
     "in_mode": in_mode,
     "seed": seed,
+    "train_frac": train_frac,
+    "n_train": n_tr,
     "steps": steps,
     "batch_size": batch_size,
     "n_params": n_params,
     "seconds": round(time.perf_counter() - t0, 1),
-    "ckpt_path": str(ckpt_path),
+    "ckpt_path": ckpt_path,
     "splits": split_metrics,
     "test_preds": test_preds_saved,
   }
-  (RESULTS_DIR / f"wave_v3_step3_{arm}_seed{seed}.json").write_text(json.dumps(out))
-  print(f"[{arm} seed={seed}] DONE in {out['seconds']}s", flush=True)
+  (RESULTS_DIR / f"wave_v3_step3_{run_label}.json").write_text(json.dumps(out))
+  print(f"[{run_label}] DONE in {out['seconds']}s", flush=True)
 
 
 def run_merge() -> None:
@@ -370,19 +387,117 @@ def run_merge() -> None:
   print(f"\n  OVERALL 7/7 PASS: {summary['all_7_pass']}", flush=True)
 
 
+def run_merge_scaling() -> None:
+  """Merge Step 3S S3-Ctrl Data-Scaling (25/50/100%) and Step-Budget (1.5k/3k/6k) curves and apply S1/S2 gates."""
+  def _load_tag(tag: str) -> Dict[str, object]:
+    return json.loads((RESULTS_DIR / f"wave_v3_step3_{tag}.json").read_text())
+
+  def _pair_stats(t26: str, t27: str) -> Dict[str, object]:
+    d26, d27 = _load_tag(t26), _load_tag(t27)
+    def _m(sp: str, k: str) -> float:
+      return round(0.5 * (float(d26["splits"][sp][k]) + float(d27["splits"][sp][k])), 4)
+    return {
+      "s2026": {"ORIG_all": d26["splits"]["ORIG"]["step_all"], "TEST": d26["splits"]["TEST"]},
+      "s2027": {"ORIG_all": d27["splits"]["ORIG"]["step_all"], "TEST": d27["splits"]["TEST"]},
+      "mean_ORIG_all": _m("ORIG", "step_all"),
+      "mean_TEST_op": _m("TEST", "step_op"),
+      "mean_TEST_ptr": _m("TEST", "step_ptr"),
+      "mean_TEST_all": _m("TEST", "step_all"),
+      "mean_TEST_ans": _m("TEST", "ans"),
+      "mean_raw_gsm8k": _m("TEST", "raw_gsm8k_ans"),
+      "mean_TEST_ece": _m("TEST", "ece"),
+    }
+
+  data_curve = {
+    "25pct_n1334": _pair_stats("S3_Ctrl_f25_s3k_seed2026", "S3_Ctrl_f25_s3k_seed2027"),
+    "50pct_n2668": _pair_stats("S3_Ctrl_f50_s3k_seed2026", "S3_Ctrl_f50_s3k_seed2027"),
+    "100pct_n5337": _pair_stats("S3_Ctrl_seed2026", "S3_Ctrl_seed2027"),
+  }
+  step_curve = {
+    "1500_steps": _pair_stats("S3_Ctrl_f100_s1500_seed2026", "S3_Ctrl_f100_s1500_seed2027"),
+    "3000_steps": _pair_stats("S3_Ctrl_seed2026", "S3_Ctrl_seed2027"),
+    "6000_steps": _pair_stats("S3_Ctrl_f100_s6000_seed2026", "S3_Ctrl_f100_s6000_seed2027"),
+  }
+
+  p25, p50, p100 = data_curve["25pct_n1334"], data_curve["50pct_n2668"], data_curve["100pct_n5337"]
+  d_all_tot = round(p100["mean_TEST_all"] - p25["mean_TEST_all"], 4)
+  d_ans_tot = round(p100["mean_TEST_ans"] - p25["mean_TEST_ans"], 4)
+  d_all_50_100 = round(p100["mean_TEST_all"] - p50["mean_TEST_all"], 4)
+  d_op_50_100 = round(p100["mean_TEST_op"] - p50["mean_TEST_op"], 4)
+  d_ans_50_100 = round(p100["mean_TEST_ans"] - p50["mean_TEST_ans"], 4)
+  mono_all = p25["mean_TEST_all"] < p50["mean_TEST_all"] < p100["mean_TEST_all"]
+
+  go_step3d = mono_all and (d_all_tot >= 0.04) and (d_ans_tot >= 0.03) and (d_all_50_100 > 0) and (d_op_50_100 > 0)
+  hold_step3d = (d_all_50_100 < 0.01) and (d_ans_50_100 < 0.01)
+  s1_verdict = "GO_STEP_3D" if go_step3d else ("HOLD_STEP_3D" if hold_step3d else "MODERATE_SLOPE")
+
+  s15, s30, s60 = step_curve["1500_steps"], step_curve["3000_steps"], step_curve["6000_steps"]
+  d_step_3_6_all = round(s60["mean_TEST_all"] - s30["mean_TEST_all"], 4)
+  d_step_3_6_ans = round(s60["mean_TEST_ans"] - s30["mean_TEST_ans"], 4)
+  s2_verdict = "UNDERFIT_AT_3K" if (d_step_3_6_all >= 0.015 and d_step_3_6_ans > 0) else "NEAR_PEAK_OR_OVERFIT_AT_6K"
+
+  out = {
+    "data_scaling_curve": data_curve,
+    "step_budget_curve": step_curve,
+    "S1_data_gate": {
+      "monotonic_all": mono_all,
+      "delta_25_to_100_all": d_all_tot,
+      "delta_25_to_100_ans": d_ans_tot,
+      "delta_50_to_100_all": d_all_50_100,
+      "delta_50_to_100_op": d_op_50_100,
+      "delta_50_to_100_ans": d_ans_50_100,
+      "verdict": s1_verdict,
+    },
+    "S2_step_gate": {
+      "delta_3k_to_6k_all": d_step_3_6_all,
+      "delta_3k_to_6k_ans": d_step_3_6_ans,
+      "orig_1500_3000_6000": [s15["mean_ORIG_all"], s30["mean_ORIG_all"], s60["mean_ORIG_all"]],
+      "verdict": s2_verdict,
+    },
+  }
+  (RESULTS_DIR / "wave_v3_step3_scaling.json").write_text(json.dumps(out, indent=2))
+
+  print("\n================ STEP 3S: S3-CTRL SCALING VERDICT ================", flush=True)
+  print("1. DATA SCALING (fixed 3,000 steps; nested 25% ⊂ 50% ⊂ 100%):")
+  for k, v in data_curve.items():
+    print(f"  {k:13s} | ORIG_all={v['mean_ORIG_all']:.4f} | TEST op={v['mean_TEST_op']:.4f} ptr={v['mean_TEST_ptr']:.4f} all={v['mean_TEST_all']:.4f} ans={v['mean_TEST_ans']:.4f} (raw={v['mean_raw_gsm8k']:.4f}) ece={v['mean_TEST_ece']:.4f}")
+  print(f"  -> S1 VERDICT: {out['S1_data_gate']}")
+  print("\n2. STEP BUDGET (fixed 100% TRAIN n=5,337):")
+  for k, v in step_curve.items():
+    print(f"  {k:13s} | ORIG_all={v['mean_ORIG_all']:.4f} | TEST op={v['mean_TEST_op']:.4f} ptr={v['mean_TEST_ptr']:.4f} all={v['mean_TEST_all']:.4f} ans={v['mean_TEST_ans']:.4f} (raw={v['mean_raw_gsm8k']:.4f}) ece={v['mean_TEST_ece']:.4f}")
+  print(f"  -> S2 VERDICT: {out['S2_step_gate']}")
+
+
 def main() -> None:
   ap = argparse.ArgumentParser()
-  ap.add_argument("--arm", required=True, choices=["S3_Ctrl", "S3_A", "S3_Arch", "S3_Scratch", "merge"])
+  ap.add_argument("--arm", required=True, choices=["S3_Ctrl", "S3_A", "S3_Arch", "S3_Scratch", "merge", "merge_scaling"])
   ap.add_argument("--seed", type=int, default=2026)
   ap.add_argument("--steps", type=int, default=3000)
   ap.add_argument("--batch-size", type=int, default=64)
   ap.add_argument("--lr", type=float, default=1e-3)
+  ap.add_argument("--train-frac", type=float, default=1.0)
+  ap.add_argument("--tag", type=str, default=None)
+  ap.add_argument("--scaling-eval", action="store_true", help="Evaluate ORIG + TEST only (fast scaling read)")
+  ap.add_argument("--no-ckpt", action="store_true")
   args = ap.parse_args()
 
   if args.arm == "merge":
     run_merge()
+  elif args.arm == "merge_scaling":
+    run_merge_scaling()
   else:
-    run_train_eval_arm(args.arm, seed=args.seed, steps=args.steps, batch_size=args.batch_size, lr_max=args.lr)
+    ev = ("ORIG", "TEST") if args.scaling_eval else ("ORIG", "CFNUM", "CFNAME", "TEST")
+    run_train_eval_arm(
+      args.arm,
+      seed=args.seed,
+      steps=args.steps,
+      batch_size=args.batch_size,
+      lr_max=args.lr,
+      train_frac=args.train_frac,
+      tag=args.tag,
+      eval_splits=ev,
+      save_ckpt=not args.no_ckpt,
+    )
 
 
 if __name__ == "__main__":

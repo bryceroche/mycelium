@@ -151,3 +151,32 @@ All bars are grounded directly against the repo's real measured GSM8K ledger (`S
   1. **Data-scaling curve:** `25% / 50% / 100%` of the `5,337` `TRAIN` items (`1,334 / 2,668 / 5,337`) at fixed recipe, measuring `TEST_ans`, `TEST_step_op`, `TEST_step_ptr`, and `TEST_step_all`.
   2. **Step-budget curve:** `1.5k / 3.0k / 6.0k` steps on the `100%` split to measure whether `ORIG 45–49%` is under-fitting vs. overfitting as training progresses.
 - **Decision rule:** Positive slope across `25% → 50% → 100%` justifies drafting and building `Step 3D` (answer-key-gated offline data expansion + `TEST`-derived eval-only counterfactuals); flat slope shifts focus to representation / reader architecture.
+
+
+---
+
+## 5. Step 3S Pre-Registration: `S3-Ctrl` Data- & Step-Scaling Read (Decides Whether `Step 3D` Is the Lever)
+
+**Pinned:** 2026-12-11 (before any Step 3S GPU runs; Bryce: *"word given -- go for it"*).  
+**Model:** `S3-Ctrl` (`1,154,181` params, plain regularized Transformer reader, zero Wave V3 organs, `bs=64`, `dropout=0.20`, `wd=1e-2`, `lr 1e-3 → 5e-5`, `label_smooth=0.05`).  
+**Anchor Point (Reused Verbatim From §4):** `100% TRAIN (n=5,337)` at `3,000 steps`, seeds `2026` & `2027` (`TEST_step_op = 52.14%`, `TEST_step_ptr = 24.65%`, `TEST_step_all = 19.65%`, `TEST_ans = 9.34%`, `ORIG_step_all = 45.46%`).
+
+### 5.1 Two Orthogonal Twinned Curves (All Points Read at Final Step Only, Seeds `2026` & `2027`)
+1. **Data-Scaling Curve (`steps = 3,000` fixed, nested deterministic prefix subsets of `TRAIN` shuffled with fixed seed `42` so `25% ⊂ 50% ⊂ 100%`):**
+   - `25%` (`n = 1,334`): seeds `2026`, `2027`
+   - `50%` (`n = 2,668`): seeds `2026`, `2027`
+   - `100%` (`n = 5,337`): seeds `2026`, `2027` *(reused anchor)*
+2. **Step-Budget Curve (`100% TRAIN`, `n = 5,337` fixed):**
+   - `1,500 steps`: seeds `2026`, `2027`
+   - `3,000 steps`: seeds `2026`, `2027` *(reused anchor)*
+   - `6,000 steps`: seeds `2026`, `2027`
+
+Evaluated strictly non-oracle on `ORIG` (`n = 2,878`, fit/memorization monitor) and `TEST` (`n = 1,012`, honest generalization read + raw GSM8K `× 1012/1319`).
+
+### 5.2 Pinned Decision Rules (Unbendable)
+- **S1 — Data-Lever Gate (`GO Step 3D` vs `HOLD Step 3D`):**
+  - **GO `Step 3D` (Data is a real lever):** Mean `TEST_step_all` increases strictly monotonically across `25% → 50% → 100%`, **AND** `mean_TEST_step_all(100%) - mean_TEST_step_all(25%) ≥ +4.0 pts` (`≥ +2.0 pts` per doubling), **AND** `mean_TEST_ans(100%) - mean_TEST_ans(25%) ≥ +3.0 pts` (with positive `50% → 100%` slope on both `TEST_step_all` and `TEST_step_op`).
+  - **HOLD `Step 3D` (Data flat):** `50% → 100%` gain `< +1.0 pt` on `TEST_step_all` AND `< +1.0 pt` on `TEST_ans` → scaling training data alone is unlikely to break the wall; pivot to representation / reader bottlenecks.
+- **S2 — Step-Budget / Under-Fit Gate (`1.5k → 3.0k → 6.0k` on `100%`):**
+  - **Under-Fit at `3k`:** `mean_TEST_step_all(6k) - mean_TEST_step_all(3k) ≥ +1.5 pts` (and `mean_TEST_ans(6k) > mean_TEST_ans(3k)`) → Step 3 was simply under-trained; adopt `6k` budget before adding data.
+  - **Near-Peak / Overfit Turnover at `6k`:** `6k` is flat (`< +1.5 pts`) or drops below `3k` as `ORIG_step_all` climbs → confirms `3k` is near the generalization peak on `5.3k` items.
