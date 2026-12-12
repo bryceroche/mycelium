@@ -473,14 +473,33 @@ def build_p0_prompt_specs(
     else:
       q_style = "other_direct"
     use_names = bool(float(rng.random()) < TRAIN_DIALECT_TARGETS["has_person_name_rate"])
-    n_names = int(rng.integers(1, 3)) if use_names else 0
-    names = [str(EVERYDAY_NAMES[int(x)]) for x in rng.choice(len(EVERYDAY_NAMES), size=n_names, replace=False)] if n_names else []
+    # 75% single name / 25% two names (prevents P0.2's "Name1 and Name2" 22% S1 tic vs 2% in TRAIN)
+    if use_names:
+      n_names = 1 if float(rng.random()) < 0.75 else 2
+      names = [str(EVERYDAY_NAMES[int(x)]) for x in rng.choice(len(EVERYDAY_NAMES), size=n_names, replace=False)]
+    else:
+      names = []
     use_dollar = bool(float(rng.random()) < TRAIN_DIALECT_TARGETS["has_dollar_rate"])
+    # Half broad category hints, half specific everyday seeds (prevents 150-topic saturation at G_max=20k)
+    broad_cats = (
+      "everyday household or family life (invent any fresh scenario)",
+      "comparing ages, heights, or weights (invent any fresh scenario)",
+      "shopping, discounts, or personal savings (invent any fresh scenario)",
+      "home cooking, baking, or meals (invent any fresh scenario)",
+      "school, homework, reading, or clubs (invent any fresh scenario)",
+      "sports, fitness, games, or hobbies (invent any fresh scenario)",
+      "travel, commuting, or road trips (invent any fresh scenario)",
+      "pets, animals, or backyard nature (invent any fresh scenario)",
+      "simple measurements, crafts, or repairs (invent any fresh scenario)",
+      "part-time work, wages, or errands (invent any fresh scenario)",
+    )
+    use_broad = bool(float(rng.random()) < 0.50)
     return {
       "opening_style": opening,
       "question_style": q_style,
       "use_dollar": use_dollar,
       "suggested_names": names,
+      "broad_category_hint": broad_cats[int(rng.integers(0, len(broad_cats)))] if use_broad else None,
     }
 
   specs: List[Dict[str, object]] = []

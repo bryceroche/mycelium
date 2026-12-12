@@ -185,4 +185,24 @@ The bar values below are for `G_max = 40k`. For 20k, the thresholds in brackets 
 4. **W3 independence is partial.** The generator (pro) and blind solver (flash) are one model family, so their errors are correlated. Disclose it. If a different-family solver is available offline, use it on a 500-item sample and report agreement.
 5. **Precompute contract.** Generated items get student states from the same reader checkpoint on **raw text with numerals visible**, with the same word alignment and the same assert-on-word-sequence as the banked states.
 
-*(D0–D3 training verdicts appended after Bryce pins `G_max` and runs complete; §0–§5 untouched)*
+### 6.3 P0.2 Re-Pilot, 50-Plant Positive Control, & 8-Cell `(U, M, S)` Verdict (2026-12-12, Zero GPU — **ALL §6.2 CONDITIONS PASS**, `G_max = 20k` Pinned)
+
+- **Budget Pin (§3):** **`G_max = 20k`** pinned before any training read (doses `G_1 = 5k`, `G_2 = 10k`, `G_max = 20k`; 2.4 doublings; `D-B1 ≥ +2.3 pts`, `D-B2 ≥ +2.0 pts`, `D-B4 ≥ +2.3 pts`).
+- **8-Cell `(U, M, S)` Hexagonal Diagnostic on Saved Step 3 Checkpoints (`n = 3,978` `TEST` steps, zero GPU):**
+  - Across all steps (`S3_Ctrl` `2026 / 2027`): `P(U) = 52.3% / 51.9%`, `P(M) = 24.2% / 25.1%`, `P(U & M)_obs = 19.2% / 20.1%` vs. independence `12.7% / 13.0%` (`OR = 4.94× / 5.43×`).
+  - Conditioned strictly on **emitted steps** (`k < len(p_prog)`, excluding premature `STOP`): `P(M | U=1) = 36.7% / 38.7%` vs. `P(M | U=0) = 13.3% / 13.3%`, **odds ratio = `3.79× / 4.12×`**, `P(U & M) = 21.3% / 22.4%` vs. independence `15.6% / 16.2%`.
+  - Hexagonal failure mass (`S3_Ctrl 2026`): `U1M1S1` (all 3 right) = `19.2%`, `U1M0S1` (pure pointer miss given op) = **`33.1%`**, `U0M0S1` (entangled op+pointer miss) = **`32.6%`**, `U0M1S1` = `5.0%`, `U0M0S0` (early STOP) = `10.1%`, `Solve` valid on emitted steps = **`99.92%`**. Conclusion: `U` and `M` are strongly coupled (`~4×` OR) *and* half of `U=1` steps still miss pointers (`U1M0S1`), confirming both Tier-R and Tier-N targets.
+- **Condition 1 — 50 Planted Positive-Control Gate Test (`results/wave_v3_step3d_p0v2_repilot.json`, unlabeled & shuffled under `BLIND_XXXX` IDs):**
+  - `wrong_annot` caught by `W1`: **`10 / 10` (`100.0%`)** (`w1:self_inconsistent`)
+  - `wrong_final` caught by `W1`: **`10 / 10` (`100.0%`)** (`w1:final_not_in_trace`)
+  - `underdetermined` rejected by blinded `W3` (`flash`): **`15 / 15` (`100.0%`)** (`w3:blind_no_answer`)
+  - `ambig_referent` rejected by blinded `W3` (`flash`): **`15 / 15` (`100.0%`)** (`w3:blind_no_answer`)
+  - **Total escaped plants:** **`0 / 50`** → **PASS** (`100%` arithmetic bar + `100% ≥ 80%` W3 bar).
+- **Conditions 2 & 3 — 300-Item TRAIN-Calibrated Re-Pilot (`150` R + `150` N, zero `TEST` inspection):**
+  - Acceptance: **`99.67%` (`299 / 300`: `150` R + `149` N)** → **PASS (`≥ 40%`)** (`1` real Tier-N caught by `W3`).
+  - `W4` TEST Disjointness: **`0.00%` (`0 / 299` flagged)** vs. `2.08%` natural `TRAIN` (`2×` cap `4.16%`) → **PASS**.
+  - `W5` Independent 100-Item Spot Audit (`.cache/step3d_p0_v2/w5_spot_audit_100.md`): **`0 / 100` (`0.0%`) hard faults**, **`4 / 100` (`4.0%`) strict borderline** (all 4 Tier-N: `P0V2_N_0140`, `P0V2_N_0118`, `P0V2_N_0142`, `P0V2_N_0015`) → **PASS (`≤ 5%`)**.
+  - Dialect vs. `GSM8K-TRAIN`: small-town shop monoculture `~90% → ~8%`, banned compound nature-word shop names `0 / 100`, manual S1 direct `Subject + Verb` `84%` (vs `81.8%` `TRAIN`), mean words `45.7` (vs `46.2` `TRAIN`), matched-`n` unique vocab `1,052` (vs `1,044` `TRAIN`), `$` share `30.1%` (vs `29.6%` `TRAIN`), `"how many"` `55.2%` (vs `55.2%` `TRAIN`). Three minor remaining tells flagged by W5 (`22%` `"Name1 and Name2"` S1 tic, `16%` `"How many dollars"`, 150-topic saturation at 20k) patched in `step3d_gate.py` (`75%` 1-name bias + `50%` open broad-category hints) prior to `20k` scaling.
+- **Condition 4 — W3 Model-Family Disclosure:** `pro` (generator) and `flash` (blind solver) belong to the same Gemini model family, so correlated blind spots remain possible and are explicitly disclosed here.
+
+*(D0–D3 training verdicts appended after `20k` generation, `TCFNAME`/`TCFNUM` build, student-state precompute, and Bryce's GPU fire word; §0–§5 untouched)*
