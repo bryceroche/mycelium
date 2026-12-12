@@ -36,3 +36,23 @@ Each wrong pick lands in exactly one class (first match wins):
 ## 4. Scope fences
 TEST split, 1,012 items, two seeds of one chassis (carries MLPs — diagnostic, per the §7 disclosure of V3_SILHOUETTE_PREREG).
 A census of errors, not a claim of cure: the class shares bound what an oracle organ could buy, never what a trained one will.
+
+## 5. Verdict (2026-12-12 12:32; `docs/artifacts/wave_v3_clocks_lens_census.json`): **P1 FAIL, P2 PASS, P3 PASS → fire rule: SOURCE largest → neither organ; the board decides**
+
+| class (U=1, share of wrong picks) | S3-Ctrl 2026 | S3-Ctrl 2027 | S3-A 2026 / 2027 | S3-Sil 2026 / 2027 |
+|---|---|---|---|---|
+| SOURCE | **0.572** | **0.556** | 0.584 / 0.582 | 0.583 / 0.575 |
+| ADDRESS | 0.269 | 0.274 | 0.259 / 0.275 | 0.253 / 0.253 |
+| SWAP | 0.139 | 0.149 | 0.134 / 0.123 | 0.145 / 0.154 |
+| FOCUS | 0.013 | 0.013 | 0.017 / 0.012 | 0.014 / 0.014 |
+| NEAR | 0.006 | 0.008 | 0.006 / 0.008 | 0.005 / 0.004 |
+(wrong 1857 / 4164 and 1792 / 4132 operands on the Ctrl seeds; the "all steps" read agrees to ±0.04.)
+- **P1 FAIL**: ADDRESS is the largest TEXT class but 0.27 < 0.35. **P2 PASS**: FOCUS 0.013. **P3 PASS**: SOURCE 0.56–0.57.
+- **The lens (clause focus) has no headroom here**: a wrong-clause pick is 1.3% of errors; wrong number inside the right clause 0.7%.
+  The model already finds the right clause; it does not know WHICH VALUE (fresh number vs earlier result, which earlier result).
+- **Beyond the pin, reported (`docs/artifacts/wave_v3_clocks_lens_source_split.json`, U=1 SOURCE, Ctrl seeds):** gold text → picked a prior
+  step 0.345 / 0.344; gold prior step → picked text 0.277 / 0.282; gold prior step → wrong prior step 0.201 / 0.193 (+ t+s cases 0.036 / 0.040);
+  constant cases ~0.13. SOURCE sits at k ≥ 1 (k=0: 59 / 57 of ~1,000).
+- **READ:** about three quarters of the wrong picks are DATAFLOW errors: ADDRESS (a number another step consumes) + text↔step confusion +
+  wrong prior step ≈ 0.27 + 0.36 + 0.13. The wall is the wiring between steps (which result feeds which step), not focus and not a
+  missing timestamp (S3-A already carries step ticks: parity). Consistent with the GRAPH-ROUTING RULING (11-14: the placebo = EDGES).
