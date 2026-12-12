@@ -132,7 +132,7 @@ The bar values below are for `G_max = 40k`. For 20k, the thresholds in brackets 
 - **Efficiency `e`** for each dose = (TEST_step_all gain over D0) ÷ (3.25 × log₂ of the union over natural). This is the headline number for deciding whether to generate more.
 - **Tier attribution:** D-R minus D-N on TEST_step_op and TEST_step_ptr. **Prediction:** R moves step_op more and N moves step_ptr more. That prediction is pinned here; it is not a bar.
 - **TCFNAME (TEST-derived name counterfactuals, eval only, never trained on):** first names in TEST questions are swapped using the CFNAME machinery, and the pointers are re-run. Report TCFNAME_ans ÷ TEST_ans for D0 and D3.
-  - A TEST-derived **number** counterfactual is **not built**. Numerals are masked to `<num>` in this bench, so it would have TEST's own token sequence and measure nothing new.
+  - **TCFNUM (TEST-derived numeral counterfactuals, eval only):** numerals in TEST questions are changed with the CF-v2 machinery and gold is recomputed by re-running the mined TEST program. Report TCFNUM_ans ÷ TEST_ans for D0 and D3. *(Amended 2026-12-12 before any D read: the draft excluded it on the belief that numerals are masked. They are masked only in bench tokens; the student states see raw numerals, so this is a real read.)*
 - **Generator-dialect monitor:** accuracy on a held-out 1,000 generated items. Report the gap: generated held-out − TEST.
 - ORIG / CFNUM / CFNAME are reported as fit monitors only, with no bars (Step 3's correction: these reward train-graph fit).
 
@@ -176,5 +176,13 @@ The bar values below are for `G_max = 40k`. For 20k, the thresholds in brackets 
   - Payload I/O measured: `~327` tokens / accepted item (`~800–1,000` total tokens / accepted item including system prompt + blind-solver CoT).
   - Wall-clock observed: `~24 min` for `1,000` accepted items across 6 parallel subagent workers (`pro` gen + `flash` blind solve) → `20k` ≈ `~16–20M` tokens (`~8h` at 6 workers / `~4h` at 12 workers); `40k` ≈ `~32–40M` tokens (`~16h` at 6 workers / `~8h` at 12 workers).
   - **Also note (student-state precompute audit):** `.cache/distill_reader_nmdb768x8_s30000.safetensors` + `scripts/distill_reader.py` are verified on disk for precomputing exact `2048`-dim student states on generated items; and `.cache/gsmb_student_states.npy` encodes raw numerals (`max_abs_diff(ORIG, CFNUM) = 1.084`).
+
+### 6.2 Claude audit of P0 (2026-12-12; conditions on scaling, before any D read)
+
+1. **The gate has not yet been shown to fire.** W1–W3 rejected 0 of 1,000. Before scaling, run a **positive control**: 50 deliberately broken items (10 wrong annotations, 10 wrong `####`, 15 underdetermined questions with a missing quantity, 15 ambiguous "how many/how much" referents) planted in an unlabeled batch. W3 must reject **≥ 80%** of the underdetermined/ambiguous plants and W1/W2 **100%** of the arithmetic plants. A gate that never fires is untested, not clean.
+2. **Tune the generator to TRAIN statistics, never TEST.** The dialect fix's targets (vocabulary, domain mix, S1 openings, how many/how much balance) are computed from **GSM8K-train** only. Fitting the generator to TEST's marginal statistics is a mild form of training on TEST. P0's TEST-side distribution numbers stay as a reported diagnostic.
+3. **Re-pilot after the fix.** The P0 gates were passed by the *old* prompts. A 300-item re-pilot of the fixed generator must clear the same three gates plus the positive control before generation to `G_max`.
+4. **W3 independence is partial.** The generator (pro) and blind solver (flash) are one model family, so their errors are correlated. Disclose it. If a different-family solver is available offline, use it on a 500-item sample and report agreement.
+5. **Precompute contract.** Generated items get student states from the same reader checkpoint on **raw text with numerals visible**, with the same word alignment and the same assert-on-word-sequence as the banked states.
 
 *(D0–D3 training verdicts appended after Bryce pins `G_max` and runs complete; §0–§5 untouched)*
