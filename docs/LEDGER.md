@@ -1,0 +1,30 @@
+# THE LEDGER (from the pure-BT reset, 2026-12-12)
+
+Every registration, bar, verdict and ruling, chronological. If it isn't here it didn't happen. The full ledger before the reset
+(`docs/phase1_skeleton_spec.md`, ~45k lines, 2026-05..12) lives at tag `pre-bt-cleanup-2026-12-12` and on branches `wave-v3` /
+`binding-comprehension` (each branch carries its own tail). Numbers below quote committed artifacts; re-verify before reuse.
+
+### 2026-12-12 13:08 -- THE RESET: the repo cut to the pure-BT line (Bryce: "clean up the repo in BIG way")
+- Canonical architecture: `docs/BREATHING_TRANSFORMER_CANONICAL.md` (Bryce, 12-12). North star: `docs/CORE_THEORIES.md` (11-04).
+- **THE PURE BT RULING** (12-12, recorded in the old ledger and here): no dot product, no RoPE, no residual stream, no MLP, no dense
+  weight matrices, no global answer loss, no continuous drift. Attention -> conjugate unbind (Bryce's choice); covers the BT, not the
+  reader. The operational definition of "no dot product" is in `CLAUDE.md` §1.
+- **Carried forward (the evidence this direction stands on, all banked 12-12 unless dated):**
+  - Wave V2.3 (Neon, Runs 1–18T, branch `wave-v2` -> old main): two-level Concept × Transformation phase-bound trees + the
+    PrimeClockTree reached 97.84% / 97.30% ID (twinned) vs a parameter-matched transformer at 58.72%, with 3×3 OOD 99.6% vs 0.0%.
+  - **Silhouette** (`docs/V3_SILHOUETTE_PREREG.md` §8.1): the decoder-side form CLOSES (B1 FAIL ratio 1.46, CI crosses 0; B2 FAIL
+    +1.5 pts; B3 PASS; B4 PASS +3.9 vs placebo). The step type as a label is a weak shared cause.
+  - **Spark 1** (§8.2): tied inverse phases EQUIVALENT (T-B1 PASS), no inverse-op gain (T-B2 FAIL, −3.4 pts). The per-type phases
+    never left their random init (moved ~0.09 rad): fixed random codes serve the road.
+  - **Shtuka breath** (rel-DSL tinygrad, branch `binding-comprehension` ledger): committed picks are already locked (0.05% / 0.01%
+    revise); freezing committed rows HURTS (−0.025 both seeds, deep tail): committed rows are MESSENGERS. The real/imaginary split
+    (real half carried, imaginary half free) is EQUIVALENT to control (−0.016) and does not clearly beat the full freeze (+0.010, seeds
+    split). An inference-time mechanism read predicted far more recovery than training gave.
+  - **Clocks + lens census** (`docs/V3_CLOCKS_LENS_PREREG.md` §5): of wrong operand picks (op right), SOURCE 0.56–0.57, ADDRESS 0.27,
+    SWAP 0.14, FOCUS (wrong clause) 0.013. The text lens has no headroom; ~3/4 of errors are DATAFLOW (which result feeds which step).
+    The S3-A geometric clock was at parity with control.
+- **Open at the reset:** S3-PBT (first pure form: prime-stamped T256 buses, notebook messages, conjugate unbind, replaced state) +
+  placebo S3-PBT0, bars PB-1..3 (`docs/V3_PURE_BT_PREREG.md`), running. **Canonical-compliance note:** S3-PBT uses dense complex
+  linear maps and a dense 2048 -> 256 content projection, so under the canonical doc (no dense weight matrices) it is a DIAGNOSTIC
+  CONTROL for message passing on the bus, not a canonical form. Its verdict is read as pinned; the canonical form replaces the dense maps
+  with reflections / unitary permutations.

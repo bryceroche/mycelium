@@ -1,0 +1,74 @@
+{
+ "fixture": "GSM8K TEST k=0 steps",
+ "n_items": 1012,
+ "n_boot": 2000,
+ "seed": 20261212,
+ "within_or_pooled": 3.0976015633569083,
+ "within_or_ci": [
+  2.516810423252435,
+  3.886992977854251
+ ],
+ "cross_or_pooled": 2.3880836412273068,
+ "cross_or_ci": [
+  1.9632508773086756,
+  2.982777835411131
+ ],
+ "ratio_within_over_cross": 1.2971076514577016,
+ "ratio_ci": [
+  1.1690485612724533,
+  1.4427716032477604
+ ],
+ "se_log_ratio": 0.053433234563812076,
+ "pm_given_u1": {
+  "S3_Ctrl_seed2026": 0.456973293768546,
+  "S3_Ctrl_seed2027": 0.4583333333333333,
+  "S3_A_seed2026": 0.44108761329305135,
+  "S3_A_seed2027": 0.46577380952380953
+ },
+ "pairs": {
+  "within": [
+   [
+    "S3_Ctrl_seed2026",
+    "S3_Ctrl_seed2026"
+   ],
+   [
+    "S3_Ctrl_seed2027",
+    "S3_Ctrl_seed2027"
+   ],
+   [
+    "S3_A_seed2026",
+    "S3_A_seed2026"
+   ],
+   [
+    "S3_A_seed2027",
+    "S3_A_seed2027"
+   ]
+  ],
+  "cross": [
+   [
+    "S3_Ctrl_seed2026",
+    "S3_Ctrl_seed2027"
+   ],
+   [
+    "S3_Ctrl_seed2027",
+    "S3_Ctrl_seed2026"
+   ],
+   [
+    "S3_A_seed2026",
+    "S3_Ctrl_seed2027"
+   ],
+   [
+    "S3_Ctrl_seed2026",
+    "S3_A_seed2027"
+   ],
+   [
+    "S3_A_seed2026",
+    "S3_A_seed2027"
+   ],
+   [
+    "S3_A_seed2027",
+    "S3_A_seed2026"
+   ]
+  ]
+ }
+}

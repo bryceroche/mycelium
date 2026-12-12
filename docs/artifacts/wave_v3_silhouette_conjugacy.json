@@ -1,0 +1,34 @@
+{
+ "2026": {
+  "a": {
+   "conjugate_pairing": 0.060742855072021484,
+   "alt_pairing_1": -0.13519883155822754,
+   "alt_pairing_2": -0.06568273156881332,
+   "init_conjugate_pairing": 0.057182297110557556,
+   "mean_abs_move_rad": 0.08286850154399872
+  },
+  "b": {
+   "conjugate_pairing": -0.06847450137138367,
+   "alt_pairing_1": -0.044695161283016205,
+   "alt_pairing_2": -0.04671366885304451,
+   "init_conjugate_pairing": -0.05776704102754593,
+   "mean_abs_move_rad": 0.10078926384449005
+  }
+ },
+ "2027": {
+  "a": {
+   "conjugate_pairing": 0.16953173279762268,
+   "alt_pairing_1": -0.08438731729984283,
+   "alt_pairing_2": 0.14044184982776642,
+   "init_conjugate_pairing": 0.1614997386932373,
+   "mean_abs_move_rad": 0.08626027405261993
+  },
+  "b": {
+   "conjugate_pairing": -0.20558425784111023,
+   "alt_pairing_1": -0.1662944257259369,
+   "alt_pairing_2": -0.08894515037536621,
+   "init_conjugate_pairing": -0.21511465311050415,
+   "mean_abs_move_rad": 0.0980454832315445
+  }
+ }
+}

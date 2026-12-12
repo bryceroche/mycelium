@@ -1,0 +1,24 @@
+{
+ "S3_Ctrl_seed2026": {
+  "gold t     -> picked s": 0.3446327683615819,
+  "gold s     -> picked t": 0.2768361581920904,
+  "gold c     -> picked c": 0.006591337099811676,
+  "gold s     -> picked s (wrong step)": 0.20056497175141244,
+  "gold c     -> picked s": 0.032015065913371,
+  "gold t+s   -> picked s (wrong step)": 0.035781544256120526,
+  "gold c     -> picked t": 0.07532956685499058,
+  "gold t     -> picked c": 0.02448210922787194,
+  "gold s     -> picked c": 0.003766478342749529
+ },
+ "S3_Ctrl_seed2027": {
+  "gold s     -> picked t": 0.2818455366098295,
+  "gold t     -> picked s": 0.3440320962888666,
+  "gold c     -> picked s": 0.03811434302908726,
+  "gold s     -> picked s (wrong step)": 0.19257773319959878,
+  "gold t     -> picked c": 0.022066198595787363,
+  "gold c     -> picked t": 0.07522567703109329,
+  "gold t+s   -> picked s (wrong step)": 0.04012036108324975,
+  "gold s     -> picked c": 0.003009027081243731,
+  "gold c     -> picked c": 0.003009027081243731
+ }
+}
