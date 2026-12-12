@@ -38,39 +38,199 @@ from mycelium.wave_v3.gsm8k_mining import (  # noqa: E402
   pick_first_valid,
 )
 
-# Diverse non-LLM-ese domain seeds for Tier-N (novel) problems
+# 150 diverse everyday GSM8K-TRAIN-matched domains (calibrated strictly to TRAIN, ZERO TEST inspection)
+# Covers household/family, ages/heights, shopping/finance, cooking/recipes, school/homework,
+# sports/games, travel/speed, pets/animals, simple geometry/measurements, hobbies, and varied work.
 NOVEL_TOPICS: Tuple[str, ...] = (
-  "bakery inventory and trays",
-  "carpentry lumber cuts and shelves",
-  "school bus routes and field trips",
-  "community garden vegetable beds",
-  "bicycle repair shop parts and labor",
-  "fishing boat catch and ice chests",
-  "bookshop orders and shipping boxes",
-  "farm stand eggs, berries, and cider",
-  "high school track laps and relays",
-  "hardware store paint cans and tiles",
-  "restaurant prep shift and ingredients",
-  "summer camp cabins and canoe trips",
-  "library book returns and late fees",
-  "tailor fabric yards and uniforms",
-  "post office parcels and stamps",
-  "coffee roaster bags and espresso shots",
-  "orchard apple picking and crates",
-  "local theater ticket sales and rows",
-  "pet shelter dog food and kennels",
-  "warehouse pallets and forklift loads",
-  "hiking trail miles and water bottles",
-  "print shop flyers and ink cartridges",
-  "laundromat coins and wash loads",
-  "music studio rehearsal hours and rentals",
-  "greenhouse flower pots and soil bags",
-  "swimming pool lanes and lifeguard shifts",
-  "dairy farm milk jugs and cheese wheels",
-  "auto garage oil changes and tire sets",
-  "pizzeria dough balls and delivery runs",
-  "pottery kiln batches and glaze jars",
+  # Household & family (20)
+  "siblings sharing chores and weekly allowance",
+  "family laundry loads and folding socks",
+  "mowing lawns and trimming hedges around the house",
+  "cleaning out the garage for a weekend yard sale",
+  "packing lunches for school days",
+  "watering houseplants and filling watering cans",
+  "sorting recycling bins and aluminum cans",
+  "organizing a bedroom bookshelf and toy chest",
+  "hanging picture frames and curtains in the living room",
+  "splitting a family phone and internet bill",
+  "buying birthday party balloons, plates, and cupcakes",
+  "decorating the porch with string lights",
+  "filling bird feeders in the backyard",
+  "raking autumn leaves into lawn bags",
+  "shoveling snow from driveways for neighbors",
+  "setting up folding chairs for a family reunion",
+  "charging batteries for flashlights and remotes",
+  "saving loose change in a kitchen jar",
+  "wrapping holiday gifts with ribbon and tape",
+  "planting bulbs along a front walkway",
+  # Ages, heights, weights & comparisons (15)
+  "comparing ages of siblings and cousins",
+  "parents and children ages over several years",
+  "measuring heights of classmates in inches",
+  "weighing suitcases and backpacks before a trip",
+  "comparing weights of dogs and puppies",
+  "measuring snowfall depth over three winter days",
+  "tracking tomato plant growth in centimeters",
+  "comparing ages of rescue cats and kittens",
+  "weighing pumpkins harvested at a patch",
+  "comparing lengths of fishing rods and lines",
+  "comparing book page counts read by friends",
+  "comparing savings balances of three brothers",
+  "measuring water levels in a rain barrel",
+  "comparing test scores across three math quizzes",
+  "comparing heights of wooden fences and hedges",
+  # Shopping, groceries, clothing & personal finance (25)
+  "grocery shopping for fruit, cereal, and milk",
+  "buying shirts, jeans, and sneakers on sale",
+  "comparing coupon discounts at a department store",
+  "calculating change from a twenty-dollar or hundred-dollar bill",
+  "buying school notebooks, pencils, and erasers",
+  "saving allowance money to buy a skateboard or guitar",
+  "earning money from babysitting on weekends",
+  "earning hourly wages plus tips at a diner",
+  "dog-walking earnings for neighbors each week",
+  "tutoring younger students after school for an hourly rate",
+  "selling lemonade cups at a sidewalk stand",
+  "splitting a restaurant bill and leaving a tip",
+  "paying monthly rent, utilities, and groceries from a paycheck",
+  "buying concert tickets and parking passes with friends",
+  "shopping for winter coats, hats, and mittens",
+  "ordering T-shirts online with shipping fees",
+  "buying movie tickets, popcorn, and sodas",
+  "collecting bottles and cans for deposit refunds",
+  "buying art markers, sketchbooks, and canvases",
+  "paying sales tax or service fees on electronics",
+  "earning commission on magazine or cookie sales",
+  "buying birthday gifts for cousins within a budget",
+  "comparing bulk pack prices versus single-item prices",
+  "paying for a gym membership and locker rental",
+  "buying camping tents, sleeping bags, and lanterns",
+  # Cooking, baking & recipes (15)
+  "baking chocolate chip cookies in batches at home",
+  "making pancakes and scrambled eggs for breakfast",
+  "slicing pizzas and sharing slices among friends",
+  "mixing fruit punch and lemonade pitchers",
+  "making trail mix with nuts, raisins, and pretzels",
+  "boiling pasta and jarring homemade tomato sauce",
+  "decorating cupcakes with frosting and sprinkles",
+  "preparing sandwiches and fruit cups for a picnic",
+  "canning strawberry jam in glass jars",
+  "making smoothies with bananas, berries, and yogurt",
+  "slicing apples and oranges for a soccer halftime snack",
+  "baking banana bread loaves for neighbors",
+  "making iced tea and pouring glasses for guests",
+  "portioning rice and beans for meal-prep containers",
+  "roasting potatoes and carrots for Sunday dinner",
+  # School, reading, homework & clubs (15)
+  "reading chapters and pages of a novel each night",
+  "solving math homework problems before and after dinner",
+  "earning points on spelling tests and extra credit",
+  "raising money at a school bake sale and car wash",
+  "counting desks, chairs, and tablets in classrooms",
+  "borrowing and returning books at the school library",
+  "selling raffle tickets for a band fundraiser",
+  "distributing science lab kits to student pairs",
+  "collecting canned food for a school charity drive",
+  "printing pages and stapling packets for a class project",
+  "organizing students into teams for field day",
+  "buying lunch trays and milk cartons in the cafeteria",
+  "practicing piano or violin minutes each day of the week",
+  "attending summer art and coding workshops",
+  "counting crayons, glue sticks, and scissors for kindergarten",
+  # Sports, fitness, games & collections (20)
+  "scoring two-point and three-point baskets in basketball",
+  "running miles and jogging laps around a park",
+  "swimming laps in a community pool each morning",
+  "cycling miles on weekend trail rides",
+  "collecting trading cards and swapping duplicates",
+  "collecting marbles, stickers, and seashells",
+  "earning points and coins in a video game",
+  "bowling frames and league match scores",
+  "playing soccer matches and scoring goals across a season",
+  "lifting weights and doing push-ups in workout sets",
+  "shooting arrows in archery practice rounds",
+  "playing board games and rolling dice points",
+  "jumping rope counts during gym class",
+  "building towers and models with plastic bricks",
+  "putting together jigsaw puzzle pieces over several evenings",
+  "hitting baseballs at a batting cage",
+  "skating laps at an ice rink",
+  "climbing stairs and hiking elevation gains",
+  "playing tennis sets and buying cans of tennis balls",
+  "fishing off a pier and counting trout and bass",
+  # Travel, speed, distance & fuel (15)
+  "driving highway miles at steady speeds on a road trip",
+  "calculating gasoline gallons and miles per gallon",
+  "riding commuter trains and counting stops and passengers",
+  "taking flights with layover hours and baggage weight",
+  "walking to school and back each weekday",
+  "riding a city bus with daily fares and weekly passes",
+  "biking between two towns and resting halfway",
+  "ferry boat trips carrying cars and passengers",
+  "delivery van routes across neighborhood streets",
+  "hiking up a mountain trail and descending faster",
+  "kayaking down a river with and against the current",
+  "taxi rides with base fare plus per-mile charges",
+  "packing snacks and water bottles for a car trip",
+  "tracking odometer miles over a week of errands",
+  "commuting time by subway versus bicycle",
+  # Pets, animals & nature (10)
+  "feeding dogs, cats, and rabbits cups of food daily",
+  "collecting eggs from backyard hens each morning",
+  "stocking goldfish and guppies in home aquariums",
+  "caring for horses and hay bales at a stable",
+  "watching ducks, geese, and turtles at a pond",
+  "buying cat litter bags and pet treats",
+  "counting squirrels and birds visiting a park",
+  "shearing sheep and weighing wool fleece",
+  "beekeeping honey jars from backyard hives",
+  "visiting animals and exhibits at a city zoo",
+  # Simple geometry, measurements & crafts (10)
+  "fencing a rectangular backyard garden perimeter",
+  "tiling a kitchen or bathroom floor area",
+  "cutting wooden boards and rope into equal pieces",
+  "painting bedroom walls and counting paint gallons",
+  "sewing quilt squares and measuring fabric yards",
+  "knitting scarves and counting yarn skeins",
+  "stringing beads onto necklaces and bracelets",
+  "building wooden birdhouses with nails and planks",
+  "filling a backyard kiddie pool with a garden hose",
+  "covering a patio with square stepping stones",
+  # Everyday jobs & small businesses (5)
+  "working shifts at a neighborhood cafe",
+  "packing customer orders at a local bookshop",
+  "harvesting apples and berries at a family orchard",
+  "repairing bicycles and replacing tires at a shop",
+  "sorting letters and parcels at a post office",
 )
+
+# 120 ordinary everyday person names (avoiding repetitive LLM favorites; calibrated to TRAIN's 61.2% person-name rate)
+EVERYDAY_NAMES: Tuple[str, ...] = (
+  "Aaron", "Abby", "Adam", "Aisha", "Alan", "Alex", "Alice", "Amber", "Amy", "Andrew",
+  "Angela", "Anna", "Anthony", "Ashley", "Austin", "Barbara", "Ben", "Beth", "Bill", "Brenda",
+  "Brian", "Brittany", "Carl", "Carlos", "Carol", "Catherine", "Charles", "Chloe", "Chris", "Cindy",
+  "Dan", "Daniel", "David", "Dawn", "Denise", "Derek", "Diana", "Diane", "Don", "Donna",
+  "Dylan", "Ed", "Edward", "Eleanor", "Elena", "Elizabeth", "Emily", "Emma", "Eric", "Erin",
+  "Ethan", "Eva", "Frank", "Gabriel", "Gary", "George", "Grace", "Greg", "Heather", "Helen",
+  "Henry", "Holly", "Ian", "Irene", "Isaac", "Jack", "Jacob", "James", "Jamie", "Jane",
+  "Janet", "Jason", "Jeff", "Jen", "Jennifer", "Jerry", "Jessica", "Jill", "Jim", "Joan",
+  "Joe", "John", "Jordan", "Jose", "Joseph", "Josh", "Joyce", "Juan", "Judy", "Julia",
+  "Julie", "Justin", "Karen", "Kate", "Katherine", "Kathy", "Katie", "Keith", "Kelly", "Ken",
+  "Kevin", "Kim", "Kyle", "Laura", "Lauren", "Linda", "Lisa", "Logan", "Lori", "Lucas",
+  "Luis", "Luke", "Margaret", "Maria", "Marie", "Mark", "Martha", "Martin", "Mary", "Matt",
+)
+
+# Strictly TRAIN-only dialect targets computed from GSM8K-TRAIN (n=5,337; ZERO TEST access)
+TRAIN_DIALECT_TARGETS: Dict[str, float] = {
+  "direct_s1_rate": 0.8179,
+  "fronted_comma_s1_rate": 0.1821,
+  "how_many_rate": 0.5516,
+  "how_much_rate": 0.2713,
+  "other_q_rate": 0.1771,
+  "has_person_name_rate": 0.6116,
+  "has_dollar_rate": 0.2962,
+  "mean_words": 45.0,
+}
 
 # Simple regex for PERSON-like capitalized non-sentence-initial tokens when spaCy is avoided for speed
 _CAP_NAME_RX = re.compile(r"\b([A-Z][a-z]{2,})\b")
@@ -286,8 +446,9 @@ def build_p0_prompt_specs(
   n_reskin: int = 500,
   n_novel: int = 500,
   seed: int = 2026,
+  id_prefix: str = "P0",
 ) -> List[Dict[str, object]]:
-  """Build strictly TEST-fenced P0 prompt specs (500 Tier-R re-skins + 500 Tier-N novel).
+  """Build strictly TEST-fenced prompt specs calibrated ONLY to GSM8K-TRAIN statistics (§6.2 Condition 2).
 
   STRICT PROMPTING FENCE (§1.2): Loads ONLY GSM8K-TRAIN parquet + TRAIN split of gsmb_data.json.
   NEVER loads or references TEST!
@@ -301,6 +462,27 @@ def build_p0_prompt_specs(
   gsmb_train = json.loads(DEFAULT_GSMB_PATH.read_text())["TRAIN"]
   rng = np.random.default_rng(seed)
 
+  def _sample_style_controls() -> Dict[str, object]:
+    # Strictly matched to GSM8K-TRAIN marginals (TRAIN_DIALECT_TARGETS)
+    opening = "direct_subject_verb" if float(rng.random()) < TRAIN_DIALECT_TARGETS["direct_s1_rate"] else "scene_clause"
+    rq = float(rng.random())
+    if rq < TRAIN_DIALECT_TARGETS["how_many_rate"]:
+      q_style = "how_many"
+    elif rq < TRAIN_DIALECT_TARGETS["how_many_rate"] + TRAIN_DIALECT_TARGETS["how_much_rate"]:
+      q_style = "how_much"
+    else:
+      q_style = "other_direct"
+    use_names = bool(float(rng.random()) < TRAIN_DIALECT_TARGETS["has_person_name_rate"])
+    n_names = int(rng.integers(1, 3)) if use_names else 0
+    names = [str(EVERYDAY_NAMES[int(x)]) for x in rng.choice(len(EVERYDAY_NAMES), size=n_names, replace=False)] if n_names else []
+    use_dollar = bool(float(rng.random()) < TRAIN_DIALECT_TARGETS["has_dollar_rate"])
+    return {
+      "opening_style": opening,
+      "question_style": q_style,
+      "use_dollar": use_dollar,
+      "suggested_names": names,
+    }
+
   specs: List[Dict[str, object]] = []
 
   # 1. Tier-R (Re-skins): sample n_reskin distinct TRAIN items
@@ -310,28 +492,32 @@ def build_p0_prompt_specs(
     gid = int(it["gid"])
     op_seq = [op for op, _, _ in it["prog"]]
     topic = NOVEL_TOPICS[int(rng.integers(0, len(NOVEL_TOPICS)))]
-    specs.append({
-      "pid": f"P0_R_{i:04d}",
+    row = {
+      "pid": f"{id_prefix}_R_{i:04d}",
       "tier": "R",
       "source_train_gid": gid,
       "target_ops": op_seq,
       "topic_hint": topic,
       "source_question": tr_qs[gid],
       "source_answer": tr_as[gid],
-    })
+    }
+    row.update(_sample_style_controls())
+    specs.append(row)
 
   # 2. Tier-N (Novel): sample op skeletons (length 2..8) from TRAIN's empirical op-sequence distribution
   eligible_skels = [[op for op, _, _ in it["prog"]] for it in gsmb_train if 2 <= len(it["prog"]) <= 8]
   for i in range(n_novel):
     sk = eligible_skels[int(rng.integers(0, len(eligible_skels)))]
     topic = NOVEL_TOPICS[int(rng.integers(0, len(NOVEL_TOPICS)))]
-    specs.append({
-      "pid": f"P0_N_{i:04d}",
+    row = {
+      "pid": f"{id_prefix}_N_{i:04d}",
       "tier": "N",
       "target_ops": sk,
       "n_steps": len(sk),
       "topic_hint": topic,
-    })
+    }
+    row.update(_sample_style_controls())
+    specs.append(row)
 
   return specs
 
