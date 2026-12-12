@@ -180,3 +180,31 @@ Evaluated strictly non-oracle on `ORIG` (`n = 2,878`, fit/memorization monitor) 
 - **S2 — Step-Budget / Under-Fit Gate (`1.5k → 3.0k → 6.0k` on `100%`):**
   - **Under-Fit at `3k`:** `mean_TEST_step_all(6k) - mean_TEST_step_all(3k) ≥ +1.5 pts` (and `mean_TEST_ans(6k) > mean_TEST_ans(3k)`) → Step 3 was simply under-trained; adopt `6k` budget before adding data.
   - **Near-Peak / Overfit Turnover at `6k`:** `6k` is flat (`< +1.5 pts`) or drops below `3k` as `ORIG_step_all` climbs → confirms `3k` is near the generalization peak on `5.3k` items.
+
+
+### 5.3 Step 3S Final Verdict (2026-12-11 — `S1 = GO_STEP_3D`, `S2 = NEAR_PEAK_OR_OVERFIT_AT_6K`)
+
+All 8 scaling runs + 2 anchor runs completed cleanly on R9700 (`results/wave_v3_step3_scaling.json`, twinned means across seeds `2026` & `2027`, final step only):
+
+#### 1. Data-Scaling Curve (`S3-Ctrl`, fixed `3,000` steps, nested `25% ⊂ 50% ⊂ 100%`)
+| Data Split (`n`) | `ORIG_all` | `TEST_op` | `TEST_ptr` | `TEST_all` | `TEST_ans` (`n=1,012`) | **Raw GSM8K** | `TEST ECE` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `25%` (`1,334`) | 33.96% | 45.44% | 18.56% | 13.15% | 3.36% | 2.58% | 0.5682 |
+| `50%` (`2,668`) | 46.59% | 49.45% | 21.32% | 16.36% | 7.41% | 5.68% | 0.4160 |
+| `100%` (`5,337`) | 45.46% | **52.14%** | **24.65%** | **19.65%** | **9.34%** | **7.16%** | **0.2714** |
+| **Δ `25% → 100%`** | — | **+6.70 pts** | **+6.09 pts** | **+6.50 pts** | **+5.98 pts** | **+4.58 pts** | **-0.2968** |
+
+- **S1 Gate Verdict: `GO_STEP_3D`** — strictly monotonic across `25% → 50% → 100%` with a dead-constant **`+3.25 pts` `TEST_step_all` per data doubling** (`+3.21` then `+3.29`), **`+6.50 pts ≥ +4.0 pts`** on `TEST_step_all`, **`+5.98 pts ≥ +3.0 pts`** on `TEST_ans`, and **`-0.15` ECE reduction per doubling**.
+- **Epoch-Matched Control Check (Zero Epoch Confound):** Comparing `50% @ 3,000 steps` (72 epochs) vs. `100% @ 6,000 steps` (exact same 72 epochs) still yields **`+3.62 pts` on `TEST_step_all` (`16.36% → 19.98%`)** and **`+3.41 pts` on `TEST_ans` (`7.41% → 10.82%`)** with better calibration (`0.416 → 0.364`).
+
+#### 2. Step-Budget Curve (`S3-Ctrl`, fixed `100% TRAIN`, `n = 5,337`)
+| Steps (`Epochs`) | `ORIG_all` | `TEST_op` | `TEST_ptr` | `TEST_all` | `TEST_ans` (`n=1,012`) | **Raw GSM8K** | `TEST ECE` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `1,500` (`18 ep`) | 29.70% | 51.35% | 23.74% | 18.41% | 7.46% | 5.72% | 0.2122 |
+| `3,000` (`36 ep`) | 45.46% | 52.14% | 24.65% | 19.65% | 9.34% | 7.16% | 0.2714 |
+| `6,000` (`72 ep`) | 70.84% | 52.47% | 24.76% | 19.98% | 10.82% | 8.30% | 0.3636 |
+| **Δ `3k → 6k`** | **+25.38 pts** | **+0.33 pts** | **+0.11 pts** | **+0.33 pts** | **+1.48 pts** | **+1.14 pts** | **+0.0922 (worse)** |
+
+- **S2 Gate Verdict: `NEAR_PEAK_OR_OVERFIT_AT_6K`** — doubling steps from `3k → 6k` drives `ORIG_all` up `+25.4 pts` while `TEST_step_op` (`+0.33`), `TEST_step_ptr` (`+0.11`), and `TEST_step_all` (`+0.33`) are flat and `ECE` degrades (`0.271 → 0.364`).
+
+**Conclusion:** **Data volume is empirically confirmed as the primary bottleneck (`GO_STEP_3D`).** Proceed to Claude's **Step 3D** offline data-expansion spec (answer-key-gated via Juliet, strictly disjoint from GSM8K-test, `TEST`-derived eval-only counterfactuals, keeping `S3-Ctrl` as control).
