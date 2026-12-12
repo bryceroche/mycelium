@@ -1,0 +1,121 @@
+# Canonical Definition: The Breathing Transformer (Mycelium)
+
+> **Purpose:** This document is the single source of truth for the **Breathing Transformer (BT)** architecture. Any agent proposing, auditing, or implementing BT organs must verify compliance against these invariants before writing code or registering experiments.
+
+---
+
+## 1. Core Mandate & Theoretical Anchor
+
+* **Prime Directive:** *Find structure, and solve for that structure.*
+* **The Dancer & The Shtuka:** The **Shtuka is the Dancer**—the underlying 3D mathematical object that casts multiple 2D shadows (natural language prose, discrete factor graphs, etc.). The **Silhouette of the Dancer** is the outline read at the bottleneck. The Breathing Transformer does not merely match surface patterns; it reconstructs the shared object that casts all shadows.
+* **Emergent Triad (Not Hardcoded):** Reasoning naturally spans three poles—**Understand ($U$)**, **Model ($M$)**, and **Solve ($S$)**. These are **never hardcoded** as separate sequential stages; instead, they emerge from the $2^n - 1$ tier geometry ($n = 3 \implies 7$ tiers) rotated across breath cycles.
+
+---
+
+## 2. Hard Exclusions (What the Breathing Transformer Is NOT)
+
+Any chassis violating these exclusions is a **diagnostic control only** and may not be promoted as a canonical BT component:
+
+| Forbidden Standard Primitive | Canonical BT Replacement |
+| :--- | :--- |
+| **No Dot-Product Attention ($q \cdot k$)** | **Phase binding & unbinding** via wave interference and message passing |
+| **No RoPE** | **Two Geared Clocks** (Prime-geared + $\log_{10}$-geared) |
+| **No Additive Residual Stream** | **Unitary transport, mirrors/reflections, and U-Net skip connections** |
+| **No Feed-Forward MLPs** | **Reflections, unitary permutations, and tree-coupled message passing** |
+| **No Dense Weight Matrices** | **Structured reflections (Householder/mirrors) and unitary permutations** |
+| **No Global Answer Loss** | **Algebraic Grammar Nursery Loss** (local, structural, step-validating) |
+| **No Continuous Drift** | **Autotune Centroid Snap** (discrete, lossless locking onto valid attractors) |
+
+---
+
+## 3. Core Wave Physics & Primitives
+
+* **Phase Binding & Unbinding:** Information is bound into composite states via phase rotation and unbound via conjugate/inverse phase operations.
+* **Mirrors & Reflections:** Reflections and unitary permutations are the primary algebraic operators—preserving norm, energy, and reversibility without dense linear projections.
+* **Message Passing:** Information propagates between active slots, trees, and couples via structured message passing rather than unconstrained all-to-all matrix multiplication.
+* **Stochastic Resonance (White Noise):** Controlled white noise is injected to break symmetry and enable stochastic resonance, allowing trapped states to cross energy barriers into true attractors.
+
+---
+
+## 4. The Two Clocks, Wave Packets & T256 Bus/Notebook
+
+### The Two Geared Clocks
+1. **Prime-Geared Clock ($\phi_p$):** Coprime gear ratios providing carry-free, collision-free temporal stamping and phase addressing on the bus.
+2. **$\log_{10}$-Geared Clock ($\phi_{10}$):** Governs scale, zoom, and altitude across hierarchical tree depth.
+
+### Wave Packets
+* A **Wave Packet** is constructed by binding timestamps from **both clocks** (Prime + $\log_{10}$) together with the active **tree level**.
+
+### T256 Bus & Notebook
+* **T256 Bus:** The shared high-bandwidth phase-addressed communication channel carrying stamped wave packets.
+* **Notebook:** The structured working memory where committed facts and intermediate steps live, addressable by their clock stamps.
+
+---
+
+## 5. The Two Trees & Diffusion Descent
+
+The architecture maintains **two distinct hierarchical trees**:
+1. **The Concept Tree:** Entities, quantities, and domain objects.
+2. **The Transformation Tree:** Operators, relations, and legal algebraic moves.
+
+* **Diffusion-Style Descent:** The model steps down both trees **one level per breath cycle**, refining from coarse global structure to fine leaf-level bindings.
+* **Tree Alternation:** Processing strictly alternates between the Concept Tree and the Transformation Tree across the breath dynamics.
+
+---
+
+## 6. Multi-Head Alternation: 5 Romeo & Juliet Couples
+
+Multi-Head Attention (MHA) is replaced by **5 Romeo & Juliet Couples**:
+* **Romeo (Wave / Neural Proposer)** and **Juliet (Symbolic / Exact Verifier)** form a paired couple.
+* **Ping-Pong Mixed Doubles:** Within each couple, Romeo and Juliet alternate turns like a mixed-doubles ping-pong rally—proposing, checking, and reflecting states back and forth.
+* **Square Dance Partner Alternation:** Across couples, Romeo and Juliet partners rotate and swap pairings like a square dance, ensuring cross-pollination of hypotheses without dense all-to-all mixing.
+* **Differentiation Invariant:**
+  * **Attention heads (the 5 couples) DO differentiate** (specializing in distinct views/roles).
+  * **Breath cycles DO NOT differentiate** (the dynamical operator is shared/weight-tied across cycles).
+
+---
+
+## 7. The 7-Tier Fall-Line Geometry ($2^3 - 1 = 7$) & Ski Bindings
+
+With $n = 3$ core dimensions ($U, M, S$), the non-empty subsets form $2^3 - 1 = 7$ tiers:
+
+* **The 6 Outer Tiers (Hexagonal Ring):** $U \to UM \to M \to MS \to S \to SU$.
+* **$6 \times 60^\circ$ Rotation:** Across 6 breath cycles, attention space rotates in $60^\circ$ increments, sweeping cleanly through all 6 outer tiers.
+* **The 7th Tier (Anchor Centroid — $UMS$):** The fixed center of rotation. In skiing terms, this is keeping **"shoulders to the fall line"**—the body stays squared to the objective while the skis carve left and right through the 6 outer turns.
+* **Ski Bindings (Zero-Retrain Adaptation):** Modular "ski bindings" sit between the core skier (the invariant BT engine) and the terrain (specific task/domain), allowing the turning radius to be adjusted for new problems **without training a new skier**.
+
+---
+
+## 8. Breath Mechanics: 4-Beat Hamiltonian Cycle, U-Net & Snap
+
+Each breath cycle executes a reversible, energy-conserving rhythm:
+
+1. **4-Beat Hamiltonian Cycle:** Every breath runs a 4-beat symplectic/Hamiltonian loop (alternating position/momentum, Concept/Transformation, Romeo/Juliet).
+2. **Expand & Collapse (U-Net):** Each breath expands into high-dimensional interference/exploration and collapses back through a U-Net bottleneck, using **skip connections** to preserve fine-grained structure across compression.
+3. **Autotune Centroid Snap:** Rather than letting representations drift continuously, states snap cleanly onto discrete canonical centroids at the end of a cycle.
+
+---
+
+## 9. The Pilot (Forerunner & Central Banker) & Sawtooth Annealing
+
+* **The Pilot:** Operates on a **faster tempo** than the main breath cycles, acting as both:
+  * **Forerunner:** Running lookahead **MCTS or beam-search rollouts** to scout viable structural paths ahead of the main wave.
+  * **Central Banker:** Regulating global system parameters—annealing **Kuramoto coupling**, **temperature**, **spatial frequency**, and noise levels across breath cycles.
+* **Sawtooth Annealing:** The Pilot may execute **two rounds of 6 breath cycles** (12 cycles total) using a **sawtooth annealing schedule**—cooling/locking on round 1, reheating to escape local traps, and locking cleanly on round 2.
+
+---
+
+## 10. Training Objective
+
+* **Algebraic Grammar Nursery Loss:** No global end-to-end answer-only loss. Training is governed by local, compositional grammar constraints that reward valid algebraic structure, legal bindings, and step-level coherence at every level of the nursery curriculum.
+
+---
+
+## 11. Agent Compliance Checklist
+
+Before proposing or promoting any BT architecture change, verify:
+- [ ] Zero dot products, zero RoPE, zero additive residual streams, zero MLPs, zero dense weight matrices.
+- [ ] Heads (5 R&J couples) differentiate; breath cycles remain weight-tied (non-differentiating).
+- [ ] Wave packets bind Prime Clock + $\log_{10}$ Clock + Tree Level.
+- [ ] Alternation holds across all three axes: (1) Two Trees, (2) R&J Partners, (3) $6 \times 60^\circ$ tier rotations around the 7th-tier centroid.
+- [ ] No continuous drift (autotune centroid snap) and no global answer loss (algebraic grammar nursery loss).

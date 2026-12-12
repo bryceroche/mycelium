@@ -99,3 +99,7 @@ lambda/*/package/
 .claude/
 node_modules/
 
+
+# run worktrees symlink these to the main checkout
+/.cache
+/results

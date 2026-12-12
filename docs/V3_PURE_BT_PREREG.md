@@ -43,3 +43,9 @@ S3-PBT seeds 2026, 2027; placebo **S3-PBT0** seed 2026 (notebook packets carry o
 A PB-1 FAIL closes this FORM, not the line (patience charter). Named next forms: a wider bus (P = 512, crosstalk), more breaths,
 radius = confidence, re-use-aware messages (the consumed marks record first use only), then the tree road (two trees + the log-10 clock).
 Scope: TEST 1,012 items, one decoder chassis, two seeds + one placebo seed.
+
+## 6. Canonical-compliance note (added 2026-12-12 after pinning, before any result; bars unchanged)
+`docs/BREATHING_TRANSFORMER_CANONICAL.md` (Bryce, 12-12) adds NO DENSE WEIGHT MATRICES (reflections and unitary permutations only).
+This form's complex maps (M_q, M_r, M_a, M_b, M_o) and the 2048 -> 256 content projection are dense, so S3-PBT is a DIAGNOSTIC
+CONTROL for message passing on a prime-stamped bus, not a canonical BT component. The bars are read exactly as pinned; the canonical
+form replaces the dense maps with Householder reflections / unitary permutations.
