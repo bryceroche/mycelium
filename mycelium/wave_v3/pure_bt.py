@@ -88,6 +88,7 @@ class PureBTDecoder:
     self.ctx = mode in ("pbtr", "pbtd")      # the sentence CONTEXT BUS (U-Net collapse: one packet per sentence)
     self.refl = mode == "pbtr"               # the CANONICAL form: reflections + diagonal phases, no dense weight matrix
     self.stu_dim = stu_dim
+    self.clean_read = False                  # AUTOPSY ONLY (inference): score candidates directly, no superposition cross terms
     u = lambda *s: Tensor.uniform(*s, low=-math.pi, high=math.pi, dtype=dtypes.float32)
     self.in_ln = LayerNorm1D(stu_dim)
     if self.refl:
@@ -192,6 +193,11 @@ class PureBTDecoder:
 
     def bus_logits(qr, qi):
       """Unbind each bus with conj(q), clean up against its frozen stamps; (B, K, 219)."""
+      if self.clean_read:   # the coherent term only: Re<c_n, q> / P per candidate
+        dt = (qr @ cr.transpose(1, 2) + qi @ ci.transpose(1, 2)) * (1.0 / p)
+        dn = (qr @ nc_r.cat(Tensor.zeros(b, 1, p), dim=1).transpose(1, 2) + qi @ nc_i.cat(Tensor.zeros(b, 1, p), dim=1).transpose(1, 2)) * (1.0 / p)
+        dc = (qr @ ccr.transpose() + qi @ cci.transpose()) * (1.0 / p)
+        return (dt + tok_bias).cat(dn + step_bias, dc, dim=-1)
       tr, ti = _cmulc(tb_r.unsqueeze(1), tb_i.unsqueeze(1), qr, qi)
       nr, ni = _cmulc(nbus_r, nbus_i, qr, qi)
       kr2, ki2 = _cmulc(cb_r.reshape(1, 1, p), cb_i.reshape(1, 1, p), qr, qi)
@@ -224,6 +230,10 @@ class PureBTDecoder:
       pctx = (lg * tau[0]).softmax(-1)                                    # which stamp to read
       hr, hi = pctx @ rd_sr, pctx @ rd_si                                 # soft stamp
       rr, ri = _cmulc(all_r, all_i, hr, hi)                               # second hop: unbind -> the selected CONTENT
+      if self.clean_read:   # the selected content directly: sum_n p_n c_n (no cross terms)
+        pt, pn, pc = pctx[..., :SEQ_PAD], pctx[..., SEQ_PAD:SEQ_PAD + KMAX - 1], pctx[..., SEQ_PAD + KMAX:PTR_DIM]
+        rr = pt @ cr + pn @ nc_r + pc @ ccr; ri = pt @ ci + pn @ nc_i + pc @ cci
+        if self.ctx: rr, ri = rr + pctx[..., PTR_DIM:] @ sx_r, ri + pctx[..., PTR_DIM:] @ sx_i
       mr, mi = _unit(*self.m_r(rr, ri))
       zr, zi = _unit(*_cmul(z0r, z0i, mr, mi))
 

@@ -47,3 +47,9 @@ Every registration, bar, verdict and ruling, chronological. If it isn't here it 
   (1 − corr(bus, clean)^2).
 - Caveat stated before reading: the weights were trained WITH crosstalk, and an inference-time mechanism read can overstate (shtuka-RI).
 - PREDICTION: CROSSTALK BINDS iff clean − bus >= +0.05 pointer hit rate on both checkpoints. I predict YES (55%).
+- **AUTOPSY RESULT (14:19; `docs/artifacts/wave_v3_pure_bt_crosstalk.json`): CROSSTALK_BINDS = NO, the opposite way.** Teacher-forced TEST
+  pointer hits: bus 0.377 / 0.382 vs clean 0.056 / 0.032 (S3-PBTD / S3-PBT); the bus logits are 99% uncorrelated with the coherent
+  content term (noise share 0.990 / 0.995). Prediction YES: miss. **READ:** the trained engine does not select by CONTENT match; it lives on
+  the cross terms (periodic prime stamps x other packets = a structured, address-pattern signal). Caveat (pinned): the clean read also
+  moves the breath state off its trained path, so part of the collapse is distortion. The raw-text fence (old refuted-cell map: "the
+  engine consumes parser output, never raw text") predicted this family of failure: the pure engine was asked to READ.
