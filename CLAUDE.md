@@ -102,6 +102,11 @@ pure prose at 340 epochs is poison −243 — tune between).
   trunk (teacher/instrument until a distilled MLP-free student passes its bars — it did, 10-31: RETIRED, see below) and
   MLP/vanilla arms as MEASUREMENT CONTROLS (never built forward, never promoted).
   Evidence: N2 (param-matched NOMLP = CLOCK), the composition law. Ledger 10-29.
+- **THE PURE BT RULING (2026-12-12)**: the Breathing Transformer is NO MLP, NO RoPE, NO residual stream, NO dot-product attention;
+  instead two trees, two clocks (prime = address/when; log-10 = tree altitude), the T256 bus + notebook, resonating waves with phase
+  binding / conjugate unbind (message passing). Definitions (pinned, Bryce's to overrule): learned content never meets learned content
+  in a score (bind to combine, score only vs frozen clock codes); state replaced each breath; single linear maps allowed. Covers the BT,
+  not the reader. First form: `docs/V3_PURE_BT_PREREG.md` (`mycelium/wave_v3/pure_bt.py`). Ledger 12-12.
 - **THE ALTERNATION RULING (2026-10-29)**: the core rhythm is alternation between the
   BREATHING TRANSFORMER and the CSP SOLVER — each breath proposes/derives; the solver
   executes, certifies and writes back what is now known (never raw values into the

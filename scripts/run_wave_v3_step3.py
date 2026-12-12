@@ -79,6 +79,8 @@ def run_train_eval_arm(
     "S3_Sil": ("sil", "stu"),
     "S3_SilP": ("silp", "stu"),
     "S3_SilT": ("silt", "stu"),
+    "S3_PBT": ("pbt", "stu"),     # the PURE breathing transformer (docs/V3_PURE_BT_PREREG.md)
+    "S3_PBT0": ("pbt0", "stu"),   # placebo: notebook packets carry no messages
   }
   mode, in_mode = mode_map[arm]
 
@@ -96,7 +98,11 @@ def run_train_eval_arm(
   scratch_vocab = build_scratch_vocab(all_train) if in_mode == "scratch" else None
 
   Tensor.manual_seed(seed)
-  model = GSM8KPointerReader(mode=mode, in_mode=in_mode, dropout=dropout)
+  if mode in ("pbt", "pbt0"):
+    from mycelium.wave_v3.pure_bt import PureBTDecoder
+    model = PureBTDecoder(mode=mode, in_mode=in_mode, dropout=dropout)
+  else:
+    model = GSM8KPointerReader(mode=mode, in_mode=in_mode, dropout=dropout)
   params = get_parameters(model)
   Tensor.realize(*params)
   n_params = model.param_count()
@@ -473,7 +479,7 @@ def run_merge_scaling() -> None:
 
 def main() -> None:
   ap = argparse.ArgumentParser()
-  ap.add_argument("--arm", required=True, choices=["S3_Ctrl", "S3_A", "S3_Arch", "S3_Scratch", "S3_Sil", "S3_SilP", "S3_SilT", "merge", "merge_scaling"])
+  ap.add_argument("--arm", required=True, choices=["S3_Ctrl", "S3_A", "S3_Arch", "S3_Scratch", "S3_Sil", "S3_SilP", "S3_SilT", "S3_PBT", "S3_PBT0", "merge", "merge_scaling"])
   ap.add_argument("--seed", type=int, default=2026)
   ap.add_argument("--steps", type=int, default=3000)
   ap.add_argument("--batch-size", type=int, default=64)

@@ -54919,3 +54919,13 @@ NMDBT9NSR1 (T9-NS, DR_SEED=1) then NMDBT9R1 (T9, DR_SEED=1), each 30k → wild e
 | CFNUM / CFNAME answer | 0.731 / 0.741 · 0.636 / 0.680 | 0.719 / 0.738 · 0.644 / 0.644 | +0.008 · +0.014 |
 - **S1: mean +0.0072, the seeds disagree (−0.004 / +0.019): FAIL.** PREDICTION FAIL ✓. Running total 65/100.
 - **READ:** a third breath layer (weight-tied over 6 cycles, so +6 hops) moves nothing reliable: the type is flat (−0.0003), and the step gain lives on one seed (s1, where BT4's own s1 read low at 0.150). Not adopted (size rule).
+
+### 2026-12-12 12:48 -- THE PURE BREATHING TRANSFORMER RULING (Bryce) + its first form PINNED
+
+**Bryce:** "message passing for the win. lets commit to a pure breathing transformer NO MLP, NO ROPE, NO residual stream, NO dot product.
+instead we have: two trees, two clocks, T256 bus and notebook, and resonating waves with phase binding and unbinding." Answers 12-12:
+attention -> CONJUGATE UNBIND; the ruling covers the BT, not the reader. Operational definitions (pinned, flagged, his to overrule): no dot
+product = learned content never meets learned content in a score (bind to combine; score only against frozen clock codes; unbind-cleanup
+on a superposed bus is the content match + crosstalk, stated); no residual = state replaced each breath; no RoPE = prime-clock stamps;
+no MLP = no hidden layer. Supersedes "MHA without the MLP" as the BT's definition (docs/breathing_transformer.md row 6) for new builds;
+banked bodies keep their lineage. First form: docs/V3_PURE_BT_PREREG.md (S3-PBT / placebo S3-PBT0; bars PB-1..3).
