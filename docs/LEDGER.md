@@ -34,3 +34,8 @@ Every registration, bar, verdict and ruling, chronological. If it isn't here it 
   (−0.025). Diagnosis: the buses carried only number tokens; the question's words never reached the step state. `docs/V3_PURE_BT_PREREG.md` §7.
 - Pinned before any run: S3-PBTR (reflections + diagonal phases, no dense matrix, 59,651 params, + the sentence CONTEXT BUS) and its dense
   twin S3-PBTD; bars CR-1 (starvation), CR-2 (reflections' cost), CR-3 (parity). `docs/V3_CANONICAL_BT_PREREG.md`.
+
+### 2026-12-12 14:17 -- CANONICAL FORM VERDICT: CR-1 FAIL, CR-2 EQUIVALENT (floor), CR-3 FAIL
+- S3-PBTR (reflections, 59.7k params) TEST step_all 0.015 / 0.015, train loss 7.7–7.9; dense twin S3-PBTD 0.033 (loss 4.25) = S3-PBT
+  (0.032): the sentence context bus changed nothing, so the starvation diagnosis was wrong. CR-2's EQUIVALENT is a floor effect.
+  The pure skeleton has its own ceiling; suspects: bus crosstalk, the replaced state, magnitude discarded. `docs/V3_CANONICAL_BT_PREREG.md` §5.
