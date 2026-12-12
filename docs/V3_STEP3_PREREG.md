@@ -1,109 +1,91 @@
-# Mycelium Wave V3 Step 3B — Pre-Registration (Implicit-Order & Anaphora Deduction + Exact Integer Execution + Non-Oracle Certification)
+# Mycelium Wave V3 Step 3 — Pre-Registration (GSM8K Mined-Wiring Deduction + Exact Symbolic Execution + Non-Oracle Panel A)
 
-**Status:** **DRAFT FOR AUDIT (No Step 3 code or GPU runs yet — awaiting Bryce's word + Claude/Neon review).**  
+**Status:** **DRAFT FOR AUDIT (No Step 3 GPU runs yet — awaiting Bryce's word + Claude/Neon sign-off).**  
 **Pinned Date:** 2026-12-11 · **Branch:** `wave-v3`.  
-**Authors:** Bryce (architect & the word) · Claude (audit, cheap-baseline & non-oracle panel rulings) · Gemini (formalization & R9700 implementation) · Neon (strategic synthesis).  
-**Base:** Wave V3 Step 2 (`docs/V3_STEP2_PREREG.md` §5 corrected non-oracle audit: `100%` ID / `OOD-2` / `OOD-3`, `77.75% / 87.12%` single-view `OOD-1`, `99.90% / 99.91%` non-oracle 5-surface-view precision, `100.00%` `0/4,114` FA on 2-model × 3-style panel).  
-**Rule:** all bars and guards are read at **final training step only**, across **two independent seeds (`seed=2026` and `seed=2027`)**, plus an architectural diversity model (`seed=2028`) for the non-oracle cross-model panel. Peaks don't count. Bars do not bend after the read.
+**Authors:** Bryce (architect & the word) · Claude (constitution §8 ruling, GSM8K mining route, Panel A & hygiene audit) · Gemini (repo integration, census audit & R9700 implementation) · Neon (strategic synthesis).  
+**Base:** Wave V3 Step 2 (`docs/V3_STEP2_PREREG.md` §5: single-view `OOD-1 = 77.75% / 87.12%`, `ID / OOD-2 / OOD-3 = 100%`; post-hoc non-oracle `D5/D7` = 2 of 5 panels pass; none pinned in advance).  
+**Rule:** all bars and guards are read at **final training step only**, across **two independent seeds (`seed=2026` and `seed=2027`)**, plus an architectural diversity model (`seed=2028`) for the sole pinned certification panel (**Panel A**). Peaks don't count. Bars do not bend after the read.
 
 ---
 
-## 0. Strategic Choice, Cheap-Baseline Ruling & Zero-Oracle Law
+## 0. Constitution Alignment (`CLAUDE.md §8`), Parked Items & Pre-Flight Rulings
 
-1. **Why Step 3 is Option B (Implicit Order, Anaphora, Distractors, Real Integers):**
-   - Step 2 proved deduction over explicit step-lead templates (`"first ... next ... finally ..."`), where `OOD-2`/`OOD-3` hit `100%` trivially and single-view `OOD-1` exposed a `77.75% / 87.12%` (`9.37-pt` variance) linguistic wall.
-   - The real wall on the road to GSM8K is **deducing computation DAGs when surface sentence order does NOT match execution order**, step leads are removed, intermediate values are referenced by **anaphora** (`"it"`, `"that"`, `"the total"`, `"the difference"`, `"the remainder"`), and **distractor numbers** are embedded in narrative text.
-2. **Why Juliet Uses Exact Symbolic Integer Execution (and CRT Wave Arithmetic Is Parked):**
-   - Per `"neural proposes, symbolic disposes"` and the June 20 cheap-baseline law: because Romeo trains on structured DAG/step supervision, **zero gradients flow through arithmetic execution**. Rebuilding integer `ADD / SUB / MUL / DIV / COMPARE` in multi-prime CRT waves right now would be an expensive reimplementation of Python `int` with no gradient job.
-   - **Ticket back for Differentiable Wave Arithmetic:** CRT / differentiable wave execution returns **strictly when** we drop per-step wiring supervision and train Romeo from **final scalar answers alone** (where symbolic execution blocks gradients).
-   - **Crowded-bus active eviction (`D=64, K≥8`) and all other parked whiteboard items** (5-couple square dance, 2 tables, bench couple, sawtooth + Kuramoto, 2FA handshake, 64-dim Pilot) remain **parked** per the mandatory-road law until a measured Step 3 failure gives one of them a concrete job and a cutoff test.
-3. **Zero-Oracle Certification Law (Non-Negotiable from Day 1):**
-   - **Never** generate test-time evaluation views from `gold_steps` or `gold_y`.
-   - Every certification panel view MUST be computable strictly from the **single raw test string** (`surface_views(raw_text: str)`) OR come from **independent models running on that exact same single raw test string** (`cross-model panel`). An automated unit test enforces that the panel evaluator's signature never receives `gold_steps`.
-
----
-
-## 1. Task, Grammar & Execution Contract (`mycelium/wave_v3/`)
-
-### 1.1 Phase 3B.1 — Implicit-Order & Anaphora Integer Deduction (`implicit_data.py`)
-- **Context with Embedded Integer Quantities & Distractors:**
-  - Each problem opens with `K ∈ {4, 5, 6}` named entity-value facts in training (and **`K ∈ {7, 8}` zero-shot in `OOD-2`**!) with positive integer values (e.g., `"Alice has 14 apples, Bob has 9, Cara has 6, Dan has 11, and Eva has 3."`).
-  - Only `3` or `4` entities are used in the expression; the remaining `1–5` entities are **pure distractors**.
-  - **Entity-value separation (clean tokenization):** A deterministic surface parser extracts `(entity_slot_id, int_value)` pairs from the raw text into the `SharedWaveBus` / integer register table and replaces literal numbers in the text with slot markers (`<VAL_0>..<VAL_7>`), so Romeo never wastes capacity memorizing 4-digit integer tokens and **surface counterfactual number/entity swaps are 100% computable at test time!**
-- **Zero Explicit Step Leads + 3 Challenging Syntactic Structures (Depth 2 & Depth 3):**
-  1. **Nested Reverse-Order Clauses (Surface Order ≠ Execution Order!):**
-     - e.g., `"Multiply Bob's amount by the sum of Alice's and Cara's."` → Step 0 MUST be `ADD(Alice, Cara) -> r0`, Step 1 `MUL(Bob, r0)` (even though `"Multiply Bob"` appears *before* `"sum of Alice and Cara"` in the text!).
-     - e.g., `"Subtract Dan's share from the product of Alice and Bob."` → Step 0 `MUL(Alice, Bob) -> r0`, Step 1 `SUB(r0, Dan)`.
-     - e.g., `"Divide the difference between Alice and Cara by Eva."` → Step 0 `SUB(Alice, Cara) -> r0`, Step 1 `DIV(r0, Eva)`.
-  2. **Multi-Clause Narrative with Implicit Anaphora (No `"first/next/finally"`):**
-     - e.g., `"Combine Alice and Bob, take Dan away from it, and split the result evenly among Eva's groups."`
-     - Anaphora vocabulary: `"it"`, `"that"`, `"the result"`, `"the total"`, `"the sum"`, `"the difference"`, `"the product"`, `"the quotient"`, `"that amount"`.
-  3. **Fork-Join with Disambiguated Anaphora:**
-     - e.g., `"Add Alice and Bob, multiply Cara and Dan, and subtract the product from the sum."` → Romeo must bind `"the sum"` → `r0` and `"the product"` → `r1` by semantic type, not fixed `"part one"`/`"part two"` tags!
-- **Operators (`4` real integer ops, `2` non-commutative):**
-  - `ADD(a, b) = a + b`
-  - `SUB(a, b) = a - b` (active & passive-inverted phrasings)
-  - `MUL(a, b) = a * b`
-  - `DIV(a, b) = a // b` (**exact integer division only**: Juliet rejects `b == 0` or `a % b != 0` as a hard symbolic proof failure! Generator ensures all gold problems have exact integer quotients with `b > 0`.)
-
-### 1.2 Romeo (Iterative Breath-by-Breath Binder) & Juliet (Exact Symbolic Integer Executor)
-- **Romeo (`RomeoIter`, `~150k` params, pure tinygrad, zero `Tensor.gather`):**
-  - 3-layer Pre-Norm Transformer encoder (`d_model=64, n_heads=4, d_ff=192`) over the tokenized description (with slot-index markers).
-  - **Iterative Breath Decoder (`t = 0, 1, 2`):** At breath `t`, query `q_t` attends over both the encoded description AND the already-emitted previous step summaries `(op_{<t}, lhs_{<t}, rhs_{<t})`, predicting `(op_t ∈ {ADD, SUB, MUL, DIV, NOP}, lhs_t ∈ {0..7, r0, r1}, rhs_t ∈ {0..7, r0, r1})`.
-  - **Architectural Diversity Twin (`RomeoConvAttn`, `~150k` params, `seed=2028`):** Replaces layer 1 self-attention with multi-scale depthwise 1D convolutions (`kernel ∈ {3, 5}`) + gated residual before cross-attention, providing genuine inductive-bias diversity for the cross-model panel (V1 `cert-v2`).
-  - **Stability Regularization (targeting Step 2's `9.4-pt` `OOD-1` seed gap):** Token-level span/word dropout (`p=0.10`), entity-slot index permutation augmentation during training (so slot indices `0..7` are symmetry-equivariant!), and light label smoothing (`0.02`) + cosine LR with warmup.
-- **Juliet (Exact Symbolic Integer Executor + Hard Validity Ratchet):**
-  - Executes each predicted step `t` in exact Python `int` arithmetic.
-  - **Hard Proof Check per Step:** Rejects invalid register forward references (`r0` read before step 0), division by zero (`b == 0`), and non-exact division (`a % b != 0`) → emits `INVALID` token so broken wirings NEVER pass certification!
-  - **Functional Equivalence Grading (Counterfactual Integer Probes):**
-    - A predicted DAG $\hat{G}$ is scored **CORRECT** iff it produces the exact same integer output as gold $G$ on the problem's stated numbers **AND** on **16 counterfactual integer assignments** drawn from the problem's valid integer domain (crediting `a + b ≡ b + a`, `(a + b) - c ≡ (a - c) + b`, and equivalent fork-join step orderings `(s0, s1) ↔ (s1, s0)`!).
+1. **Straight to GSM8K with Mined Wiring (Home-Grown Phase 3B.1 Dropped):**
+   - Per `CLAUDE.md §8` (*"Data: GSM8K text, not home-grown problems — the goal is NL comprehension"*), we drop synthetic templated Phase 3B.1 completely (keeping only a fast CPU/R9700 unit test for model/executor plumbing).
+   - **Existing Verified Corpus Reused Directly:** The repository's verified GSM8K calculator-annotation miner (`scripts/gsm_bench_data.py` + `scripts/gsm8k_counterfactual_v2.py`) ALREADY mined official OpenAI GSM8K into `.cache/gsmb_data.json` with **zero gold-execution mismatches** across all 5 splits (`TRAIN=5,337`, `ORIG=2,878`, `CFNUM=5,628`, `CFNAME=1,323`, `TEST=1,012`).
+2. **Exact Symbolic Execution on Juliet (CRT Wave Arithmetic & Bus Eviction Parked):**
+   - Per `"neural proposes, symbolic disposes"` and the June 20 cheap-baseline law: because Romeo trains on mined per-step pointer programs, zero gradients flow through arithmetic execution. Juliet runs exact Python arithmetic (`+`, `-`, `*`, `/`) with hard validity checks per step (`div-by-0`, `IndexError`, `NaN/Inf`, invalid forward-step refs).
+   - **CRT / differentiable wave arithmetic** stays parked until an answer-only (no wiring supervision) arm actually needs gradients to flow through execution. **Crowded-bus eviction (`D=64, K≥8`)** and all other whiteboard items (5 couples, 2 tables, bench couple, sawtooth+Kuramoto, 2FA, 64-dim Pilot) stay parked per the mandatory-road law.
+3. **Statistical Certification ≠ Proof (`CLAUDE.md §9` Bridge Terminology):**
+   - Juliet **proves** execution validity (a wiring is syntactically well-typed, has no forward-register reads, and executes without division by zero).
+   - Panel agreement is **statistical certification**, NOT semantic proof — agreement across independent models increases posterior precision on unseen text, but cannot prove semantic correctness without a ground-truth check.
+4. **One Pinned Panel Only (No Forking Paths):**
+   - **Panel A (3-model consensus on the exact same single raw GSM8K question)** is the **SOLE** pre-registered certification bar (`G6` / `G7`). Any surface-renaming or combined panel is reported strictly as an unpinned diagnostic.
 
 ---
 
-## 2. Strictly Non-Oracle Certification Panels (`CLAUDE.md §9`)
+## 1. GSM8K Wiring-Mining Spec & Duplicate-Value Contract (`mycelium/wave_v3/gsm8k_mining.py`)
 
-Zero access to `gold_steps` or `gold_y`. Every panel takes ONLY the single raw test string `raw_text`:
-- **Panel A (Cross-Model 3/3 Landscape Panel):** `M1 (RomeoIter 2026)` + `M2 (RomeoIter 2027)` + `M3 (RomeoConvAttn 2028)` running on the **EXACT SAME single raw test string**. Certifies iff all 3 models produce functionally equivalent valid DAGs across 16 counterfactual probes.
-- **Panel B (Surface Entity-Renaming Invariance, 1 Model × 4 Views):** Computed strictly from `raw_text` by deterministically permuting entity names (e.g., `Alice/Bob/...` → 4 disjoint name sets) and remapping predicted slot pointers back to canonical entity IDs. Tests whether a single model's parse is invariant to surface entity identity.
-- **Panel C (Combined Non-Oracle Panel: 3 Models × 2 Surface Entity Permutations = 6/6 Unanimity):** Combines model/architecture diversity (`M1, M2, M3`) with surface entity-renaming invariance on `raw_text` alone.
+Directly wraps and audits `.cache/gsmb_data.json` (generated by `scripts/gsm_bench_data.py` from official `openai/gsm8k` + `.cache/gsm8k_cf2_train.jsonl`).
+
+### 1.1 Program Schema (Pointers Over Text Numerals, Prior Steps & Licensed Constants)
+- Every GSM8K question is tokenized with every digit numeral masked to `<num>` (so **no literal digit values leak into Romeo**; Juliet reads the literal values off the raw text at execution time).
+- Every `<<expr=res>>` calculator annotation is parsed via AST into post-order binary steps `(op, valid_A, valid_B)` with `op ∈ {+, -, *, /}`, up to `KMAX = 10` steps.
+- **Licensed Constant Bank (`29` constants, `CONSTS` in `gsm_bench_data.py`):** `{0.01, 0.1, 0.25, 0.5, 0.75, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16, 20, 24, 30, 31, 36, 40, 50, 52, 60, 100, 144, 365, 1000}` — an operand may bind to a constant **ONLY IF** (a) no question numeral/number-word or prior step matches its value, AND (b) the constant is lexically licensed in the question text via `gsm8k_counterfactual_v2.licensed(q)` (e.g., `12` requires `"dozen|month|year|foot|feet|inch"`, `7` requires `"day|week"`, `60` requires `"minute|hour|second|mph"`, `100` requires `"%|percent|cents|dollar|century"`). Derived fractions (`a / b`) and percentages (`p %`) insert one explicit `/` step.
+
+### 1.2 Duplicate-Value Tie-Breaking & Unbindable Census (Explicitly Pinned)
+1. **No Arbitrary Single-Index Noise in Training (Valid-Set Marginalization):**
+   - For each operand value $v$, the miner stores the **complete valid pointer set** `valid = {'t': [matching token indices], 's': [matching prior step indices], 'c': [matching licensed constant index]}` (`12.8%` of `TRAIN` operand slots have `>1` valid text/step match; `4.5%` use a licensed constant).
+   - During Romeo's training, pointer loss uses **marginalized multi-positive log-likelihood** (`-log Σ_{u ∈ valid} p(u)`), so Romeo is never penalized for choosing an equivalent duplicate numeral or prior step.
+2. **Counterfactual Ambiguity Filter (`CFNUM` / `CFNAME`):**
+   - When re-running mined programs on counterfactual numerals (`CFNUM`, `CFNAME`), if choosing `first(valid)` vs. `last(valid)` produces different counterfactual answers, that item is **excluded and explicitly censused** (`ambiguous_gold_set`: `100` rows in `CFNUM`, `27` rows in `CFNAME`).
+3. **Unbindable Rate (Transparently Reported, Never Hidden):**
+   - **`TRAIN`:** `5,337` ok / `7,473` total (`1,280` `unsourced` = **`17.1%` unbindable**, `424` `final_not_in_trace`, `302` `wild_fixture` excluded, `95` `no_trace`, `17` `too_many_steps`, `16` `unary_or_pow`, `2` `unparseable`; `0` gold-exec mismatches).
+   - **`TEST`:** `1,012` ok / `1,319` total (`188` `unsourced` = **`14.3%` unbindable**, `90` `final_not_in_trace`, `18` `no_trace`, `8` `unary_or_pow`, `3` `too_many_steps`; `0` gold-exec mismatches).
+   - **`ORIG` / `CFNUM` / `CFNAME`:** `2,878` / `5,628` / `1,323` ok (`0` gold-exec mismatches across all splits).
+   - All headline `TEST` accuracies will be reported **both** on representable `TEST` (`n = 1,012`) **and** as raw end-to-end GSM8K-test (`× 1012/1319 = × 0.7672`, counting all unbindable items as wrong!).
+
+### 1.3 Grading Contract (Counterfactual Validity & Exact Execution)
+- **Step metrics:** `step_op` (operator exactness), `step_ptr` (both operand pointers land inside `valid_A` & `valid_B`), `step_all` (op + both pointers + stop exact).
+- **End-to-end answer exactness (`ans`):** Juliet executes Romeo's decoded program on the question's literal values (`gsm_bench_data.execute`); matches `final` within `1e-4` relative tolerance.
+- **Counterfactual grading (`CFNUM`, `CFNAME`):** Every counterfactual row in `CFNUM` / `CFNAME` is verified valid under the gold program. Any predicted wiring that fails Juliet's validity check (`ZeroDivisionError`, `IndexError`, `None`, `NaN/Inf`) where the gold wiring is valid is scored **WRONG (`0`)**.
 
 ---
 
-## 3. Splits & Experimental Arms
+## 2. Architecture & Experimental Arms (`mycelium/wave_v3/`, Pure Tinygrad on R9700)
 
-### Strictly Held-Out Evaluation Splits (Single Raw Input String Per Problem — Zero Oracle Views)
-1. **ID (`val_id`, `n=1,000`):** Seen phrasing templates, `K ∈ {4, 5, 6}` entities, seen nested/anaphora compositions, fresh integer values.
-2. **OOD-1 Unseen Phrasings & Passive/Nested Templates (`n=1,000`):** Strictly held-out phrasing templates (100% in-vocabulary words!) across nested clauses, passive `SUB`, passive `DIV`, and anaphora clauses.
-3. **OOD-2 Unseen Distractor Scaling (`K=7, 8` entities) & Unseen Anaphora Chains (`n=1,000`):** Zero-shot `7` or `8` named entities (`3–5` distractors, never seen in `train`'s `K ∈ {4, 5, 6}`!).
-4. **OOD-3 Unseen Nested `(outer_op, inner_op)` & Fork-Join Combinations (`n=1,000`):** Held-out operator compositions (e.g., `DIV` over nested `SUB`, `MUL` over nested `SUB`, `SUB` of Fork-Join `(MUL, ADD)`) completely excluded from training.
+### Input Representations (Llama-Free, Apples-to-Apples With Existing Repo Ledger)
+- **Primary Input Mode (`StuStates` — Llama-free):** Uses the repo's exact cached Llama-free student word states (`.cache/gsmb_student_states.npy`, identical to banked `STU-TICK` in `.cache/gsm_llamafree_verdict.txt`) so Wave V3 `RomeoGSM` is compared **apples-to-apples** against the repo's own banked GSM8K benchmarks (`STU-TICK`: `TEST_step_all = 12.8%`, `TEST_ans = 4.5%`, `CFNAME_ans = 49.3%`; `AGREE` cert prec = `26.2%` @ `4.2%` cov).
+- **Diagnostic Input Mode (`Scratch` — Zero External States):** Pure learned word embeddings (`vocab ~7k`, `TEST` OOV rate only `2.73%`) + `<num>` + `<name_0..k>` ID tags, measuring how much performance survives with zero pretrained word states at all.
 
 ### Arms
-| Arm | Architecture | Params | Role |
-|---|---|---:|---|
-| **S3-Single (`RomeoIter`, seeds `2026`, `2027`)** | 3-layer Transformer + Iterative Breath Decoder + Juliet Exact Int Executor | `~150k` | Primary single-view accuracy & seed-stability measurement |
-| **S3-Arch (`RomeoConvAttn`, seed `2028`)** | Conv+Attention Hybrid Encoder + Iterative Breath Decoder | `~150k` | Architectural diversity member for Non-Oracle Panels A & C |
-| **S3-Panel-A / B / C** | Non-oracle certification panels (3-model / 1-model×4-entity / 3-model×2-entity) | `150k / 450k` | Zero-oracle test-time certification (`§9` bridge) |
-| **S3-Flat (seeds `2026`, `2027`)** | Matched-param `~150k` flat encoder + digit-by-digit integer readout (no wiring, no Juliet) | `~150k` | Shortcut audit & factored-execution control |
-| **Phase 3B.2 (Gated — NOT run until 3B.1 passes)** | GSM8K with intermediate gold steps & counterfactual number-substitution grading | — | North-star natural-language bridge |
+| Arm | Architecture | Role |
+|---|---|---|
+| **S3-A (`RomeoGSM`, seeds `2026`, `2027`)** | Wave V3 Iterative Breath-by-Breath Pointer Reader (`~1.2M` params, matching `STU-TICK` parity) with **Disjoint `Role ⊕ Clock` pointer planes**, **valid-set marginalized NLL**, **early-stopped / regularized training** (dropout + weight decay to curb `STU-TICK`'s 72-epoch `ORIG` memorization), and **Juliet alternating execution certificates** (`executed / int / non-neg / consumed` — never values) | Primary Wave V3 GSM8K reader |
+| **S3-Arch (`RomeoConvGSM`, seed `2028`)** | Depthwise-Conv + Attention Hybrid Encoder + same Iterative Breath Decoder (`~1.2M` params) | Architectural diversity member for **Panel A** |
+| **Panel A (SOLE Pinned Certification Bar)** | **3-model statistical consensus (`S3-A 2026` + `S3-A 2027` + `S3-Arch 2028`)** on the **EXACT SAME single raw GSM8K question** (certifies iff all 3 models execute validly via Juliet to the identical answer within `1e-4`) | Sole pre-registered non-oracle certification bar (`G6` / `G7`) |
+| **Banked Reference (`STU-TICK` & `AGREE`)** | Existing repo ledger (`.cache/gsm_llamafree_verdict.txt`, `.cache/gsm_ag_verdict.txt`): `TEST_step_all = 12.8%`, `TEST_ans = 4.5%`, `CFNAME_ans = 49.3%`, `AGREE prec = 26.2% @ 4.2% cov` | Real measured GSM8K benchmark ceiling to beat |
+| **S3-Scratch (Diagnostic, seed `2026`)** | Identical `RomeoGSM` trained from pure scratch word embeddings (zero `.npy` student states) | Honest zero-pretraining floor diagnostic |
 
 ---
 
-## 4. Pinned Pass Bars & Kill Rules (Final Step Only, BOTH Seeds `2026` & `2027`)
+## 3. Pinned Pass Bars & Kill Rules (Final Step Only, BOTH Seeds `2026` & `2027`)
 
-| Bar | Suite / Metric | **Pass Target (BOTH seeds)** |
+All bars are grounded directly against the repo's real measured GSM8K ledger (`STU-TICK`: `TEST_step_all = 12.8%`, `TEST_ans = 4.5%`, `CFNAME_ans = 49.3%`; `AGREE`: `26.2%` cert prec @ `4.2%` cov):
+
+| Bar | Split / Metric | **Pass Target (BOTH seeds)** |
 |---|---|---:|
-| **G1: Single-View ID Functional Equiv.** | `S3-Single` on `val_id` (raw single string, NO panel) | **≥ 95.0%** |
-| **G2: Single-View OOD-1 Unseen Phrasings** | `S3-Single` on `ood_1` (raw single string, NO panel) | **≥ 85.0%** |
-| **G3: Single-View Seed Stability Guard** | `|G2(seed 2026) - G2(seed 2027)|` on `ood_1` | **≤ 4.0 pts** (closes Step 2's `9.4-pt` gap) |
-| **G4: Single-View OOD-2 Distractor Scaling (`K=7, 8`)** | `S3-Single` zero-shot on `K=7, 8` entities + unseen anaphora | **≥ 85.0%** |
-| **G5: Single-View OOD-3 Unseen Nested/Fork Ops** | `S3-Single` on held-out `(outer, inner)` op compositions | **≥ 85.0%** |
-| **G6: Non-Oracle Panel Certification (`§9`)** | Combined OOD (`n=3,000`) unanimous prec & cov (Panel A or C, ZERO oracle) | **Precision ≥ 99.0%** AND **Coverage ≥ 70.0%** |
-| **G7: Non-Oracle Panel Cutoff Lift** | Combined OOD panel prec vs `S3-Single` acc AND `OOD-1` `Cov@99%` lift | **Prec ≥ `S3-Single` + 3.0 pts (≥ 99%)** AND **`OOD-1` `Cov@99%` ≥ +15.0 pts** |
+| **G1: Fit & Valid-Execution Gate** | `ORIG_step_all` on `ORIG` (`n=2,878`) AND Juliet valid-exec rate on `TEST` | **`ORIG_step_all ≥ 80.0%`** AND **`TEST` valid-exec ≥ 90.0%** |
+| **G2: Counterfactual Reading (`CFNAME` vs `CFNUM`)** | `CFNAME_ans` (`n=1,323`, numerals + names changed) — must beat banked `STU-TICK` (`49.3%`) | **`CFNAME_ans ≥ 55.0%`** (and `CFNAME_ans / CFNUM_ans ≥ 0.88`) |
+| **G3: Real GSM8K-Test Step Lift (`TEST_step_all`)** | Single-model `TEST_step_all` (`n=1,012`) vs banked `STU-TICK` (`12.8%`) | **`≥ 16.0%`** (`+3.2 pts` over `STU-TICK`, BOTH seeds) |
+| **G4: Real GSM8K-Test Answer Lift (`TEST_ans`)** | Single-model exact `TEST_ans` (`n=1,012`, representable; raw GSM8K also reported) vs `STU-TICK` (`4.5%`) | **`≥ 8.0%`** (nearly `2×` `STU-TICK`, BOTH seeds) |
+| **G5: Seed Stability Read** | `|TEST_step_all(2026) - TEST_step_all(2027)|` | **≤ 2.5 pts** *(if missed, action = **run 3rd seed `2029`**, NOT a mechanism kill)* |
+| **G6: SOLE Pinned Statistical Certification (`Panel A`)** | 3-model (`2026 + 2027 + 2028`) unanimous `TEST_ans` precision & coverage on single raw `TEST` (`n=1,012`) | **Precision ≥ 35.0%** (beating banked `AGREE` `26.2%` by `+8.8 pts`) **AND Coverage ≥ 5.0%** |
+| **G7: Panel A Statistical Cutoff Lift** | `Panel A` unanimous `TEST_ans` precision vs mean single-model `TEST_ans` | **Precision ≥ `3.0×` single-model `TEST_ans`** (and `AURC` strictly lower than single-model!) |
 
 **Kill / Diagnosis Rules (Do Not Bend):**
-1. **Zero-Oracle Audit Guard:** Automated unit test asserts `eval_nonoracle_panel` never receives `gold_steps` or `gold_y`. Any breach invalidates the run immediately.
-2. **Stability Kill (`G3`):** If `|G2(2026) - G2(2027)| > 4.0 pts`, halt before GSM8K and diagnose lexical variance (attention entropy, dropout, slot-permutation coverage).
-3. **Correlated Panel Failure (`G6`):** If Panel A (3-model, single string) falls below `99.0%` precision while Panel C (3-model × entity-swap) passes, record that architecture diversity alone is insufficient and entity-renaming invariance is mandatory.
-4. **Juliet Validity Guard:** If Juliet's hard validity ratchet (`div-by-0`, non-integer `DIV`, forward-ref) rejects `> 5%` of `val_id` predictions, inspect `DIV` operand-order binding before any OOD claim.
-5. **Flat Shortcut Guard:** If `S3-Flat` exceeds `25%` exact integer match on `OOD-2` / `OOD-3`, audit the dataset for unintended integer-range shortcuts.
-6. **Phase 3B.2 Gate:** GSM8K integration opens **only** after Phase 3B.1 clears `G1–G7` on both seeds.
+1. **Zero-Oracle Audit Guard:** Automated unit test asserts `Panel A` evaluation accepts ONLY raw question tokens/states (`toks`, `vals`, `isn`, `sid`) and never sees `prog` or `final` during decoding or consensus voting.
+2. **Overfit Autopsy (`G1` vs `G3/G4`):** If `ORIG_step_all > 90%` while `TEST_step_all < 14%`, Romeo is repeating `STU-TICK`'s memorization regime; log train-vs-test loss curves and diagnose regularization/capacity before adding any new organ.
+3. **G5 Stability Policy:** A `G5` spread miss triggers a **3rd seed (`seed=2029`)** to measure true variance rather than declaring a mechanism failure.
+4. **Invalid-Execution Guard:** Any predicted wiring failing Juliet's symbolic validity check (`div-by-0`, `IndexError`, `None`) where gold is valid counts strictly as **WRONG (`0`)**.
+5. **Whiteboard Gate:** Parked organs (multi-couple, Pilot, active bus eviction, CRT wave arithmetic) stay parked unless a specific measured Step 3 failure gives one of them a concrete job and a cutoff test.
