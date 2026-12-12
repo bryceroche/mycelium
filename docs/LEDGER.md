@@ -53,3 +53,12 @@ Every registration, bar, verdict and ruling, chronological. If it isn't here it 
   the cross terms (periodic prime stamps x other packets = a structured, address-pattern signal). Caveat (pinned): the clean read also
   moves the breath state off its trained path, so part of the collapse is distortion. The raw-text fence (old refuted-cell map: "the
   engine consumes parser output, never raw text") predicted this family of failure: the pure engine was asked to READ.
+
+### 2026-12-12 14:52 -- THE BOOKEND RULING (Bryce) + THE CANONICAL WAVE ENGINE ON THE REL-DSL PINNED
+- Ruling (canonical doc §12): no MLP end to end; no conventional reader; the engine reads typed structure only, never raw tokens; the
+  Rainbow Prism is the front bookend over structure; the task ladder starts structure-native (rel-DSL), GSM8K waits for a canonical
+  front bookend.
+- `mycelium/rel_dsl.py` (slim, witnessed identical to the banked harness) + `scripts/run_rel_dsl_pure.py` (message passing along the
+  factor graph by phase binding, Householder unitaries, replaced state, notebook + prime stamps, the graph-Fourier prism in decade
+  bands, 18,177 params). Arms PURE s0/s1, NOPRISM s0, PLACEBO s0; bars RP-1..4 vs the trivial floor (DEEP 0.855) and the banked
+  NOTEBOOK BT (0.9534 / 0.9858). `docs/V3_REL_DSL_PURE_PREREG.md`.

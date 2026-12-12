@@ -119,3 +119,15 @@ Before proposing or promoting any BT architecture change, verify:
 - [ ] Wave packets bind Prime Clock + $\log_{10}$ Clock + Tree Level.
 - [ ] Alternation holds across all three axes: (1) Two Trees, (2) R&J Partners, (3) $6 \times 60^\circ$ tier rotations around the 7th-tier centroid.
 - [ ] No continuous drift (autotune centroid snap) and no global answer loss (algebraic grammar nursery loss).
+---
+
+## 12. Bookends & the Task Ladder (Bryce's ruling, 2026-12-12)
+
+1. **No MLP end to end, and no conventional reader in the canonical machine.** Nothing in the pipeline may memorize the SQL cross
+   join of the Concept Tree and the Transformation Tree; a conventional reader (dot-product attention, residual stream) is not a
+   canonical component, not even as a front end.
+2. **The wave engine reads TYPED STRUCTURE only, never raw tokens.** The front bookend is the **Rainbow Prism** over structure: it
+   splits the input into spectral bands (coarse global structure → fine local identities) that the breaths walk coarse to fine. The exit
+   bookend is the inverse prism; Juliet (the exact symbolic solver) certifies.
+3. **The task ladder starts structure-native** (the relation-DSL depth split first). GSM8K returns only when a canonical, MLP-free
+   front bookend can turn prose into structure.
