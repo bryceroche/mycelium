@@ -98,3 +98,51 @@ All bars are grounded directly against the repo's real measured GSM8K ledger (`S
 4. **G5 Stability Policy:** A `G5` spread miss triggers a **3rd seed (`seed=2029`)** rather than declaring a mechanism failure.
 5. **Invalid-Execution Guard:** Any predicted wiring failing Juliet's symbolic validity check (`div-by-0`, `IndexError`, `None`) where gold is valid counts strictly as **WRONG (`0`)**.
 6. **Whiteboard Gate:** Parked organs (multi-couple, Pilot, active bus eviction, CRT wave arithmetic) stay parked unless a specific measured failure gives one of them a concrete job and a cutoff test.
+
+
+---
+
+## 4. Final Step Verdict (2026-12-11, Twinned Seeds `2026` & `2027` + `S3-Arch 2028` + `S3-Scratch 2026`)
+
+**Status:** **4/7 Pinned Bars PASS (`G3, G4, G5, G7`), 3/7 FAIL (`G1, G2, G6-coverage`)** — commit `a164338a` on `wave-v3`, pure tinygrad on AMD Radeon AI PRO R9700 (`DEV=PCI+AMD`, `JIT=2`, clean OS process per arm, final step `3,000` only).
+
+**Headline Scientific Finding (Kill Rule 2 Attribution — Honest Read):**
+1. **Curbing 72-epoch memorization more than DOUBLED real GSM8K-test exact answer accuracy (`4.45% → 9.34–9.74%` single-model, `12.94%` 3-model majority) and lifted `TEST_step_all` by `+6.1 to +6.9 pts` (`12.8% → 18.9–19.7%`)** — clearing `G3` (`≥16%`), `G4` (`≥8%`), `G5` (`0.18-pt` spread `≤ 2.5 pts`), and `G7` (`5.14×` lift, `AURC 0.703 vs 0.759`).
+2. **Regularization — NOT Wave V3 organs — earned the `TEST_step_all` / `TEST_ans` lift:** The plain regularized control **`S3-Ctrl`** (zero Wave V3 organs) achieved `TEST_step_all = 19.65%` and `TEST_ans = 9.34%`, vs. `S3-A` (`RomeoGSM`) at `18.89%` (`Wave - Ctrl = -0.76 pts`) and `9.74%` (`+0.40 pts`). `S3-A` gained `+1.20 pts` consistently on `M-Op` (`53.34% / 53.34%` vs `52.14%`) and `+5.3 pts` on `CFNAME_ans` (`24.0%` vs `18.7%`), but **`-0.29 pts` on `M-Ptr`** (`24.36%` vs `24.65%`). Per Kill Rule 2, credit goes strictly to regularization/capacity control, not Disjoint `Role ⊕ Clock` or Juliet certificates.
+3. **SOLE Pinned Panel A (`2026 + 2027 + 2028`) hit `50.00%` `TEST_ans` precision (`20/40`, nearly `2×` banked `AGREE` `26.2%` and `5.14×` single-model!)**, beating `G6`'s `35%` precision bar by `+15 pts`, **but missed `G6`'s `≥5.0%` coverage bar at `3.95%` (`40 / 1,012`, 11 items short)** → `G6 = FAIL` (unbent).
+4. **Why `G1` (`ORIG ≥ 80%`) and `G2` (`CFNAME ≥ 55%`) failed:** Because `ORIG`, `CFNUM`, and `CFNAME` are derived from `TRAIN` questions, `G1`/`G2` rewarded training memorization (`STU-TICK`: `ORIG 95.5%` → `TEST_ans 4.45%`) and were **anti-correlated with unseen `TEST` generalization** (`S3-Ctrl`: `ORIG 45.5%` → `TEST_ans 9.34%`; `S3-Arch`: `ORIG 56.0%` → `TEST_ans 8.30%`).
+
+### 4.1 Complete Final-Step Scoreboard (`steps = 3,000`, `bs = 64`, `dropout = 0.20`, `wd = 1e-2`)
+
+| Arm | Seed | Params | `ORIG_all` | `CFNUM_ans` | `CFNAME_ans` | `TEST_op` (`M-Op`) | `TEST_ptr` (`M-Ptr`) | `TEST_all` | `TEST_ans` (`n=1,012`) | **Raw GSM8K** (`×0.767`) | `TEST` Valid | `TEST` `AURC` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| *Banked `STU-TICK`* | *0 / 1* | *~1.20M* | *95.45%* | *55.55%* | *49.25%* | *46.10%* | *19.25%* | *12.80%* | *4.45%* | *3.41%* | *—* | *—* |
+| **`S3-Ctrl` (Plain Reg.)** | 2026 | 1,154,181 | 45.43% | 22.85% | 19.12% | 52.34% | 24.21% | **19.21%** | **8.40%** | 6.44% | 99.01% | 0.7827 |
+| **`S3-Ctrl` (Plain Reg.)** | 2027 | 1,154,181 | 45.48% | 23.05% | 18.29% | 51.94% | **25.09%** | **20.09%** | **10.28%** | **7.88%** | 99.51% | 0.7483 |
+| **`S3-A` (`RomeoGSM`)** | 2026 | 1,154,631 | 48.80% | 26.78% | 23.51% | **53.34%** | 24.74% | **18.98%** | **9.29%** | 7.13% | 98.91% | 0.7719 |
+| **`S3-A` (`RomeoGSM`)** | 2027 | 1,154,631 | 48.94% | 26.97% | 24.57% | **53.34%** | 23.98% | **18.80%** | **10.18%** | 7.81% | 99.01% | 0.7466 |
+| **`S3-Arch` (`ConvWave`)** | 2028 | 1,172,039 | 56.04% | 34.51% | 30.16% | 51.91% | 23.63% | 18.23% | 8.30% | 6.37% | 99.41% | 0.7886 |
+| **`S3-Scratch` (Diag.)** | 2026 | 1,019,463 | 36.73% | 19.58% | 15.80% | 42.23% | 13.35% | 8.02% | 3.36% | 2.58% | 98.02% | 0.9010 |
+
+### 4.2 SOLE Pinned Statistical Certification (`Panel A`: `S3-A 2026 + 2027 + S3-Arch 2028` on Single Raw `TEST`, `n=1,012`)
+- **Panel A 3/3 Unanimous Precision:** **`50.00%`** (`20 / 40`, `20` false accepts) vs. banked `AGREE` `26.19%` (**`+23.81 pts`**) and mean single-model `TEST_ans` `9.74%` (**`5.14×` lift**!).
+- **Panel A 3/3 Coverage:** **`3.95%`** (`40 / 1,012`, vs. `≥ 5.0%` bar → `G6 = FAIL`).
+- **Panel A Majority `TEST_ans`:** **`12.94%`** (raw GSM8K: **`9.93%`**), `AURC = 0.7032` (vs. single-model mean `0.7593`), `ECE = 0.0806`.
+- **Diagnostic `S3-Ctrl` 2-model panel (`2026 + 2027`):** `unanimous_prec = 30.08%` (`37 / 123`, `cov = 12.15%`, `AURC = 0.7404`).
+
+### 4.3 Pinned Bar & Mechanism Audit Summary
+
+| Bar / Read | Target | Observed (`S3-A` / `Panel A`) | Verdict |
+|---|---|---|---|
+| **G1: Fit & Valid-Exec** | `ORIG_all ≥ 80%` & `TEST valid ≥ 90%` | `ORIG 48.8% / 48.9%` (`TEST valid 98.9% / 99.0%`) | **FAIL** *(anti-aligned with TEST)* |
+| **G2: `CFNAME` Reading** | `CFNAME_ans ≥ 55%` & ratio `≥ 0.88` | `23.5% / 24.6%` (ratio `0.878 / 0.911`) | **FAIL** *(train-derived split)* |
+| **G3: `TEST_step_all`** | `≥ 16.0%` both seeds (vs `STU-TICK` `12.8%`) | **`18.98% / 18.80%`** (`S3-Ctrl`: `19.65%`, `Wave-Ctrl = -0.76 pts`) | **PASS** *(credit: regularization)* |
+| **M-Op / M-Ptr Reads** | Mechanism diagnostic vs `STU-TICK` & `S3-Ctrl` | `M-Op`: **`53.34%`** (`+1.20 vs Ctrl`, `+7.24 vs STU`); `M-Ptr`: `24.36%` (`-0.29 vs Ctrl`, `+5.11 vs STU`) | **Logged** |
+| **G4: `TEST_ans`** | `≥ 8.0%` both seeds (vs `STU-TICK` `4.45%`) | **`9.29% / 10.18%`** (raw `7.13% / 7.81%`; `S3-Ctrl`: `9.34%`) | **PASS** *(credit: regularization)* |
+| **G5: Seed Stability** | `|2026 - 2027| ≤ 2.5 pts` | **`0.18 pts`** (`18.98%` vs `18.80%`) | **PASS** |
+| **G6: SOLE Panel A Cert** | `prec ≥ 35.0%` AND `cov ≥ 5.0%` | **`prec = 50.00%`** (`PASS`), **`cov = 3.95%`** (`FAIL`, 11 items short) | **FAIL** *(coverage)* |
+| **G7: Panel A Lift** | `prec ≥ 3.0× single` & lower `AURC` | **`5.14×`** (`50.0%` vs `9.74%`), `AURC 0.703 vs 0.759` | **PASS** |
+
+### 4.4 Clear Next Lever (`Step 3D` — Data Expansion + Clean Test-Derived Counterfactuals)
+- Both `S3-Ctrl` and `S3-A` doubled `TEST_ans` via regularization alone and then hit the exact same **`~52–53%` `TEST_step_op` / `~24–25%` `TEST_step_ptr` / `~9.5%` `TEST_ans`** ceiling on `5,337` GSM8K-train questions (with `S3-Scratch` dropping to `3.36%` without student word states).
+- Architecture tuning on `5.3k` items is now clearly exhausted. The high-leverage next step is **Step 3D (Answer-Key-Gated Offline Data Expansion, 10-22 ruling)** — scaling training from `5.3k` to `30k–50k+` GSM8K-test-disjoint natural-language problems gated strictly by Juliet's exact symbolic execution, and moving counterfactual grading onto **TEST-derived** counterfactuals so `G1`/`G2` no longer confound memorization with generalization.
