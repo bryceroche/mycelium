@@ -39,3 +39,11 @@ Every registration, bar, verdict and ruling, chronological. If it isn't here it 
 - S3-PBTR (reflections, 59.7k params) TEST step_all 0.015 / 0.015, train loss 7.7–7.9; dense twin S3-PBTD 0.033 (loss 4.25) = S3-PBT
   (0.032): the sentence context bus changed nothing, so the starvation diagnosis was wrong. CR-2's EQUIVALENT is a floor effect.
   The pure skeleton has its own ceiling; suspects: bus crosstalk, the replaced state, magnitude discarded. `docs/V3_CANONICAL_BT_PREREG.md` §5.
+
+### 2026-12-12 14:17 -- AUTOPSY PINNED (zero-GPU): is bus CROSSTALK the pure skeleton's ceiling?
+- Read: banked S3-PBTD 2026 + S3-PBT 2026 checkpoints, TEST, teacher-forced. Pointer hit rate (pick in the gold valid set, active steps)
+  with the BUS read (as trained) vs a CLEAN read (same weights, each candidate scored directly against the query: Re<c_n, q>/P, the
+  bus's coherent term without cross terms; the breath's content read likewise direct). Also the bus logits' noise share
+  (1 − corr(bus, clean)^2).
+- Caveat stated before reading: the weights were trained WITH crosstalk, and an inference-time mechanism read can overstate (shtuka-RI).
+- PREDICTION: CROSSTALK BINDS iff clean − bus >= +0.05 pointer hit rate on both checkpoints. I predict YES (55%).
