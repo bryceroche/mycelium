@@ -128,3 +128,15 @@ a pass is suggestive, a miss is not a refutation. T-B1 is the real test: the loc
 - **READ (no claim):** every read points the same way and none clears its bar: the item's own type helps a little (+1 to +1.5 pts), and a wrong item's type (the placebo) **hurts** (below S3-Ctrl on every read). At n = 1,012 these sit at about one SE. The step type, delivered to the pointer query as a label, is a weak shared cause; most of the coupling stays in the items.
 - **§6 next form (named, not registered): the silhouette at the reader** -- segment and classify the step span before decoding, so the operand query is built from the classified span rather than from a type label. Must be built MLP-free (§7 disclosure).
 - **§9.2 fire rule:** SIL-B3 passed → **S3-SilT fires** (unit `silt`, queued under `.cache/gpu.lock` behind the shtuka arm).
+
+### 8.2 Spark 1 verdict (2026-12-12 11:47; `docs/artifacts/wave_v3_silt_verdict.json`): **T-B1 PASS (EQUIVALENT), T-B2 FAIL**
+
+| read | S3-Sil 2026 / 2027 | S3-SilT 2026 / 2027 |
+|---|---|---|
+| TEST_step_all | 0.2124 / 0.2026 | 0.1961 / 0.2066 |
+| k=0 P(M \| U=1) | 0.4782 / 0.4672 | 0.4456 / 0.4556 |
+| k=0 inverse-op (−, ÷) P(M \| U=1) | 0.6432 / 0.6433 (n 185 / 171) | 0.6118 / 0.6077 (n 170 / 181) |
+
+- **T-B1: PASS** (step_all −0.6 pts, P(M | U=1) −2.2 pts; bounds ±1.0 / ±2.5). Prediction PASS: right. The conjugate structure costs nothing measurable with 384 instead of 640 free phases.
+- **T-B2: FAIL** (inverse-op −3.4 pts; bar +5.0, and the sign is wrong). Prediction FAIL (underpowered, pinned): right.
+- **READ:** tying the inverse ops as conjugates is free but buys nothing; every SilT read sits slightly below S3-Sil, inside the equivalence bounds. With the phases near their random init (§8.1), "conjugate-structured random codes" and "independent random codes" serve the road equally. Spark 1 closes on this chassis; the lock's inverse-op structure would need a road where the phases actually train (a larger learning rate on the phases, or the reader-side form).
