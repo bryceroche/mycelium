@@ -212,6 +212,7 @@ if __name__ == "__main__":
     if key not in jits: jits[key] = TinyJit(step_fn)
     bt, idt = tens(arrs, ids); a = bt + [idt] + ([Pi] if Pi is not None else []) + ([Pm] if Pm is not None else [])
     lo = float(jits[key](*a).numpy())
+    if step % 500 == 0: print(f"[pure] {TAG} step {step} loss {lo:.4f} ({(time.time() - t0) / step:.3f} s/step, {len(jits)} JIT buckets)", flush=True)
     if step % 2000 == 0 or step == STEPS:
       s_, d_ = score(Pd, shallow, prng).mean(), score(Pd, deep, prng).mean()
       curve.append(dict(step=step, loss=lo, shallow=float(s_), deep=float(d_)))
