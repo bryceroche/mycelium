@@ -51,7 +51,7 @@ def _cosine_lr(step: int, total_steps: int, lr_max: float, lr_min: float, warmup
   return lr_min + 0.5 * (lr_max - lr_min) * (1.0 + math.cos(math.pi * min(1.0, prog)))
 
 
-def run_prep_step1(steps: int = 4000, seed: int = 2027) -> None:
+def run_prep_step1(steps: int = 6000, seed: int = 2027) -> None:
   """Train Step-1 HouseholderTransformTree once, verify B1 & unitarity, and freeze matrices for Step 2."""
   RESULTS_DIR.mkdir(parents=True, exist_ok=True)
   t0 = time.perf_counter()
@@ -85,7 +85,7 @@ def run_prep_step1(steps: int = 4000, seed: int = 2027) -> None:
       nll = -(logits.log_softmax(axis=-1) * y_oh_t).sum(axis=-1)
       ce_loss = (nll * tr_mask_t).sum() / tr_denom
       nur_loss, _ = compute_nursery_loss(model, simplex, out_all, mats, pa_oh, pm_oh, beta=12.0)
-      total = ce_loss + 0.5 * nur_loss
+      total = ce_loss + 1.0 * nur_loss
       total.backward()
       opt.step()
       Tensor.realize(total, ce_loss, nur_loss)
@@ -104,13 +104,16 @@ def run_prep_step1(steps: int = 4000, seed: int = 2027) -> None:
     return pa, pm
 
   print(f"[prep_step1] Training frozen Step-1 HouseholderTransformTree (seed={seed}, steps={steps}, dev={Device.DEFAULT})...", flush=True)
+  lr = 1e-2
   for step in range(1, steps + 1):
+    cur_lr = lr * 0.05 + 0.5 * (lr - lr * 0.05) * (1.0 + math.cos(math.pi * step / steps))
+    opt.lr.assign(Tensor([cur_lr], dtype=dtypes.float32)).realize()
     pa, pm = _sample_comm()
     tot, ce, nur = train_step(Tensor(pa), Tensor(pm))
-    if step % 1000 == 0 or step == steps:
+    if step % 1500 == 0 or step == steps:
       print(f"  step {step:4d}/{steps} | tot={float(tot.numpy()):.5f} ce={float(ce.numpy()):.5f} nur={float(nur.numpy()):.5f}", flush=True)
 
-  mats_np = model.materialize_all_matrices(hard_parity=True).numpy().astype(np.float32)
+  mats_np = model.all_matrices(hard_parity=True).numpy().astype(np.float32)
   # Verify held-out 1-hop accuracy & unitarity
   eye = np.eye(simplex.dim, dtype=np.float32)
   orth_errs = [float(np.linalg.norm(mats_np[op].T @ mats_np[op] - eye)) for op in range(spec.n_ops)]
@@ -174,9 +177,8 @@ def run_s2_a(seed: int, steps: int = 5000, batch_size: int = 128, lr_max: float 
   opt = AdamW(params, lr=lr_max, weight_decay=1e-4)
 
   @TinyJit
-  def train_step(toks: Tensor, ops: Tensor, lhs: Tensor, rhs: Tensor, lr_t: Tensor):
+  def train_step(toks: Tensor, ops: Tensor, lhs: Tensor, rhs: Tensor):
     with Tensor.train():
-      opt.lr.assign(lr_t)
       opt.zero_grad()
       loss = model.compute_loss(toks, ops, lhs, rhs)
       loss.backward()
@@ -189,12 +191,12 @@ def run_s2_a(seed: int, steps: int = 5000, batch_size: int = 128, lr_max: float 
   for step in range(1, steps + 1):
     idx = rng_batch.integers(0, n_tr, size=(batch_size,))
     lr_val = _cosine_lr(step - 1, steps, lr_max=lr_max, lr_min=1e-4, warmup=200)
+    opt.lr.assign(Tensor([lr_val], dtype=dtypes.float32)).realize()
     loss = train_step(
       Tensor(tr.tokens[idx, 0], dtype=dtypes.int32),
       Tensor(tr.gold_ops[idx], dtype=dtypes.int32),
       Tensor(tr.gold_lhs[idx], dtype=dtypes.int32),
       Tensor(tr.gold_rhs[idx], dtype=dtypes.int32),
-      Tensor([lr_val], dtype=dtypes.float32),
     )
     if step % 1000 == 0 or step == steps:
       print(f"  step {step:4d}/{steps} | loss={float(loss.numpy()):.5f} | lr={lr_val:.5f} | elapsed={time.perf_counter()-t0:.1f}s", flush=True)
@@ -283,9 +285,8 @@ def run_s2_b(seed: int, steps: int = 5000, batch_size: int = 128, lr_max: float 
   opt = AdamW(params, lr=lr_max, weight_decay=1e-4)
 
   @TinyJit
-  def train_step(toks: Tensor, slot_waves: Tensor, gold_y: Tensor, lr_t: Tensor):
+  def train_step(toks: Tensor, slot_waves: Tensor, gold_y: Tensor):
     with Tensor.train():
-      opt.lr.assign(lr_t)
       opt.zero_grad()
       loss = model.compute_loss(toks, slot_waves, gold_y)
       loss.backward()
@@ -298,11 +299,11 @@ def run_s2_b(seed: int, steps: int = 5000, batch_size: int = 128, lr_max: float 
   for step in range(1, steps + 1):
     idx = rng_batch.integers(0, n_tr, size=(batch_size,))
     lr_val = _cosine_lr(step - 1, steps, lr_max=lr_max, lr_min=1e-4, warmup=200)
+    opt.lr.assign(Tensor([lr_val], dtype=dtypes.float32)).realize()
     loss = train_step(
       Tensor(tr.tokens[idx, 0], dtype=dtypes.int32),
       Tensor(simplex.phi_np[tr.slot_vals[idx]], dtype=dtypes.float32),
       Tensor(tr.gold_y[idx], dtype=dtypes.int32),
-      Tensor([lr_val], dtype=dtypes.float32),
     )
     if step % 1000 == 0 or step == steps:
       print(f"  step {step:4d}/{steps} | loss={float(loss.numpy()):.5f} | lr={lr_val:.5f} | elapsed={time.perf_counter()-t0:.1f}s", flush=True)
@@ -422,7 +423,7 @@ def main() -> None:
   args = ap.parse_args()
 
   if args.arm == "prep_step1":
-    run_prep_step1(steps=4000, seed=2027)
+    run_prep_step1(steps=6000, seed=2027)
   elif args.arm == "e1_ind":
     run_e1_ind()
   elif args.arm == "S2_A":
