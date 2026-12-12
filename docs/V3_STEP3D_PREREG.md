@@ -229,4 +229,22 @@ The bar values below are for `G_max = 40k`. For 20k, the thresholds in brackets 
 
 - **Verdict on the Shtuka / Dancer Coupling Prediction:** **CONFIRMED (real coupling, partially inflated by cascade).** Roughly 20–30% of the naive positional OR (`3.8–4.1× → 3.0–3.3×`) came from downstream cascade/shift; the remaining **`OR = 3.1–3.2×` (`χ² ≈ 33, p < 10⁻⁸`) on single-leaf `k = 0` steps** (and `OR = 1.9–2.0×`, `p < 10⁻⁵` even under pointer-first leaf alignment) is genuine `U × M` coupling. Simultaneously, `P(M | U=1) ≈ 50%` at `k = 0` confirms Claude's point that `U1M0` (op right, pointers wrong) remains the largest single failure cell by volume.
 
+### 6.6 Claude cross-seed control on the k = 0 U × M coupling (2026-12-12, zero GPU; `scripts/eval_wave_v3_step3_ums_xseed.py`)
+
+Shared item difficulty also couples two legs: hard sentences are hard on both. Control: take U from one model and M from an **independently trained** model, on the same k = 0 steps (n = 1,012).
+
+| U from | M from | OR [95% CI] |
+|---|---|---|
+| Ctrl 2026 | Ctrl 2026 (within) | 3.00 [2.23, 4.05] |
+| Ctrl 2027 | Ctrl 2027 (within) | 3.32 [2.45, 4.51] |
+| A 2026 | A 2026 (within) | 2.89 [2.15, 3.90] |
+| Ctrl 2026 | Ctrl 2027 (cross) | 2.43 [1.82, 3.25] |
+| Ctrl 2027 | Ctrl 2026 (cross) | 2.33 [1.74, 3.10] |
+| A 2026 | Ctrl 2027 (cross) | 2.36 [1.77, 3.14] |
+| Ctrl 2026 | A 2027 (cross) | 2.20 [1.66, 2.93] |
+
+Per-leg reproducibility across seeds is high (U OR 25.5, M OR 12.4), so cross-model attenuation from seed noise is small.
+
+**Read:** the coupling is real, and **most of it (about three-quarters, on the log-odds scale) lives in the items**: texts whose operation is recognizable are texts whose operands are recognizable, for any model trained on this data. The residual within-model coupling is about 1.3× (3.15 / 2.35), and its CIs overlap the cross-model ones, so it is **not demonstrated** at n = 1,012. The shtuka-leg reading is supported as a property of the problem text, not (yet) as a shared cause inside the model.
+
 *(D0–D3 training verdicts appended after Bryce's "go" on `20k` vs. `5k` generation, `TCFNAME`/`TCFNUM` build, student-state precompute, and GPU fire word; §0–§5 untouched)*
