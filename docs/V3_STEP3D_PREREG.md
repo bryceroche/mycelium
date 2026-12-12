@@ -248,3 +248,11 @@ Per-leg reproducibility across seeds is high (U OR 25.5, M OR 12.4), so cross-mo
 **Read:** the coupling is real, and **most of it (about three-quarters, on the log-odds scale) lives in the items**: texts whose operation is recognizable are texts whose operands are recognizable, for any model trained on this data. The residual within-model coupling is about 1.3× (3.15 / 2.35), and its CIs overlap the cross-model ones, so it is **not demonstrated** at n = 1,012. The shtuka-leg reading is supported as a property of the problem text, not (yet) as a shared cause inside the model.
 
 *(D0–D3 training verdicts appended after Bryce's "go" on `20k` vs. `5k` generation, `TCFNAME`/`TCFNUM` build, student-state precompute, and GPU fire word; §0–§5 untouched)*
+
+## 7. Registration added 2026-12-12 (before any D read): the coupling ride-along and the silhouette pointer
+
+**7.1 Ride-along mechanism read (reported, not barred; zero extra GPU).** On every twinned D arm, report the k = 0 within/cross U × M ratio (`scripts/eval_wave_v3_ums_coupling_baseline.py` method: paired item bootstrap, 2,000 draws, seed 20261212) and P(M | U=1). The comparator is D0 = S3-Ctrl: ratio **1.33 [1.15, 1.54]**, P(M | U=1) **0.457 / 0.458**. **Prediction:** data raises both legs and the item-owned coupling, but **not** the model-owned ratio: D3's ratio stays inside [1.15, 1.54]. Data teaches the shadows; it does not build the shared cause.
+
+**7.2 Correction to §6.6 (Claude).** "Not demonstrated at n = 1,012" compared overlapping per-pair CIs, which is not a paired test. Paired and pooled, the model-owned coupling is 1.30 [1.17, 1.44] (S3-Ctrl alone 1.33 [1.15, 1.54]). It is real and small; the items own about three quarters of the coupling on the log scale. The §6.6 table and the rest of its read stand.
+
+**7.3 The silhouette road** is registered separately in `docs/V3_SILHOUETTE_PREREG.md` (natural data only, so §5's fence holds: no organ enters a D arm).

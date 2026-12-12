@@ -1,0 +1,83 @@
+# Wave V3 Silhouette Road: is the step type the shared cause of the two shtuka legs? (Pre-Registration)
+
+**Pinned:** 2026-12-12, before any S3-Sil / S3-SilP training or read. **Authors:** Claude (draft, code) · Bryce (the idea, the word: "word given for the whole queue").
+**Base:** the `S3-Ctrl` recipe exactly (`docs/V3_STEP3_PREREG.md`; `scripts/run_wave_v3_step3.py`): student word states, natural TRAIN 5,337, 3,000 steps, bs 64, dropout 0.20, wd 1e-2, label smoothing 0.05, lr 1e-3 → 5e-5 cosine.
+**Rule:** bars are read at the final step only, on seeds 2026 and 2027, and do not bend after the read.
+**Theory line served:** CLAUDE.md §8, "U-Net per cycle … the silhouette of the dancer (segment + classify) at the bottleneck", read with Bryce's 2026-12-12 reframe: *the silhouette is the shared cause the shadows come from*, not only a segment-and-classify readout; and §8 "phase binding is a network switch".
+
+---
+
+## 0. What is already measured (zero GPU, artifacts committed)
+
+- **The legs couple** (`docs/V3_STEP3D_PREREG.md` §6.5): at k = 0 (no cascade), op-correct (U) and pointers-correct (M) have OR ≈ 3.0–3.3.
+- **Most of it lives in the items** (§6.6): U from one model and M from an independently trained one still gives OR ≈ 2.4.
+- **A small model-owned share is real** (`scripts/eval_wave_v3_ums_coupling_baseline.py` → `docs/artifacts/wave_v3_ums_coupling_baseline.json`; paired item bootstrap, 2,000 draws, seed 20261212):
+  - pooled over S3-Ctrl + S3-A (4 within, 6 cross pairs): within/cross ratio **1.30 [1.17, 1.44]**, SE(log) 0.053.
+  - **S3-Ctrl alone (the comparator for this registration): 1.33 [1.15, 1.54]**, SE(log) 0.076; within OR 3.16, cross OR 2.38.
+  - **Correction to §6.6** (Claude's own read): "not demonstrated at n = 1,012" came from comparing overlapping per-pair CIs, which is not a paired test. The paired pooled read demonstrates a model-owned coupling of about 1.3×. It is small; the items still own about three quarters on the log scale.
+- **Why it is small, structurally** (`mycelium/wave_v3/romeo_gsm.py`, `decode_steps_from_mem`): the op logits and both pointer queries are read **in parallel** from the same decoder state `s`. The current step's op choice never reaches the pointer query (only the previous ops enter `s`). There is no road from "what kind of step is this" to "which operands go with it". Whatever coupling the model owns leaks through the shared `s`.
+- **The largest failure cell is U1M0** (op right, pointers wrong): S3-Ctrl P(M | U=1) at k = 0 is **0.457 / 0.458** (n(U=1) = 674 / 672, SE 1.9 pts per seed); P(M | U=0) is 0.219 / 0.203.
+
+## 1. The organ (built, CPU-verified; `mode="sil"`)
+
+**S3-Sil = S3-Ctrl + the silhouette road.** Each step's own committed type (hard argmax of its op logits, detached) rotates both pointer queries by a learned per-type phase, 64 complex planes per query (`sil_phi_a`, `sil_phi_b`, each N_OPS × 64). The type selects which phase channel of the keys the query can read: the switch. Keys are not rotated.
+- **Mandatory road (2026-09-08 law):** every pointer query passes through the rotation; there is no bypass and no gain. The per-type phases are initialized uniform on [−π, π], so the switch is ON from birth; removing it requires learning equal phases for all types.
+- **Hard and detached:** the same computation runs in training and at evaluation (no train/eval mismatch), and the pointer loss sends no gradient into the op head. Any coupling it creates runs forward, through the type, which is the hypothesis.
+- **Cost:** +640 parameters (1,154,181 → 1,154,821, +0.06%).
+- **CPU verification (2026-12-12):** the S3-Ctrl path is byte-identical (same param count as banked S3-Ctrl; same op logits for the same seed); the oracle override with the model's own type reproduces the default exactly; gradients reach the phases; the op head receives none from the pointers; the placebo differs.
+
+**S3-SilP (placebo, `mode="silp"`)**: identical, except the type comes from a **different item** in the batch (roll by one). Same parameters, same rotations, same statistics of types; no shared cause. It attributes any gain to the item's own type rather than to rotation capacity or regularization.
+
+## 2. Arms
+
+| Arm | Seeds | Role |
+|---|---|---|
+| S3-Ctrl | 2026, 2027 | **banked** comparator (`results/wave_v3_step3_S3_Ctrl_seed202{6,7}.json`); same recipe, same code path, not re-run |
+| **S3-Sil** | 2026, 2027 | the silhouette road |
+| **S3-SilP** | 2026 | placebo (attribution) |
+
+## 3. Reads (all on GSM8K TEST, n = 1,012, k = 0 steps, the §6.5 matcher `_match_step`)
+
+- **ratio(arm)** = exp(mean within-model log OR − mean cross-seed log OR), using the arm's two within pairs (U and M from the same model) and its two cross pairs (U from one seed, M from the other).
+- **Δ** = log ratio(S3-Sil) − log ratio(S3-Ctrl), with a paired item bootstrap (2,000 draws, seed 20261212).
+- **P(M | U=1)** per model at k = 0.
+- Standard: TEST_step_op, TEST_step_ptr, TEST_step_all, TEST_ans.
+
+## 4. Bars
+
+| Bar | Pass condition |
+|---|---|
+| **SIL-B1 shared cause** | ratio(S3-Sil) **≥ 1.60** AND the Δ bootstrap 95% lower bound **> 0** |
+| **SIL-B2 the right direction** | mean P(M \| U=1)(S3-Sil) − mean(S3-Ctrl) **≥ +4.0 pts**, AND both S3-Sil seeds above the S3-Ctrl mean |
+| **SIL-B3 non-inferiority** | mean TEST_step_all(S3-Sil) ≥ mean(S3-Ctrl) − 1.0 pt, AND mean TEST_step_ptr(S3-Sil) ≥ mean(S3-Ctrl) − 1.0 pt |
+| **SIL-B4 attribution** | P(M \| U=1)(S3-Sil 2026) − P(M \| U=1)(S3-SilP 2026) **≥ +3.0 pts** |
+
+**The claim "the step type is a shared cause that helps" needs B1 + B2 + B4, with B3 holding.**
+
+**Why B1 alone proves nothing (pinned before the read):** a hard type switch creates coupling mechanically. When the op is wrong, the query reads the wrong type's channel, so P(M | U=0) can fall, which raises the OR without helping anything. B2 (pointers improve where the type is right) and B4 (it is the item's own type) are the bars that carry the claim.
+
+**Arithmetic:** ratio SE(log) ≈ 0.076 per arm, so Δ's SE is about 0.1 or less (paired); 1.60 against the 1.33 comparator is a log gap of 0.185. B2: the SE of a two-seed mean difference is about 1.9 pts (less, paired on items), so +4.0 pts is about 2 SE, and the both-seeds clause guards a lucky seed (THE NUMBER law).
+
+**Honest prior:** B1 PASS (partly mechanical, as above). B3 PASS. **B2: lean FAIL.** Step 3 found no organ effect at this data scale (S3-A = S3-Ctrl), and 3S says data is the lever. A pass would be the first organ to move the U1M0 wall. B4 follows B2.
+
+## 5. Mechanism read (reported, not barred)
+
+- **The oracle silhouette:** decode S3-Sil with the **gold** op type as the silhouette (`sil_type` override) at k = 0, keeping its own pointers. Report P(M | oracle type) − P(M | own type) on k = 0 steps. **Prediction:** ≥ +5 pts. Near zero would mean the road is not used: the type does not condition the operands even when it is right.
+- Placebo ratio (one seed, within-model OR only), reported beside S3-Sil 2026 and S3-Ctrl 2026.
+
+## 6. Kill and next form (patience charter: a FAIL closes the form, never the line)
+
+- **B1 FAIL, or B2 < +1.0 pt** → the decoder-side op-type phase switch closes. **Next form (named, not registered):** the silhouette at the reader. Segment and classify the step span *before* decoding (the U-Net bottleneck form in CLAUDE.md §8), so that the operand query is built from the classified span rather than from a type label alone.
+- **B1 + B3 pass, B2 between +1.0 and +4.0** → a twin on seed 2028 before any claim.
+- **B2 passes, B4 fails** → the gain is rotation capacity or regularization, not the shared cause; reported as such.
+
+## 7. Scope fences
+
+- **Step 3D is untouched.** This registration runs on natural TRAIN only (the D0 data), so it neither enters nor contaminates the Step 3D data arms (`V3_STEP3D_PREREG.md` §5: "organs do not enter this step"). If D3 passes, re-reading the silhouette on the D3 data is a separate registration.
+- The diagnostic register (Goodhart fence) is unaffected: no coupling statistic enters any loss.
+
+---
+
+## 8. Verdict
+
+*(appended after the runs; §0–§7 untouched)*

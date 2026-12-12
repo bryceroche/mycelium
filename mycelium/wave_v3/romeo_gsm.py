@@ -204,11 +204,14 @@ class GSM8KPointerReader:
     dropout: float = 0.20,
     stu_dim: int = 2048,
   ):
-    assert mode in ("ctrl", "wave", "conv_wave")
+    assert mode in ("ctrl", "wave", "conv_wave", "sil", "silp")
     assert in_mode in ("stu", "scratch")
     self.mode = mode
     self.in_mode = in_mode
     self.use_wave = mode in ("wave", "conv_wave")
+    # Silhouette road (docs/V3_SILHOUETTE_PREREG.md): S3-Ctrl chassis + each step's committed op type rotates its pointer
+    # queries by a learned per-type phase (phase binding as a network switch). "silp" = placebo: the type comes from another item.
+    self.use_sil = mode in ("sil", "silp")
     self.d_model = d_model
     self.dropout = dropout
     self.clk_planes = d_model // 4  # 32 complex planes = 64 real dims (disjoint Clock half)
@@ -260,6 +263,10 @@ class GSM8KPointerReader:
     self.ks_w = _init_linear(d_model, d_model)
     self.const_keys = Tensor.normal(N_CONSTS, d_model, mean=0.0, std=0.05, dtype=dtypes.float32)
     self.ptr_scale = 1.0 / math.sqrt(float(d_model))
+    if self.use_sil:
+      # Mandatory road: per-type phases start spread over [-pi, pi], so the switch is ON from birth; no gain to vote down.
+      self.sil_phi_a = Tensor.uniform(N_OPS, d_model // 2, low=-math.pi, high=math.pi, dtype=dtypes.float32)
+      self.sil_phi_b = Tensor.uniform(N_OPS, d_model // 2, low=-math.pi, high=math.pi, dtype=dtypes.float32)
 
   def param_count(self) -> int:
     return int(sum(int(np.prod(p.shape)) for p in get_parameters(self)))
@@ -314,6 +321,7 @@ class GSM8KPointerReader:
     prev_certs: Tensor,     # (B, K, 3) float32: Juliet certificates (valid, is_int, is_nonneg) for step k-1
     consumed_tok: Tensor,   # (B, K, L) float32: tokens consumed before step k
     consumed_step: Tensor,  # (B, K, K) float32: steps consumed before step k
+    sil_type: Tensor | None = None,  # (B, K, N_OPS) one-hot override of the silhouette type (oracle read only)
   ) -> Tuple[Tensor, Tensor, Tensor]:
     """Return (op_logits (B, K, 5), ptr_a_logits (B, K, 219), ptr_b_logits (B, K, 219))."""
     b, l, d = mem.shape
@@ -332,6 +340,15 @@ class GSM8KPointerReader:
 
     qa = s @ self.qa_w  # (B, K, D)
     qb = s @ self.qb_w
+    if self.use_sil:
+      # The silhouette: this step's committed type (hard, detached: train == eval, no gradient from pointers into the op head).
+      if sil_type is None:
+        ar = _get_const("op_ar5s", np.arange(N_OPS, dtype=np.int32), mem.device, dtype=dtypes.int32)
+        sil_type = (op_logits.detach().argmax(axis=-1).unsqueeze(-1) == ar).cast(dtypes.float32)  # (B, K, 5)
+        if self.mode == "silp": sil_type = sil_type[1:].cat(sil_type[:1], dim=0)  # placebo: another item's types
+      ang_a, ang_b = sil_type @ self.sil_phi_a, sil_type @ self.sil_phi_b  # (B, K, D/2)
+      qa = _rotate_complex_pairs(qa, ang_a.cos(), ang_a.sin())
+      qb = _rotate_complex_pairs(qb, ang_b.cos(), ang_b.sin())
     kt = mem @ self.kt_w  # (B, L, D)
     ks = s @ self.ks_w    # (B, K, D)
     kc = self.const_keys.unsqueeze(0).expand(b, N_CONSTS, d)  # (B, 29, D)
