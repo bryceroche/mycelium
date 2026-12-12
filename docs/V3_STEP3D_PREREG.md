@@ -213,4 +213,20 @@ The bar values below are for `G_max = 40k`. For 20k, the thresholds in brackets 
 - **The coupling may be an alignment artifact.** Steps are scored by position k against gold. Once a model skips, inserts or reorders a step, every later step fails op AND pointer together, which inflates P(U & M) with no shared cause. Re-read on **k = 0 only** (first step, no cascade possible) and on aligned steps (match by gold op/operand set, not by index). If the OR stays ≈ 4 at k = 0, the coupling is real.
 - **The largest single failure cell is U1M0S1 (33%: op right, pointers wrong).** Binding is the bigger wall in mass. The read does not "validate" the 50:50 R:N split (that was pinned before the read); it is consistent with it.
 
-*(D0–D3 training verdicts appended after `20k` generation, `TCFNAME`/`TCFNUM` build, student-state precompute, and Bryce's GPU fire word; §0–§5 untouched)*
+### 6.5 Cascade-Free Shtuka-Leg (`U × M`) Artifact & Re-Read (2026-12-12, Zero GPU)
+
+- **Committed Artifacts:** Reproducible script `scripts/eval_wave_v3_step3_ums_8cell.py` + JSON artifacts at `docs/artifacts/wave_v3_umsx_cells.json` (git-tracked) and `results/wave_v3_umsx_cells.json` (local).
+- **Reduction to `2×2` (`U × M`):** Valid execution on emitted steps is `99.78–99.86%` across all 4 state arms (`S` is correct by construction via `JulietSymbolicExecutor`), reducing the 8-cell table cleanly to `U × M`.
+- **Decisive Cascade-Free Re-Read (`S3_Ctrl` `2026 / 2027` and `S3_A` `2026 / 2027`, `TEST` `n = 1,012`):**
+
+| View (`S3_Ctrl 2026 / 2027` — `S3_A 2026 / 2027`) | `n` | `P(M \| U=1)` | `P(M \| U=0)` | **Odds Ratio (`95% CI`)** | `χ² (1 df)` |
+|---|---:|---:|---:|---:|---:|
+| `emitted_positional` *(original, allows cascade)* | `3,581 / 3,565` | `36.7% / 38.7%` | `13.3% / 13.3%` | `3.79 / 4.12` *(S3-A: `3.16 / 3.52`)* | `243 / 278` |
+| **`k = 0` only, all items** *(ZERO cascade)* | `1,012` | **`45.7% / 45.8%`** | **`21.9% / 20.3%`** | **`3.00 [2.23, 4.05]` / `3.32 [2.45, 4.51]`** *(S3-A: `2.89 / 3.19`)* | **`54.3 / 63.0`** |
+| **`k = 0` single-leaf only** *(ZERO cascade + ZERO branch ambiguity)* | `531` | **`49.9% / 49.6%`** | **`24.2% / 23.3%`** | **`3.12 [2.10, 4.63]` / `3.24 [2.16, 4.86]`** *(S3-A: `2.82 / 3.10`)* | **`32.9 / 33.6`** |
+| **`k = 0` leaf-aligned (ptr-first)** *(strictest anti-bias control)* | `1,012` | **`46.8% / 46.1%`** | **`31.4% / 29.6%`** | **`1.92 [1.43, 2.57]` / `2.04 [1.51, 2.74]`** *(S3-A: `1.76 / 2.03`)* | **`19.5 / 22.6`** |
+| **`prefix_exact_aligned`** *(all prior steps `0..k-1` exact)* | `1,447 / 1,462` | **`49.8% / 52.4%`** | **`21.7% / 19.2%`** | **`3.59 [2.77, 4.64]` / `4.65 [3.56, 6.07]`** *(S3-A: `3.19 / 3.81`)* | **`100.4 / 138.9`** |
+
+- **Verdict on the Shtuka / Dancer Coupling Prediction:** **CONFIRMED (real coupling, partially inflated by cascade).** Roughly 20–30% of the naive positional OR (`3.8–4.1× → 3.0–3.3×`) came from downstream cascade/shift; the remaining **`OR = 3.1–3.2×` (`χ² ≈ 33, p < 10⁻⁸`) on single-leaf `k = 0` steps** (and `OR = 1.9–2.0×`, `p < 10⁻⁵` even under pointer-first leaf alignment) is genuine `U × M` coupling. Simultaneously, `P(M | U=1) ≈ 50%` at `k = 0` confirms Claude's point that `U1M0` (op right, pointers wrong) remains the largest single failure cell by volume.
+
+*(D0–D3 training verdicts appended after Bryce's "go" on `20k` vs. `5k` generation, `TCFNAME`/`TCFNUM` build, student-state precompute, and GPU fire word; §0–§5 untouched)*
