@@ -32,3 +32,24 @@ the state no longer reaches the score). Trivial result plan DEEP 0.855; NOTEBOOK
 - **PREDICTIONS:** RB-1 EQUIVALENT 40% / CARRY 30% / HURT 30%; RB-2 PASS 50%; RB-3 PASS 45%; RB-4 PASS 20%; RB-5 PASS 10%.
   Why modest: the bus fix restores the channel, not the content. The hard 24% need dataflow (which non-result factor determines v),
   and nothing in this form names it except what the waves can carry over 10 breaths.
+
+## 5. Verdict (2026-12-13 13:31; chain `rdb`; `docs/artifacts/rel_dsl_bus_verdict.json`)
+**RB-1 HURT (-0.426), RB-2 FAIL, RB-3 FAIL, RB-4 FAIL, RB-5 FAIL.** BUS s0 / s1: TRAIN 0.681 / 0.681, DEEP 0.429 / 0.471; result pick 0.768;
+per-var b0 0.997 / 0.994 -> b9 0.945 / 0.945. Indistinguishable from READY: the bus order was a real bug but not the binding constraint.
+Predictions: RB-1 HURT 30% hit; RB-2 FAIL 50% hit; RB-3 FAIL 55% hit; RB-4/5 FAIL hit.
+
+## 6. Autopsy: the readout, not the bus (zero-GPU; `scripts/autopsy_rel_dsl_plans.py`, `scripts/autopsy_rel_dsl_commit.py`;
+`docs/artifacts/rel_dsl_plan_autopsy.json`, `rel_dsl_commit_autopsy.json`)
+1. **The per-var gold sets are exact for execution:** a plan with every pick in `ok` always executes; never otherwise (0 exceptions).
+2. **Every arm peaks EARLY and decays; the pinned readout reads breath 9.** Problem execution per breath (TRAIN / DEEP):
+   READY s0 b1 1.000 / b3 0.789 -> b9 0.638 / 0.474; BUS s0 b1 1.000 / 0.699 -> 0.681 / 0.429; READYNW (no waves) b1 1.000 / b3 0.914
+   -> 0.936 / 0.855. Already-solved vars keep being re-scored; once their own descendants are known a non-gold factor looks "ready"
+   (circular readiness), the pick switches, and the plan acquires a cycle. The waves hurt at EVERY breath (NW is above both forms at each).
+3. **COMMIT-AT-FIRE readout (a var's pick frozen at the breath the notebook fires it; the forward's own fire rule):** 1.000 on every split
+   for READY s0/s1, BUS s0/s1 AND READYNW s0. Controls: untrained weights 0.809 TRAIN / 0.361 DEEP; uniformly random picks 0.872 / 0.434.
+   **Read: with the solver's readiness certificate and commit-at-fire, the rel-DSL is solved by forward chaining. The waves are not needed
+   (no-waves = 1.000) and the learned part is only "prefer a ready factor".** The pinned caveat (§1 of the READY prereg: the readiness
+   certificate is the solver's) made concrete: this rung, so posed, is a clean CSP, and the June law holds (on clean CSPs symbolic
+   search dominates; neural-guided clean-CSP search CLOSED).
+4. Consequence for the ladder: the rel-DSL with a readiness certificate cannot test the waves; a rung that does must withhold something
+   the executor cannot certify (the structure itself, i.e. the parse side), which the bookend ruling routes through a front bookend.

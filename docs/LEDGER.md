@@ -85,3 +85,9 @@ any unitary, keep magnitude, snap vs a frozen codebook. docs/V3_REL_DSL_READY_PR
 One change vs READY: bundle with magnitude kept, exclude self, conjugate unbind directly after the bundle (no unitary between), bind the
 factor anchor, RMS-normalize, then U_v; U_f removed. Snap deferred (no honest frozen codebook for var packets). Witnesses pass on CPU.
 Arms BUS s0/s1 vs banked READYNW s0; bars RB-1..5. docs/V3_REL_DSL_BUS_PREREG.md.
+
+### 2026-12-13 13:31 -- REL-DSL FORM 4 (BUS) VERDICT: RB-1 HURT, RB-2..5 FAIL; AUTOPSY: the readout, and the rung is a clean CSP
+BUS = READY to the third decimal (DEEP 0.429 / 0.471). Zero-GPU: every arm incl. no-waves executes TRAIN 1.000 at breath 1 and DECAYS
+(circular readiness re-scores solved vars into cycles; the pinned readout reads breath 9). Commit-at-fire readout = 1.000 on every split
+for all trained arms INCLUDING no-waves (untrained 0.361 / random 0.434 DEEP): with the solver's readiness certificate the rel-DSL is
+forward chaining; the waves are unneeded and hurt at every breath. The rung cannot test the waves as posed. docs/V3_REL_DSL_BUS_PREREG.md §5-6.
