@@ -33,6 +33,7 @@ STEPS = int(os.environ.get("RD_STEPS", "8000")); NB = int(os.environ.get("RD_NB"
 BATCH, LR, KREF = 64, 3e-4, 4
 assert FORM in ("PURE", "NOPRISM", "PLACEBO")
 TAG = f"PURE{'' if FORM == 'PURE' else '_' + FORM}_depth2c{COV:g}_s{SEED}"
+TAG = os.environ.get("RD_TAG", TAG)                 # smoke runs override (never clobber a run output)
 BANDS = (0.1, 1.0)                                   # decade edges on the normalized-Laplacian spectrum [0, 2]
 def n_bands_seen(b): return 1 + (3 * b) // NB        # NB=10: breaths 0-3 -> 1 band, 4-6 -> 2, 7-9 -> 3
 
@@ -73,11 +74,22 @@ def phasor(a): return a.cos(), a.sin()
 def refl(Pd, name, zr, zi):
   """unitary U = diag(e^{i alpha}) H_k ... H_1, H = I - 2 v v^H / |v|^2 (no dense matrix)."""
   for j in range(KREF):
-    vr, vi = Pd[f"{name}_vr"][j], Pd[f"{name}_vi"][j]
+    vr, vi = Pd[f"{name}_vr{j}"], Pd[f"{name}_vi{j}"]
+    c = 2.0 / ((vr * vr + vi * vi).sum() + 1e-6)
+    ar = (zr * vr + zi * vi).sum(-1, keepdim=True); ai = (zi * vr - zr * vi).sum(-1, keepdim=True)
+    zr, zi = (zr - c * (vr * ar - vi * ai)).contiguous(), (zi - c * (vr * ai + vi * ar)).contiguous()   # materialize: no fused recompute
+  return cmul(zr, zi, *phasor(Pd[f"{name}_al"]))
+
+
+def refl_adj(Pd, name, zr, zi):
+  """U^H z = H_1 ... H_k diag(e^{-i alpha}) z (each H is Hermitian)."""
+  ar_, ai_ = phasor(Pd[f"{name}_al"]); zr, zi = cmul(zr, zi, ar_, -ai_)
+  for j in reversed(range(KREF)):
+    vr, vi = Pd[f"{name}_vr{j}"], Pd[f"{name}_vi{j}"]
     c = 2.0 / ((vr * vr + vi * vi).sum() + 1e-6)
     ar = (zr * vr + zi * vi).sum(-1, keepdim=True); ai = (zi * vr - zr * vi).sum(-1, keepdim=True)
     zr, zi = zr - c * (vr * ar - vi * ai), zi - c * (vr * ai + vi * ar)
-  return cmul(zr, zi, *phasor(Pd[f"{name}_al"]))
+  return zr, zi
 
 
 def init_params(seed):
@@ -85,6 +97,14 @@ def init_params(seed):
   Pd = {"theta": u(RD.NID, P), "rho": u(3, P), "op": u(4, P), "flag": u(4, P), "known": u(P), "log_tau": Tensor([math.log(10.0)])}
   for n in ("uf", "uv", "up"):
     Pd[f"{n}_vr"], Pd[f"{n}_vi"], Pd[f"{n}_al"] = Tensor.randn(KREF, P), Tensor.randn(KREF, P), u(P)
+  Tensor.realize(*Pd.values())          # tinygrad: draws depend on REALIZE order -> pin them all here, in one call
+  # tinygrad: never slice rows of a parameter inside the step (each slice's grad is padded back to full shape and the pads fuse
+  # into one serial kernel: 300 of 343 ms per step). Same draws, stored one row per parameter.
+  rho = Pd.pop("rho")
+  for r in range(3): Pd[f"rho{r}"] = rho[r].contiguous().realize()
+  for n in ("uf", "uv", "up"):
+    vr, vi = Pd.pop(f"{n}_vr"), Pd.pop(f"{n}_vi")
+    for j in range(KREF): Pd[f"{n}_vr{j}"], Pd[f"{n}_vi{j}"] = vr[j].contiguous().realize(), vi[j].contiguous().realize()
   return Pd
 
 
@@ -104,7 +124,7 @@ def forward(Pd, bt, ids, Pi, Pm):
   B, V = vf.shape; F = fo.shape[1]
   C = [A, Rz, Mz]                                                     # (B, F, V) role incidence
   Cm = C if Pm is None else [Pm @ c for c in C]                       # message incidence (PLACEBO: relabelled factors)
-  rr, ri = phasor(Pd["rho"])                                          # (3, P)
+  rph = [phasor(Pd[f"rho{r}"]) for r in range(3)]; rr, ri = [a for a, _ in rph], [b for _, b in rph]   # 3 x (P,)
   # anchors (front bookend: structure -> phases)
   er, ei = phasor(onehot(ids, RD.NID) @ Pd["theta"])                  # (B, V, P) anonymous symbols
   vr0, vi0 = cmul(er, ei, *phasor(onehot(vf, 4) @ Pd["flag"]))
@@ -141,12 +161,13 @@ def forward(Pd, bt, ids, Pi, Pm):
     for r in range(3):
       ur_, ui_ = cmul(yr, yi, rr[r], -ri[r]); Ct = Cm[r].transpose(1, 2); gr = gr + Ct @ ur_; gi = gi + Ct @ ui_
     # pointer scores: (v, f) = Re< U_p(y_f * conj(rho_role) * conj(z~_v)), kappa > / P, summed over the roles v holds in f
+    # (exact identity: U_p is unitary, so the frozen code is pulled back once instead of pushing the (B,V,F,P) product forward)
+    kr_, ki_ = refl_adj(Pd, "up", KR.reshape(1, P), KI.reshape(1, P))
     lg = Tensor.zeros(B, V, F)
     for r in range(3):
       ur_, ui_ = cmul(yr, yi, rr[r], -ri[r])                          # (B, F, P)
-      pr, pi = cmul(ur_.unsqueeze(1), ui_.unsqueeze(1), tr_.unsqueeze(2), -ti_.unsqueeze(2))   # (B, V, F, P)
-      pr, pi = refl(Pd, "up", pr, pi)
-      s = (pr * KR + pi * KI).sum(-1) * (1.0 / P)
+      ar_, ai_ = cmul(ur_, ui_, kr_, -ki_)                            # u_f * conj(k')
+      s = (tr_ @ ar_.transpose(1, 2) + ti_ @ ai_.transpose(1, 2)) * (1.0 / P)   # (B, V, F)
       lg = lg + s * (C[r].transpose(1, 2) > 0).cast(dtypes.float)
     lg = lg * tau * pmf + (pmf - 1) * 1e4                            # pointers only over incident factors
     out.append(lg)
@@ -178,11 +199,31 @@ def tens(arrs, ids):
   return [Tensor(a.astype(np.int32)) if a.dtype in (np.int64, np.int32) else Tensor(a) for a in arrs], Tensor(ids.astype(np.int32))
 
 
-def score(Pd, items, prng, seed=0):
+EVAL_B = 256
+
+
+def pack(arrs, ids, Pi, Pm):
+  bt, idt = tens(arrs, ids); return bt + [idt] + ([Pi] if Pi is not None else []) + ([Pm] if Pm is not None else [])
+
+
+def unpack(a):
+  return list(a[:10]), a[10], (a[11] if FORM != "NOPRISM" else None), (a[-1] if FORM == "PLACEBO" else None)
+
+
+def make_eval(Pd):
+  @TinyJit
+  def fwd_last(*a):
+    bt, ids, Pi, Pm = unpack(a); return forward(Pd, bt, ids, Pi, Pm)[:, -1].contiguous().realize()
+  return fwd_last
+
+
+def score(fwd_last, items, prng, seed=0):
+  """fixed (EVAL_B, 24, 24) shapes -> one eval JIT; the last chunk is padded by repeating items (only real rows are graded)."""
   rng = np.random.default_rng(10_000 + seed); ok = []
-  for s0 in range(0, len(items), 256):
-    its = items[s0:s0 + 256]; arrs, ids = RD.batch(its, rng); bt, idt = tens(arrs, ids); Pi, Pm = extras(arrs, prng)
-    lg = forward(Pd, bt, idt, Pi, Pm)[:, -1].numpy(); ok += RD.score_plans(its, lg)
+  for s0 in range(0, len(items), EVAL_B):
+    its = items[s0:s0 + EVAL_B]; full = its + [its[k % len(its)] for k in range(EVAL_B - len(its))]
+    arrs, ids = RD.batch(full, rng, fixed=True); Pi, Pm = extras(arrs, prng)
+    lg = fwd_last(*pack(arrs, ids, Pi, Pm)).numpy()[:len(its)]; ok += RD.score_plans(its, lg)
   return np.asarray(ok)
 
 
@@ -192,10 +233,11 @@ if __name__ == "__main__":
   for t in params: t.requires_grad = True
   opt = AdamW(params, lr=LR, weight_decay=0.01); npar = sum(int(np.prod(t.shape)) for t in params)
   rng, prng = np.random.default_rng(SEED), np.random.default_rng(1000 + SEED)
-  jits = {}
+  fwd_last = make_eval(Pd)
 
+  @TinyJit
   def step_fn(*a):
-    bt, ids = list(a[:10]), a[10]; Pi = a[11] if FORM != "NOPRISM" else None; Pm = a[-1] if FORM == "PLACEBO" else None
+    bt, ids, Pi, Pm = unpack(a)
     with Tensor.train():
       opt.zero_grad(); lo = loss_fn(forward(Pd, bt, ids, Pi, Pm), bt[8], bt[9]); lo.backward()
       gn = Tensor.stack(*[(t.grad ** 2).sum() for t in params]).sum().sqrt(); coef = (1.0 / (gn + 1e-6)).minimum(1.0)
@@ -207,17 +249,14 @@ if __name__ == "__main__":
   print(f"[pure] {TAG} form {FORM} | train {len(train)} | shallow {len(shallow)} mid {len(mid)} deep {len(deep)} | params {npar} | P {P} NB {NB} | {Tensor.zeros(1).device}", flush=True)
   t0 = time.time(); curve = []
   for step in range(1, STEPS + 1):
-    its = [train[int(i)] for i in rng.integers(0, len(train), BATCH)]; arrs, ids = RD.batch(its, rng); Pi, Pm = extras(arrs, prng)
-    key = (arrs[0].shape[1], arrs[2].shape[1])
-    if key not in jits: jits[key] = TinyJit(step_fn)
-    bt, idt = tens(arrs, ids); a = bt + [idt] + ([Pi] if Pi is not None else []) + ([Pm] if Pm is not None else [])
-    lo = float(jits[key](*a).numpy())
-    if step % 500 == 0: print(f"[pure] {TAG} step {step} loss {lo:.4f} ({(time.time() - t0) / step:.3f} s/step, {len(jits)} JIT buckets)", flush=True)
+    its = [train[int(i)] for i in rng.integers(0, len(train), BATCH)]; arrs, ids = RD.batch(its, rng, fixed=True); Pi, Pm = extras(arrs, prng)
+    lo = float(step_fn(*pack(arrs, ids, Pi, Pm)).numpy())
+    if step % 500 == 0 or step == 20: print(f"[pure] {TAG} step {step} loss {lo:.4f} ({(time.time() - t0) / step:.3f} s/step cumulative)", flush=True)
     if step % 2000 == 0 or step == STEPS:
-      s_, d_ = score(Pd, shallow, prng).mean(), score(Pd, deep, prng).mean()
+      s_, d_ = score(fwd_last, shallow, prng).mean(), score(fwd_last, deep, prng).mean()
       curve.append(dict(step=step, loss=lo, shallow=float(s_), deep=float(d_)))
       print(f"[pure] {TAG} step {step} loss {lo:.4f} SHALLOW {s_:.3f} DEEP {d_:.3f} ({time.time() - t0:.0f}s)", flush=True)
-  S = {k: score(Pd, v, prng) for k, v in (("train", train), ("shallow", shallow), ("mid", mid), ("deep", deep))}
+  S = {k: score(fwd_last, v, prng) for k, v in (("train", train), ("shallow", shallow), ("mid", mid), ("deep", deep))}
   bydepth = {d: float(np.mean([o for o, t in zip(S["deep"], deep) if t["depth"] == d])) for d in range(5, 10) if any(t["depth"] == d for t in deep)}
   np.savez(f".cache/rel_dsl_{TAG}_P.npz", **{k: v.numpy() for k, v in Pd.items()})
   json.dump(dict(tag=TAG, form=FORM, seed=SEED, cov=COV, params=npar, steps=STEPS, P=P, NB=NB, curve=curve, engine="tinygrad",

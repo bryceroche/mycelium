@@ -45,3 +45,16 @@ unitaries; overfit -> the prism schedule and the anchors). Scope: 47 training st
 Prism bands sum to the identity on every real node set (max err 3.0e-08); all 3 forms: finite loss, live gradient on every parameter,
 no 2-D parameter with both dims > 32 (codebooks are 32 x 256 at most); the forms differ (PURE vs NOPRISM, PURE vs PLACEBO).
 **Params 18,177** (the comparator 742,976: 41x fewer).
+
+## 6. Engineering amendment (before any arm result; tinygrad speed, Bryce 12-12 "iron out the quirks up front")
+The first launch ran at 4.2 s/step (~37 h for the chain; one MEMVIOL under graph batching, relaunched with JIT=2). Stopped at step ~500
+(no score read). Fixes, each verified to compute the SAME function on CPU:
+1. Pointer score through the adjoint: Re<U_p(u * conj(t)), kappa> = Re<u * conj(t), U_p^H kappa> (U_p unitary), so the frozen code is
+   pulled back once instead of pushing a (B,V,F,P) product through the reflections: logits |d| 1.2e-6, grads 8.7e-6 rel; 1451 -> 75
+   GFLOP/step.
+2. Fixed 24 x 24 shapes (one train JIT, one eval JIT at batch 256): padding inert (|d| = fp32 summation order, 1e-7..1e-6 per breath,
+   plus notebook argmax near-ties at random init).
+3. Parameter rows stored as separate parameters (rho, reflection vectors): a row slice's grad is padded to full shape and the pads fuse
+   into one serial kernel (300 of 343 ms). Init draws pinned by one realize call at creation (tinygrad draws depend on realize order);
+   logits identical, grads 4.5e-7 rel vs the stacked form at the same draws.
+Result: 0.22 s/step device (19x). Engine, data, loss, bars unchanged. Logging: progress every 500 steps.

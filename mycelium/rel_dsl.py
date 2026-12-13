@@ -120,12 +120,12 @@ def encode(t):
 DIMS = ["V", "V", "F", "F", "FV", "FV", "FV", "VF", "VF", "V"]
 
 
-def batch(items, rng, bucket: int = 8):
+def batch(items, rng, bucket: int = 8, fixed: bool = False):
   """-> (arrays [vf vm fo fm A Rz Mz pm tg dv], ids): same symbol draws as the harness (rng.permutation(NID)[:VMAX] per item)."""
   E = [encode(t) for t in items]
   ids = np.stack([rng.permutation(NID)[:VMAX] for _ in items])
   nv = int(max(np.nonzero(e[1])[0].max() for e in E)) + 1; nf = max(len(t["facs"]) for t in items)
-  NV, NF = -(-nv // bucket) * bucket, -(-nf // bucket) * bucket
+  NV, NF = (VMAX, FMAX) if fixed else (-(-nv // bucket) * bucket, -(-nf // bucket) * bucket)   # fixed: one shape = one JIT
   cut = {"V": nv, "F": nf}; tgt = {"V": NV, "F": NF}; out = []
   for k, d in enumerate(DIMS):
     a = np.stack([e[k][tuple(slice(None, cut[c]) for c in d)] for e in E])
