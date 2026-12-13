@@ -131,3 +131,37 @@ Before proposing or promoting any BT architecture change, verify:
    bookend is the inverse prism; Juliet (the exact symbolic solver) certifies.
 3. **The task ladder starts structure-native** (the relation-DSL depth split first). GSM8K returns only when a canonical, MLP-free
    front bookend can turn prose into structure.
+
+---
+
+## 13. The Hexagon Rule: Three Bipartite Axes & the Squishy-Toy Rebound (Bryce, 2026-12-12)
+
+Design rule (builds; the bars still claim). Each of the three core axes is a **bipartite graph**: edges only BETWEEN its two sides,
+never inside one.
+
+1. **Concept Tree ↔ Transformation Tree.** Concepts bind only to transformations, never concept-to-concept. In a structure-native
+   task this IS the factor graph (quantities on one side, operations on the other); messages go var → factor → var only.
+2. **Romeo ↔ Juliet.** Strict alternation: the neural proposal hands to the exact solver, the solver writes back to the notebook,
+   and the next breath reads it. The 5-couple square dance is a rotating bipartite matching (no pair keeps a private channel).
+3. **Two of three per rotation.** Each breath opens exactly two of the three core concepts (U/M/S; in the rel-DSL, the three role
+   channels argument / result / minuend): a pair, never the triangle (an odd cycle is not bipartite: it frustrates).
+
+**Why hexagons.** Three yes/no axes form a cube. Seen down its long diagonal (the §7 anchor, "shoulders to the fall line") the two
+end corners sit at the center and the other six form a regular hexagon, whose corners alternate parity (one axis on / two axes
+on). Walking the hexagon flips exactly ONE axis per breath; an even cycle never collides with itself. 6 corners × 60° = one
+turn of the six breaths (the T6 gears). The §7 ring U → UM → M → MS → S → SU is exactly this walk.
+
+**The anti-MLP clause.** An MLP layer is also a bipartite graph, but a COMPLETE and STATIC one: every left node wired to every
+right node with its own private learned weight W_ij. That N × M grid is the memorized cross join. A canonical bipartite graph
+must be **sparse and problem-given** (the edges come from the input structure, a new wiring every problem) with **shared maps on
+every edge** (the same reflections and phase binding everywhere; no per-edge or per-pair private weight). A complete bipartite
+layer with private weights is an MLP, whatever it is called.
+
+**The squishy-toy rebound.** Each breath the workspace is squeezed and must bounce back to its rest shape: the state is REPLACED,
+rebuilt from its rest-shape anchor bound with the notebook and the incoming messages; the only thing that carries over is what
+the notebook stamped. (Not R² = I: one reflection is an involution, a chain of reflections and a phase is not.) Measurable: each
+state's distance from its anchor per breath relaxes back, rather than drifting, while the knowns accumulate in the notebook.
+
+**Open (Bryce's to decide):** whether the hexagon's cube is §7's U/M/S cube, or the cube of the three bipartite axes above
+(trees / R&J / role pair) with breath b flipping one of those three. First test: the 2-of-3 role-channel hexagon schedule on
+the rel-DSL engine, against the baseline in docs/V3_REL_DSL_PURE_PREREG.md.
