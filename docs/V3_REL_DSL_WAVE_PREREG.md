@@ -28,3 +28,19 @@ WAVE s0, WAVE s1, WAVENW s0. Reference points: trivial result plan DEEP 0.855; r
 - **PREDICTIONS:** RW-0 PASS 80%; RW-1 PASS 25%; RW-2 PASS 25%; RW-3 PASS 35%; RW-4 PASS 8%.
   Why low: forms 1-4 never showed the learned content route beating a frozen rule; the honest bus is untested without the crutch, and
   the known-code is bound with each var's anonymous state (readiness is not linearly readable off a bundle without unbinding it).
+
+## 5. Verdict (2026-12-13 15:10; chain `rdw`; `docs/artifacts/rel_dsl_wave_verdict.json`)
+**RW-0 PASS (control = 0.855 exactly); RW-1 FAIL; RW-2 FAIL; RW-3 FAIL; RW-4 FAIL.**
+
+| arm | TRAIN | SHALLOW | MID | DEEP | d5 | d6 | d7 | d8 | d9 |
+|---|---|---|---|---|---|---|---|---|---|
+| WAVE s0 | 0.936 | 0.956 | 0.866 | 0.830 | 0.849 | 0.823 | 0.743 | 0.571 | 0.500 |
+| WAVE s1 | 0.936 | 0.961 | 0.865 | 0.832 | 0.853 | 0.818 | 0.757 | 0.571 | 0.250 |
+| WAVENW s0 | 0.936 | 0.935 | 0.872 | 0.855 | 0.865 | 0.855 | 0.814 | 0.714 | 0.500 |
+
+Predictions: RW-0 PASS 80% hit; RW-1 FAIL 75% hit; RW-2 FAIL 75% hit; RW-3 FAIL 65% hit; RW-4 FAIL hit.
+**Read.** The first form where the waves do not wreck the fit (TRAIN = the control's 0.936; forms 3-4 lost 0.25-0.30), and a depth gradient
+consistent on both seeds (unbarred; reported, not claimed): SHALLOW (depth <= 2, held out) +0.021 / +0.026 over the control, DEEP -0.025 /
+-0.023, the loss growing with depth (d7 -0.06, d8 -0.14). The waves learned something real at the training depth that does not extend: a
+length-generalization failure, the opposite of the BT's purpose. Open (zero-GPU next): which SHALLOW items are gained and which DEEP items
+are lost, and whether the gain is known-ness propagation or the breath-varying search the prereg flagged (§2).

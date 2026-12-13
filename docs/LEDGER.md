@@ -95,3 +95,8 @@ forward chaining; the waves are unneeded and hurt at every breath. The rung cann
 ### 2026-12-13 -- REL-DSL FORM 5 (THE WAVES CARRY READINESS) PINNED before any run (Bryce's word)
 Bus-honest breath + commit-at-fire in the forward; the readiness term removed (the executor certifies commits, never names what will be
 ready). Arms WAVE s0/s1 + control WAVENW s0; bars RW-0..4 (RW-1: DEEP >= WAVENW + 0.020 both seeds). docs/V3_REL_DSL_WAVE_PREREG.md.
+
+### 2026-12-13 15:10 -- REL-DSL FORM 5 (WAVE) VERDICT: RW-0 PASS, RW-1..4 FAIL
+WAVE DEEP 0.830 / 0.832 vs control 0.855 (= trivial); TRAIN 0.936 = control (first form whose waves do not wreck the fit). Unbarred, both
+seeds: SHALLOW +0.021 / +0.026 over the control, DEEP -0.025 / -0.023, loss growing with depth (d8 -0.14): the waves learn something at
+training depth that does not extend. docs/V3_REL_DSL_WAVE_PREREG.md §5.
