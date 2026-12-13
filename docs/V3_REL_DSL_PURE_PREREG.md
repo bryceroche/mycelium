@@ -58,3 +58,18 @@ The first launch ran at 4.2 s/step (~37 h for the chain; one MEMVIOL under graph
    into one serial kernel (300 of 343 ms). Init draws pinned by one realize call at creation (tinygrad draws depend on realize order);
    logits identical, grads 4.5e-7 rel vs the stacked form at the same draws.
 Result: 0.22 s/step device (19x). Engine, data, loss, bars unchanged. Logging: progress every 500 steps.
+
+## 7. VERDICT (2026-12-13; docs/artifacts/rel_dsl_pure_verdict.json): RP-1 FAIL, RP-2 FAIL, RP-3 FAIL, RP-4 EQUIVALENT
+| arm | TRAIN | SHALLOW | MID | DEEP |
+|---|---|---|---|---|
+| PURE s0 | 0.340 | 0.258 | 0.121 | 0.013 |
+| PURE s1 | 0.340 | 0.273 | 0.124 | 0.013 |
+| NOPRISM s0 | 0.362 | 0.318 | 0.114 | 0.013 |
+| PLACEBO s0 | 0.298 | 0.279 | 0.106 | 0.017 |
+Trivial result plan DEEP 0.855; NOTEBOOK BT 0.953 / 0.986. The engine does not fit its own 47 training structures (TRAIN 0.34).
+**Autopsy (zero-GPU, PURE s0 checkpoint):** per-var correct 0.74 TRAIN / 0.64 DEEP, but it picks the factor the var is the RESULT of
+only 0.56 of the time with ~1.8 candidates per var (≈ chance) although that factor is gold for 0.76 / 0.83. Breath 0 ≈ breath 9
+(the breaths add nothing). Reading: a REPRESENTABILITY gap: every score is a product of content phases, and the factor's anchor (a
+bundle of freshly drawn symbol phases) multiplies through, so there is no route for an input-independent preference such as "the
+result role wins". Per the representability law the next form opens the route structurally (e.g. a per-role score term against a
+frozen code), it does not add training. Predictions were RP-1 PASS 50% (missed), RP-2 FAIL 70%, RP-3 PASS 55% (missed).

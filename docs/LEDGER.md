@@ -62,3 +62,6 @@ Every registration, bar, verdict and ruling, chronological. If it isn't here it 
   factor graph by phase binding, Householder unitaries, replaced state, notebook + prime stamps, the graph-Fourier prism in decade
   bands, 18,177 params). Arms PURE s0/s1, NOPRISM s0, PLACEBO s0; bars RP-1..4 vs the trivial floor (DEEP 0.855) and the banked
   NOTEBOOK BT (0.9534 / 0.9858). `docs/V3_REL_DSL_PURE_PREREG.md`.
+
+### 2026-12-13 07:54 -- REL-DSL PURE ENGINE VERDICT: RP-1/2/3 FAIL, RP-4 EQUIVALENT
+DEEP 0.013 (both seeds) vs trivial 0.855; TRAIN 0.34 on 47 structures. Autopsy: result-role pick 0.56 at ~1.8 candidates (chance); breaths add nothing. Representability gap (no route for a content-independent role preference: the anchor binding scrambles it). A FAIL closes this form, not the line. docs/V3_REL_DSL_PURE_PREREG.md §7.
