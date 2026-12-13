@@ -65,3 +65,6 @@ Every registration, bar, verdict and ruling, chronological. If it isn't here it 
 
 ### 2026-12-13 07:54 -- REL-DSL PURE ENGINE VERDICT: RP-1/2/3 FAIL, RP-4 EQUIVALENT
 DEEP 0.013 (both seeds) vs trivial 0.855; TRAIN 0.34 on 47 structures. Autopsy: result-role pick 0.56 at ~1.8 candidates (chance); breaths add nothing. Representability gap (no route for a content-independent role preference: the anchor binding scrambles it). A FAIL closes this form, not the line. docs/V3_REL_DSL_PURE_PREREG.md §7.
+
+### 2026-12-13 09:19 -- REL-DSL FORM 2 (ROLE route) VERDICT: RR-1/2/3 FAIL as pinned
+DEEP 0.013 -> 0.451 / 0.432; TRAIN 0.68 / 0.70; per-var 0.95; trivial 0.855 still ahead. RR-1 pick clause was mis-pinned (perfect model picks the result factor 0.758; seeds 0.768); fails on TRAIN anyway. Breaths still add nothing: known-ness has no route to the score (form 1 disease, second organ). Next: a readiness route. docs/V3_REL_DSL_ROLE_PREREG.md §4.
