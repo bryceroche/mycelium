@@ -68,3 +68,9 @@ DEEP 0.013 (both seeds) vs trivial 0.855; TRAIN 0.34 on 47 structures. Autopsy: 
 
 ### 2026-12-13 09:19 -- REL-DSL FORM 2 (ROLE route) VERDICT: RR-1/2/3 FAIL as pinned
 DEEP 0.013 -> 0.451 / 0.432; TRAIN 0.68 / 0.70; per-var 0.95; trivial 0.855 still ahead. RR-1 pick clause was mis-pinned (perfect model picks the result factor 0.758; seeds 0.768); fails on TRAIN anyway. Breaths still add nothing: known-ness has no route to the score (form 1 disease, second organ). Next: a readiness route. docs/V3_REL_DSL_ROLE_PREREG.md §4.
+
+### 2026-12-13 11:24 -- REL-DSL FORM 3 (READY route + no-waves control) VERDICT: RD-1/2/3 FAIL, RD-4 HURT
+READY DEEP 0.473 / 0.449, TRAIN 0.64 / 0.72; READYNW (pointer score zeroed) = the trivial result plan EXACTLY on every split and depth
+(TRAIN 0.936, DEEP 0.855). Waves on = -0.383 DEEP and -0.30 TRAIN: the learned content score is active noise, and per-var accuracy falls
+across breaths (0.99 -> 0.94). Readiness adds nothing beyond the result plan (the executor already fires in readiness order). Next:
+zero-GPU autopsy of the content score (scale census, non-result gold ranking per breath, bounce-back). docs/V3_REL_DSL_READY_PREREG.md §4.
