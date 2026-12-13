@@ -162,6 +162,13 @@ rebuilt from its rest-shape anchor bound with the notebook and the incoming mess
 the notebook stamped. (Not R² = I: one reflection is an involution, a chain of reflections and a phase is not.) Measurable: each
 state's distance from its anchor per breath relaxes back, rather than drifting, while the knowns accumulate in the notebook.
 
-**Open (Bryce's to decide):** whether the hexagon's cube is §7's U/M/S cube, or the cube of the three bipartite axes above
-(trees / R&J / role pair) with breath b flipping one of those three. First test: the 2-of-3 role-channel hexagon schedule on
-the rel-DSL engine, against the baseline in docs/V3_REL_DSL_PURE_PREREG.md.
+**Macro and micro (Bryce, 2026-12-12; settles which cube).**
+- **MACRO = the 6-breath hexagon = §7's U/M/S cube.** One corner per breath, 60° per breath around the Tier-7 (UMS) anchor:
+  U → UM → M → MS → S → SU. Exactly one of U/M/S flips per breath.
+- **MICRO = the two fast bipartite axes, inside EVERY breath**, on whichever U/M/S corner is active: Concept ↔ Transformation
+  (var → factor → var) and Romeo ↔ Juliet (propose → certify → write back). Never on the slow ring: Romeo would go breaths without
+  handing off to Juliet, and the ping-pong breaks.
+- As built in the rel-DSL engine: the micro axes run every breath (bipartite message half-steps, then the notebook fires): three
+  beats, not yet the §8 four-beat cycle. The macro ring is NOT built yet; its first test maps the three role channels (argument /
+  result / minuend) onto the 2-of-3 corners as a structure-native PROXY for U/M/S (the rel-DSL has no Understand/Model/Solve), against
+  the baseline in docs/V3_REL_DSL_PURE_PREREG.md.
