@@ -31,7 +31,7 @@ from mycelium.wave_v3.pure_bt import prime_stamp_angles
 FORM = os.environ.get("RD_FORM", "PURE"); SEED = int(os.environ.get("RD_SEED", "0")); COV = float(os.environ.get("RD_COV", "0.03125"))
 STEPS = int(os.environ.get("RD_STEPS", "8000")); NB = int(os.environ.get("RD_NB", "10")); P = int(os.environ.get("RD_P", "256"))
 BATCH, LR, KREF = 64, 3e-4, 4
-assert FORM in ("PURE", "NOPRISM", "PLACEBO")
+assert FORM in ("PURE", "NOPRISM", "PLACEBO", "ROLE")   # ROLE = PURE + per-role score term vs the frozen code (form 2)
 TAG = f"PURE{'' if FORM == 'PURE' else '_' + FORM}_depth2c{COV:g}_s{SEED}"
 TAG = os.environ.get("RD_TAG", TAG)                 # smoke runs override (never clobber a run output)
 BANDS = (0.1, 1.0)                                   # decade edges on the normalized-Laplacian spectrum [0, 2]
@@ -105,6 +105,8 @@ def init_params(seed):
   for n in ("uf", "uv", "up"):
     vr, vi = Pd.pop(f"{n}_vr"), Pd.pop(f"{n}_vi")
     for j in range(KREF): Pd[f"{n}_vr{j}"], Pd[f"{n}_vi{j}"] = vr[j].contiguous().realize(), vi[j].contiguous().realize()
+  if FORM == "ROLE":
+    for r in range(3): Pd[f"rb{r}"] = u(P).realize()   # drawn after the PURE draws: PURE's init is unchanged
   return Pd
 
 
@@ -168,6 +170,7 @@ def forward(Pd, bt, ids, Pi, Pm):
       ur_, ui_ = cmul(yr, yi, rr[r], -ri[r])                          # (B, F, P)
       ar_, ai_ = cmul(ur_, ui_, kr_, -ki_)                            # u_f * conj(k')
       s = (tr_ @ ar_.transpose(1, 2) + ti_ @ ai_.transpose(1, 2)) * (1.0 / P)   # (B, V, F)
+      if FORM == "ROLE": s = s + (Pd[f"rb{r}"].cos() * KR + Pd[f"rb{r}"].sin() * KI).sum() * (1.0 / P)   # b_r vs frozen kappa
       lg = lg + s * (C[r].transpose(1, 2) > 0).cast(dtypes.float)
     lg = lg * tau * pmf + (pmf - 1) * 1e4                            # pointers only over incident factors
     out.append(lg)

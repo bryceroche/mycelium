@@ -1,0 +1,21 @@
+# rel-DSL pure engine, form 2: the ROLE route (pinned before any run, 2026-12-13 07:59; Bryce: "word given!")
+
+**Diagnosis under test** (docs/V3_REL_DSL_PURE_PREREG.md §7): the pure engine has no route for a content-independent preference
+(result-role pick 0.56 at ~1.8 candidates = chance; TRAIN 0.34). Representability law: open the route structurally, add no training.
+
+## 1. The change (one, nothing else)
+Form ROLE = PURE + a per-role score term against the frozen code: b_r = Re< e^{i phi_r}, kappa > / P (phi_r a learned phase vector per
+role: argument / result / minuend; 3 x 256 = 768 params). The pointer logit becomes tau * sum_r [v holds role r in f] (s_r(v, f) + b_r).
+A learned phase meets only a frozen code (canonical). Everything else as PURE (prism on, same data / loss / steps / lr / seeds).
+
+## 2. Bars (`scripts/eval_rel_dsl_role_verdict.py`)
+- **RR-1 THE DIAGNOSIS:** TRAIN >= 0.80 on BOTH seeds AND the result-role pick rate on TRAIN derived vars >= 0.90 on both (was 0.34 /
+  0.56). FAIL = the diagnosis is wrong (the gap is elsewhere).
+- **RR-2 BEYOND THE PRIOR:** DEEP >= 0.905 on both seeds (the trivial result plan 0.855 + 0.050): the content route adds to the role prior.
+- **RR-3 PARITY:** mean DEEP >= 0.9496 (NOTEBOOK BT 0.9696 - 0.020).
+- Reported: SHALLOW / MID / DEEP by depth, breath-0 vs breath-9 per-var accuracy (do the breaths work?).
+- **PREDICTIONS:** RR-1 PASS 75%; RR-2 FAIL 65%; RR-3 FAIL 85%.
+
+## 3. CPU gate (PASS)
+PURE's init draws unchanged under ROLE (rb0..2 drawn after); params 18,945; live grads on every parameter except rho2 / rb2 (the
+minuend role): a DATA fact, not a bug: 0 sub factors in TRAIN / SHALLOW / DEEP, 1 in MID; the role is idle in every form.
