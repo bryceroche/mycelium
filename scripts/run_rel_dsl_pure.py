@@ -31,17 +31,19 @@ from mycelium.wave_v3.pure_bt import prime_stamp_angles
 FORM = os.environ.get("RD_FORM", "PURE"); SEED = int(os.environ.get("RD_SEED", "0")); COV = float(os.environ.get("RD_COV", "0.03125"))
 STEPS = int(os.environ.get("RD_STEPS", "8000")); NB = int(os.environ.get("RD_NB", "10")); P = int(os.environ.get("RD_P", "256"))
 BATCH, LR, KREF = 64, 3e-4, 4
-assert FORM in ("PURE", "NOPRISM", "PLACEBO", "ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW")
+assert FORM in ("PURE", "NOPRISM", "PLACEBO", "ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW", "WB")
 # ROLE = PURE + per-role score term vs the frozen code (form 2); READY = ROLE + the readiness route (form 3: the notebook's certified
 # "k of this factor's other vars are known" scored vs the frozen code); READYNW = READY with the wave content score off (control)
 # BUS = READY with a bus-honest breath (form 4, docs/V3_REL_DSL_BUS_PREREG.md): bind role -> bundle (magnitude kept) -> exclude self ->
 # conjugate unbind BEFORE any unitary -> bind the factor anchor -> RMS-normalize -> U_v. The 12-13 autopsy: as built, U_f sat between
 # the role bind and its conjugate unbind, so the unbind recovered nothing (0.055 = the random floor vs 1.00 for the honest bundle).
-ROLES, READY, BUS = FORM in ("ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW"), FORM in ("READY", "READYNW", "BUS"), FORM in ("BUS", "WAVE", "WAVENW")
+ROLES, READY, BUS = FORM in ("ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW", "WB"), FORM in ("READY", "READYNW", "BUS"), FORM in ("BUS", "WAVE", "WAVENW", "WB")
 # WAVE = form 5 (docs/V3_REL_DSL_WAVE_PREREG.md): the bus-honest breath + COMMIT-AT-FIRE (a var's pick freezes at the breath the notebook
 # fires it), NO readiness term: which factor is ready must travel as waves. WAVENW = WAVE with the wave content score off (control).
-WRITEBACK = os.environ.get("RD_WRITEBACK", "0") == "1"   # diagnostic switch (default off; training forms never set it)
-COMMIT, NOWAVES = FORM in ("WAVE", "WAVENW"), FORM in ("READYNW", "WAVENW")
+# WB = form 6 (docs/V3_REL_DSL_WB_PREREG.md): WAVE + WRITE-BACK trained (a fired var's flag is rewritten as KNOWN in the anchors each
+# breath: the executor writes a derived fact in the givens' format). RD_WRITEBACK=1 = the same switch for inference diagnostics.
+WRITEBACK = FORM == "WB" or os.environ.get("RD_WRITEBACK", "0") == "1"
+COMMIT, NOWAVES = FORM in ("WAVE", "WAVENW", "WB"), FORM in ("READYNW", "WAVENW")
 def code_score(Pd, name): return (Pd[name].cos() * KR + Pd[name].sin() * KI).sum() * (1.0 / P)   # learned phase vs frozen kappa
 TAG = f"PURE{'' if FORM == 'PURE' else '_' + FORM}_depth2c{COV:g}_s{SEED}"
 TAG = os.environ.get("RD_TAG", TAG)                 # smoke runs override (never clobber a run output)

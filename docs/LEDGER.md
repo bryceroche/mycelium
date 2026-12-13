@@ -110,3 +110,7 @@ notebook's known code under a fixed reader. docs/V3_REL_DSL_WAVE_PREREG.md §6.
 WAVE s0/s1 at inference: HOLD0 (all stamps = the givens' stamp) DEEP 0.830/0.821 vs as-trained 0.830/0.832; HOLD5 does not erase the shallow
 gains; notebook removed -0.025 DEEP; writing fired vars back as givens in the anchors: null (untrained). Depth <= 2 training is solvable from
 givens in one hop: no pressure to read derived facts. docs/V3_REL_DSL_WAVE_PREREG.md §7.
+
+### 2026-12-13 -- REL-DSL FORM 6 (WRITE-BACK TRAINED) PINNED before any run (Bryce's word)
+WAVE + the executor writes each fired var back in the givens' format (anchor flag = known, every breath), trained from scratch. Arms WB s0/s1
+vs banked WAVE / WAVENW; bars RWB-1..4 (RWB-1: DEEP >= 0.875 both seeds). docs/V3_REL_DSL_WB_PREREG.md.
