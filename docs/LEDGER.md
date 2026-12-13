@@ -100,3 +100,8 @@ ready). Arms WAVE s0/s1 + control WAVENW s0; bars RW-0..4 (RW-1: DEEP >= WAVENW 
 WAVE DEEP 0.830 / 0.832 vs control 0.855 (= trivial); TRAIN 0.936 = control (first form whose waves do not wreck the fit). Unbarred, both
 seeds: SHALLOW +0.021 / +0.026 over the control, DEEP -0.025 / -0.023, loss growing with depth (d8 -0.14): the waves learn something at
 training depth that does not extend. docs/V3_REL_DSL_WAVE_PREREG.md §5.
+
+### 2026-12-13 -- FORM 5 GAIN AUTOPSY (zero-GPU): the waves read GIVEN-ness one hop, not DERIVED known-ness
+The 11 shallow gains (same items both seeds) are all factors ready at breath 0 from givens, held from breath 0 (9/11), 6/11 backward solves.
+Deep losses: picks drift late onto never-ready factors. Neither propagation nor trial-and-error. Hypothesis: the prime stamp rotates the
+notebook's known code under a fixed reader. docs/V3_REL_DSL_WAVE_PREREG.md §6.

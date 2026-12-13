@@ -44,3 +44,15 @@ consistent on both seeds (unbarred; reported, not claimed): SHALLOW (depth <= 2,
 -0.023, the loss growing with depth (d7 -0.06, d8 -0.14). The waves learned something real at the training depth that does not extend: a
 length-generalization failure, the opposite of the BT's purpose. Open (zero-GPU next): which SHALLOW items are gained and which DEEP items
 are lost, and whether the gain is known-ness propagation or the breath-varying search the prereg flagged (§2).
+
+## 6. Autopsy of the gains and losses (zero-GPU; `scripts/autopsy_rel_dsl_wave_gains.py`, `docs/artifacts/rel_dsl_wave_gain_autopsy.json`)
+Replay of the scorer's exact batching matches the saved per-item grades on all three checkpoints. Vars whose committed pick differs from
+the control's, traced breath by breath:
+- **SHALLOW gains (11 vars, the same 11 items on both seeds):** the winning factor was READY AT BREATH 0 (all its other vars GIVEN) in
+  11/11; picked from breath 0 and held in 9/11 (settled by breath 1); 6/11 are NOT the result factor (a backward solve the role rule misses).
+  Neither multi-hop propagation nor trial and error: a ONE-HOP read of "this factor's other members are given".
+- **DEEP losses (29 / 31 vars):** never ready at breath 0, never stable, settle late (median breath 8-9), never in the gold set: the pick
+  drifts onto a factor that never becomes ready, where the control's result factor would have become ready via DERIVED knowns.
+- **Read:** the waves read GIVEN-ness (carried by the flag phase in the anchors, constant across breaths) but not DERIVED known-ness (the
+  notebook's known code, bound with a prime stamp that rotates per breath). Hypothesis (not yet tested): the stamp spins the known code
+  on the same planes the fixed reader (U_p, kappa) reads, so derived known-ness is out of focus for the score.
