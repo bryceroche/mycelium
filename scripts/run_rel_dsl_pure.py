@@ -40,6 +40,7 @@ assert FORM in ("PURE", "NOPRISM", "PLACEBO", "ROLE", "READY", "READYNW", "BUS",
 ROLES, READY, BUS = FORM in ("ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW"), FORM in ("READY", "READYNW", "BUS"), FORM in ("BUS", "WAVE", "WAVENW")
 # WAVE = form 5 (docs/V3_REL_DSL_WAVE_PREREG.md): the bus-honest breath + COMMIT-AT-FIRE (a var's pick freezes at the breath the notebook
 # fires it), NO readiness term: which factor is ready must travel as waves. WAVENW = WAVE with the wave content score off (control).
+WRITEBACK = os.environ.get("RD_WRITEBACK", "0") == "1"   # diagnostic switch (default off; training forms never set it)
 COMMIT, NOWAVES = FORM in ("WAVE", "WAVENW"), FORM in ("READYNW", "WAVENW")
 def code_score(Pd, name): return (Pd[name].cos() * KR + Pd[name].sin() * KI).sum() * (1.0 / P)   # learned phase vs frozen kappa
 TAG = f"PURE{'' if FORM == 'PURE' else '_' + FORM}_depth2c{COV:g}_s{SEED}"
@@ -178,10 +179,11 @@ def forward(Pd, bt, ids, Pi, Pm):
   fr0, fi0 = cmul(*unit(zr_, zi_), *phasor(onehot(fo, 4) @ Pd["op"]))
   x0r, x0i = vr0.cat(fr0, dim=1), vi0.cat(fi0, dim=1)                 # (B, V+F, P)
 
-  def anchors(b):
-    if Pi is None: return x0r, x0i
+  def anchors(b, xr=None, xi=None):
+    xr, xi = (x0r, x0i) if xr is None else (xr, xi)
+    if Pi is None: return xr, xi
     S = Pi[:, :n_bands_seen(b)].sum(1)                                # (B, N, N) band-limited projector
-    return unit(S @ x0r, S @ x0i)
+    return unit(S @ xr, S @ xi)
 
   known = (vf.cast(dtypes.int) % 2 == 1).cast(dtypes.float); kt = Tensor.zeros(B, V, dtype=dtypes.int)
   inc = ((A + Rz + Mz) > 0).cast(dtypes.float)                        # (B, F, V)
@@ -190,7 +192,11 @@ def forward(Pd, bt, ids, Pi, Pm):
   knr, kni = phasor(Pd["known"])
   fz, cm = Tensor.zeros(B, V, 1), Tensor.zeros(B, V, F)                 # COMMIT: fired mask + the fired pick (one-hot)
   for b in range(NB):
-    ar_, ai_ = anchors(b); avr, avi, afr, afi = ar_[:, :V], ai_[:, :V], ar_[:, V:], ai_[:, V:]
+    if WRITEBACK:   # diagnostic (default off): a fired var's flag is rewritten as KNOWN in the anchors (derived = given, to the optics)
+      vfe = (vf.cast(dtypes.float) - (vf.cast(dtypes.int) % 2).cast(dtypes.float) + known).cast(dtypes.int)
+      wr_, wi_ = cmul(er, ei, *phasor(onehot(vfe, 4) @ Pd["flag"])); ar_, ai_ = anchors(b, wr_.cat(fr0, dim=1), wi_.cat(fi0, dim=1))
+    else: ar_, ai_ = anchors(b)
+    avr, avi, afr, afi = ar_[:, :V], ai_[:, :V], ar_[:, V:], ai_[:, V:]
     if READY:   # the notebook's certificate per (v, f): other vars of f known (k of n); discrete, no grad, read every breath
       kf = (inc * known.unsqueeze(1)).sum(-1, keepdim=True)            # (B, F, 1) known vars of f
       nf = inc.sum(-1, keepdim=True)

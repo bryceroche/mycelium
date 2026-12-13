@@ -56,3 +56,22 @@ the control's, traced breath by breath:
 - **Read:** the waves read GIVEN-ness (carried by the flag phase in the anchors, constant across breaths) but not DERIVED known-ness (the
   notebook's known code, bound with a prime stamp that rotates per breath). Hypothesis (not yet tested): the stamp spins the known code
   on the same planes the fixed reader (U_p, kappa) reads, so derived known-ness is out of focus for the score.
+
+## 7. FOCUS check: the projector's wheel is NOT the blur (zero-GPU; `scripts/autopsy_rel_dsl_focus.py`, `docs/artifacts/rel_dsl_focus_check.json`)
+Inference-time interventions on WAVE s0 / s1 (scorer's exact batching; AS-TRAINED asserted equal to the saved grades). DEEP (SHALLOW):
+
+| intervention | s0 | s1 |
+|---|---|---|
+| AS-TRAINED | 0.830 (0.956) | 0.832 (0.961) |
+| HOLD0: every stamp = the givens' stamp 0 | 0.830 (0.961) | 0.821 (0.958) |
+| HOLD5: every stamp = stamp 5, givens too | 0.821 (0.956) | 0.814 (0.956) |
+| NBOFF: notebook removed (no known code, no stamps) | 0.807 (0.945) | 0.805 (0.956) |
+| WRITEBACK: a fired var's flag rewritten as known in the anchors | 0.827 (0.958) | 0.823 (0.958) |
+
+1. **The stamp-rotation hypothesis is refuted** (as far as an inference-time null can refute): holding the wheel still changes nothing, and
+   re-stamping the givens does not erase the shallow gains. The given-reading skill rides on the anchors' flag phase, not on the stamps.
+2. **The notebook is read, weakly:** removing it costs ~0.025 DEEP on both seeds.
+3. **Writing derived facts back as givens at inference does not transfer the one-hop skill** (weights never trained with it: a weak null).
+**Read:** derived known-ness is not out of focus; it is barely learned. The training set (47 structures, depth <= 2) is almost fully solvable
+from givens in one hop, so nothing presses the waves to read derived facts. That is a pressure / representability problem, not optics.
+`RD_WRITEBACK` stays in the engine as an off-by-default switch (training forms never set it).

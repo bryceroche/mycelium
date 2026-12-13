@@ -105,3 +105,8 @@ training depth that does not extend. docs/V3_REL_DSL_WAVE_PREREG.md §5.
 The 11 shallow gains (same items both seeds) are all factors ready at breath 0 from givens, held from breath 0 (9/11), 6/11 backward solves.
 Deep losses: picks drift late onto never-ready factors. Neither propagation nor trial-and-error. Hypothesis: the prime stamp rotates the
 notebook's known code under a fixed reader. docs/V3_REL_DSL_WAVE_PREREG.md §6.
+
+### 2026-12-13 -- FOCUS CHECK (zero-GPU): the stamp wheel is not the blur; derived known-ness is barely learned, not out of focus
+WAVE s0/s1 at inference: HOLD0 (all stamps = the givens' stamp) DEEP 0.830/0.821 vs as-trained 0.830/0.832; HOLD5 does not erase the shallow
+gains; notebook removed -0.025 DEEP; writing fired vars back as givens in the anchors: null (untrained). Depth <= 2 training is solvable from
+givens in one hop: no pressure to read derived facts. docs/V3_REL_DSL_WAVE_PREREG.md §7.
