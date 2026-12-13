@@ -172,3 +172,31 @@ state's distance from its anchor per breath relaxes back, rather than drifting, 
   beats, not yet the §8 four-beat cycle. The macro ring is NOT built yet; its first test maps the three role channels (argument /
   result / minuend) onto the 2-of-3 corners as a structure-native PROXY for U/M/S (the rel-DSL has no Understand/Model/Solve), against
   the baseline in docs/V3_REL_DSL_PURE_PREREG.md.
+
+---
+
+## 14. Expansion = Tree Fan-Out, Never the Cross Join (Bryce, 2026-12-13)
+
+**A breath already has the MLP's shape, made canonical.** An MLP is two consecutive COMPLETE bipartite graphs (1024 → 4096 → 1024,
+a private learned weight per edge). One breath is two consecutive SPARSE bipartite graphs: Concept → Transformation → Concept
+(vars → factors → vars), wired by the problem, the same shared maps on every edge (§13's anti-MLP clause). The transformation layer
+is the breath's "room to think".
+
+**Expansion = more candidate transformations, not wider vectors.** The MLP's wide layer acts as a key-value memory (each hidden unit a
+stored key). The Transformation Tree replaces it with EXPLICIT keys: a concept fans out to the problem's own transformations PLUS the
+k nearest Transformation-Tree atoms (descending coarse to fine on the log-10 clock), and the snap to a centroid collapses it back.
+Squeeze (the U-Net waist: the silhouette, the pilot) and expand (the fan-out) are the two halves of one lung cycle; the collapse
+commits to the notebook.
+
+**THE CROSS-JOIN FENCE (governs every form of the fan-out):**
+1. **Two trees, two key spaces.** The Concept Tree is keyed by concept signatures only; the Transformation Tree by transformation
+   signatures only (op, arity, role pattern, tier). **No node, row or centroid is ever keyed by a (concept, transformation) pair.**
+   A joint key is the cross join, whether it lives in a weight matrix or a database.
+2. **Combine on the fly, never store the combination.** Concept and transformation meet only by phase binding inside a breath; the
+   bound product is volatile (per problem) and is never written back as a key. Only atoms are stored.
+3. **Concept-free search.** A Transformation-Tree query carries no concept identity: the concept is unbound (conjugate) out of the
+   query before the search, so the same transformation is found whatever concept asks.
+4. **Check it mechanically, not by prose.** The tree schema carries no joint-key column; a test asserts that a stored key's
+   concept-part is invariant under relabelling the concepts (fresh symbol draws give the same Transformation-Tree path).
+5. **The random-features caution.** A fixed lift into a wider space followed by a nonlinearity and a learned readout is a random-
+   features machine, and it memorizes with enough width (the composition law). Width is not the canonical expansion.
