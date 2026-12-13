@@ -31,13 +31,16 @@ from mycelium.wave_v3.pure_bt import prime_stamp_angles
 FORM = os.environ.get("RD_FORM", "PURE"); SEED = int(os.environ.get("RD_SEED", "0")); COV = float(os.environ.get("RD_COV", "0.03125"))
 STEPS = int(os.environ.get("RD_STEPS", "8000")); NB = int(os.environ.get("RD_NB", "10")); P = int(os.environ.get("RD_P", "256"))
 BATCH, LR, KREF = 64, 3e-4, 4
-assert FORM in ("PURE", "NOPRISM", "PLACEBO", "ROLE", "READY", "READYNW", "BUS")
+assert FORM in ("PURE", "NOPRISM", "PLACEBO", "ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW")
 # ROLE = PURE + per-role score term vs the frozen code (form 2); READY = ROLE + the readiness route (form 3: the notebook's certified
 # "k of this factor's other vars are known" scored vs the frozen code); READYNW = READY with the wave content score off (control)
 # BUS = READY with a bus-honest breath (form 4, docs/V3_REL_DSL_BUS_PREREG.md): bind role -> bundle (magnitude kept) -> exclude self ->
 # conjugate unbind BEFORE any unitary -> bind the factor anchor -> RMS-normalize -> U_v. The 12-13 autopsy: as built, U_f sat between
 # the role bind and its conjugate unbind, so the unbind recovered nothing (0.055 = the random floor vs 1.00 for the honest bundle).
-ROLES, READY, BUS = FORM in ("ROLE", "READY", "READYNW", "BUS"), FORM in ("READY", "READYNW", "BUS"), FORM == "BUS"
+ROLES, READY, BUS = FORM in ("ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW"), FORM in ("READY", "READYNW", "BUS"), FORM in ("BUS", "WAVE", "WAVENW")
+# WAVE = form 5 (docs/V3_REL_DSL_WAVE_PREREG.md): the bus-honest breath + COMMIT-AT-FIRE (a var's pick freezes at the breath the notebook
+# fires it), NO readiness term: which factor is ready must travel as waves. WAVENW = WAVE with the wave content score off (control).
+COMMIT, NOWAVES = FORM in ("WAVE", "WAVENW"), FORM in ("READYNW", "WAVENW")
 def code_score(Pd, name): return (Pd[name].cos() * KR + Pd[name].sin() * KI).sum() * (1.0 / P)   # learned phase vs frozen kappa
 TAG = f"PURE{'' if FORM == 'PURE' else '_' + FORM}_depth2c{COV:g}_s{SEED}"
 TAG = os.environ.get("RD_TAG", TAG)                 # smoke runs override (never clobber a run output)
@@ -151,6 +154,7 @@ def bus_breath(Pd, tr_, ti_, kr, ki, avr, avi, afr, afi, C, Cm, rr, ri, B, V, F)
     sar = sar + Ct @ afr; sai = sai + Ct @ afi                        # sum of a_f over v's role-r factors (for exclude-self)
     qr, qi = cmul(ur_, ui_, kr_, -ki_); t1 = (qr.sum(-1) * (1.0 / P)).unsqueeze(1)   # Re<conj(rho_r) m_f a_f, kappa'>/P  (B, 1, F)
     s = t1 - t2
+    if NOWAVES: s = s * 0.0                                            # control: the wave content score off
     if ROLES: s = s + code_score(Pd, f"rb{r}")
     lg = lg + s * (C[r].transpose(1, 2) > 0).cast(dtypes.float)
   er_, ei_ = cmul(tr_, ti_, sar, sai); gr, gi = gr - er_, gi - ei_      # exclude self: the var's own packet never returns to it
@@ -184,6 +188,7 @@ def forward(Pd, bt, ids, Pi, Pm):
   pmf, dvf = pm.cast(dtypes.float), dv.cast(dtypes.float)
   zr, zi = vr0, vi0; tau = Pd["log_tau"].exp(); out = []
   knr, kni = phasor(Pd["known"])
+  fz, cm = Tensor.zeros(B, V, 1), Tensor.zeros(B, V, F)                 # COMMIT: fired mask + the fired pick (one-hot)
   for b in range(NB):
     ar_, ai_ = anchors(b); avr, avi, afr, afi = ar_[:, :V], ai_[:, :V], ar_[:, V:], ai_[:, V:]
     if READY:   # the notebook's certificate per (v, f): other vars of f known (k of n); discrete, no grad, read every breath
@@ -201,11 +206,15 @@ def forward(Pd, bt, ids, Pi, Pm):
       lg, (zr, zi) = bus_breath(Pd, tr_, ti_, kr, ki, avr, avi, afr, afi, C, Cm, rr, ri, B, V, F)
       if READY: lg = lg + ready_term
       lg = lg * tau * pmf + (pmf - 1) * 1e4
+      if COMMIT: lg = lg * (1 - fz) + fz * ((cm - 1) * 1e4)             # committed vars: the fired pick, frozen (no grad)
       out.append(lg)
       ch = lg.detach().argmax(-1); ohc = onehot(ch, F)
       miss = (inc * (1 - known).unsqueeze(1)).sum(-1)
       missc = (ohc * miss.unsqueeze(1)).sum(-1) - (1 - known)
       fire = (dvf > 0) & (known == 0) & (missc <= 0.5)
+      if COMMIT:                                                        # tinygrad: no bool & in a grad graph -> float product, detached
+        fzn = ((dvf > 0).cast(dtypes.float) * (known == 0).cast(dtypes.float) * (missc <= 0.5).cast(dtypes.float)).detach().unsqueeze(-1)
+        cm = (cm + fzn * ohc).detach(); fz = (fz + fzn).detach()
       kt = fire.where(b + 1, kt); known = fire.where(1.0, known)
       continue
     # var -> factor (bind with role, bundle at the factor), bind with the factor anchor through a unitary

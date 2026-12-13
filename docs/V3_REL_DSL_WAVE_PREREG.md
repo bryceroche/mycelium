@@ -1,0 +1,30 @@
+# V3 rel-DSL form 5: THE WAVES CARRY READINESS (pinned 2026-12-13, before any run; Bryce's word given)
+
+## 1. Why
+Form 4 autopsy (`docs/V3_REL_DSL_BUS_PREREG.md` §6): with the solver's readiness term in the score plus commit-at-fire, every trained
+arm (no-waves included) solves every split (1.000): the rung was forward chaining and the waves had no job. Remove the readiness term;
+keep the executor's certificate only where it belongs (commit). Which factor will be ready must now travel along the graph as waves.
+
+## 2. The form (`RD_FORM=WAVE`; `scripts/run_rel_dsl_pure.py`)
+- The bus-honest breath (form 4, `bus_breath`) + role code terms; NO readiness term (rd_all / rd_frac absent); 16,641 params.
+- COMMIT-AT-FIRE in the forward: when the notebook fires var v (its chosen factor's other vars all known), v's pick is frozen for every
+  later breath (logits = the fired one-hot, no grad). The pinned readout (breath 9 argmax) therefore = the committed plan
+  (witness: equal to the numpy commit-at-fire replay on 64/64 DEEP items at init); never-fired vars read their breath-9 pick.
+- The executor still certifies every commit (it never says which factor WILL be ready; it says when a pick is already ready).
+- Control WAVENW s0: WAVE with the wave content score zeroed (role code + commit only).
+- Witnesses (CPU, init): loss finite; dead grads WAVE = rho2 / rb2 only (no sub ops); WAVENW = all but the role codes and tau (by design).
+- Known exploit, stated: commit-at-fire rewards a pick that is ready at SOME breath, so a breath-varying search (try the result factor,
+  then another) can beat the role rule without propagating known-ness. Random picks under this readout: DEEP 0.434 (§6 of form 4).
+
+## 3. Arms
+WAVE s0, WAVE s1, WAVENW s0. Reference points: trivial result plan DEEP 0.855; random-pick commit 0.434; NOTEBOOK BT 0.9534 / 0.9858.
+
+## 4. Bars (`scripts/eval_rel_dsl_wave_verdict.py`)
+- **RW-0 CONTROL BEHAVES:** WAVENW s0 DEEP within +-0.020 of 0.855 (a witness on the control, not a claim).
+- **RW-1 THE WAVES CARRY:** DEEP >= WAVENW s0 + 0.020 on BOTH seeds.
+- **RW-2 BEATS THE TRIVIAL PLAN:** DEEP >= 0.875 on both seeds.
+- **RW-3 FIT:** TRAIN >= 0.957 on both seeds (trivial 0.936 + 0.020).
+- **RW-4 PARITY:** mean DEEP >= 0.9496.
+- **PREDICTIONS:** RW-0 PASS 80%; RW-1 PASS 25%; RW-2 PASS 25%; RW-3 PASS 35%; RW-4 PASS 8%.
+  Why low: forms 1-4 never showed the learned content route beating a frozen rule; the honest bus is untested without the crutch, and
+  the known-code is bound with each var's anonymous state (readiness is not linearly readable off a bundle without unbinding it).

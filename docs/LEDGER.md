@@ -91,3 +91,7 @@ BUS = READY to the third decimal (DEEP 0.429 / 0.471). Zero-GPU: every arm incl.
 (circular readiness re-scores solved vars into cycles; the pinned readout reads breath 9). Commit-at-fire readout = 1.000 on every split
 for all trained arms INCLUDING no-waves (untrained 0.361 / random 0.434 DEEP): with the solver's readiness certificate the rel-DSL is
 forward chaining; the waves are unneeded and hurt at every breath. The rung cannot test the waves as posed. docs/V3_REL_DSL_BUS_PREREG.md §5-6.
+
+### 2026-12-13 -- REL-DSL FORM 5 (THE WAVES CARRY READINESS) PINNED before any run (Bryce's word)
+Bus-honest breath + commit-at-fire in the forward; the readiness term removed (the executor certifies commits, never names what will be
+ready). Arms WAVE s0/s1 + control WAVENW s0; bars RW-0..4 (RW-1: DEEP >= WAVENW + 0.020 both seeds). docs/V3_REL_DSL_WAVE_PREREG.md.
