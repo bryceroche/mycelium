@@ -31,7 +31,11 @@ from mycelium.wave_v3.pure_bt import prime_stamp_angles
 FORM = os.environ.get("RD_FORM", "PURE"); SEED = int(os.environ.get("RD_SEED", "0")); COV = float(os.environ.get("RD_COV", "0.03125"))
 STEPS = int(os.environ.get("RD_STEPS", "8000")); NB = int(os.environ.get("RD_NB", "10")); P = int(os.environ.get("RD_P", "256"))
 BATCH, LR, KREF = 64, 3e-4, 4
-assert FORM in ("PURE", "NOPRISM", "PLACEBO", "ROLE")   # ROLE = PURE + per-role score term vs the frozen code (form 2)
+assert FORM in ("PURE", "NOPRISM", "PLACEBO", "ROLE", "READY", "READYNW")
+# ROLE = PURE + per-role score term vs the frozen code (form 2); READY = ROLE + the readiness route (form 3: the notebook's certified
+# "k of this factor's other vars are known" scored vs the frozen code); READYNW = READY with the wave content score off (control)
+ROLES, READY = FORM in ("ROLE", "READY", "READYNW"), FORM in ("READY", "READYNW")
+def code_score(Pd, name): return (Pd[name].cos() * KR + Pd[name].sin() * KI).sum() * (1.0 / P)   # learned phase vs frozen kappa
 TAG = f"PURE{'' if FORM == 'PURE' else '_' + FORM}_depth2c{COV:g}_s{SEED}"
 TAG = os.environ.get("RD_TAG", TAG)                 # smoke runs override (never clobber a run output)
 BANDS = (0.1, 1.0)                                   # decade edges on the normalized-Laplacian spectrum [0, 2]
@@ -105,8 +109,10 @@ def init_params(seed):
   for n in ("uf", "uv", "up"):
     vr, vi = Pd.pop(f"{n}_vr"), Pd.pop(f"{n}_vi")
     for j in range(KREF): Pd[f"{n}_vr{j}"], Pd[f"{n}_vi{j}"] = vr[j].contiguous().realize(), vi[j].contiguous().realize()
-  if FORM == "ROLE":
+  if ROLES:
     for r in range(3): Pd[f"rb{r}"] = u(P).realize()   # drawn after the PURE draws: PURE's init is unchanged
+  if READY:
+    for n in ("rd_all", "rd_frac"): Pd[n] = u(P).realize()   # drawn after the ROLE draws: ROLE's init is unchanged
   return Pd
 
 
@@ -148,6 +154,12 @@ def forward(Pd, bt, ids, Pi, Pm):
   knr, kni = phasor(Pd["known"])
   for b in range(NB):
     ar_, ai_ = anchors(b); avr, avi, afr, afi = ar_[:, :V], ai_[:, :V], ar_[:, V:], ai_[:, V:]
+    if READY:   # the notebook's certificate per (v, f): other vars of f known (k of n); discrete, no grad, read every breath
+      kf = (inc * known.unsqueeze(1)).sum(-1, keepdim=True)            # (B, F, 1) known vars of f
+      nf = inc.sum(-1, keepdim=True)
+      k_o = (kf - inc * known.unsqueeze(1)).transpose(1, 2); n_o = (nf - inc).transpose(1, 2)   # (B, V, F) excluding v
+      rdy = ((k_o >= n_o - 0.5).cast(dtypes.float) * (n_o > 0.5).cast(dtypes.float)).detach(); frac = (k_o / n_o.maximum(1.0)).detach()   # tinygrad: no bool & in a grad graph
+      ready_term = rdy * code_score(Pd, "rd_all") + frac * code_score(Pd, "rd_frac")
     # the notebook: a known var carries the known code * the prime stamp of the breath it became known
     oh = onehot(kt, NB + 1); sr, si = oh @ SR, oh @ SI
     kr, ki = cmul(knr, kni, sr, si); kn = known.unsqueeze(-1)
@@ -170,8 +182,10 @@ def forward(Pd, bt, ids, Pi, Pm):
       ur_, ui_ = cmul(yr, yi, rr[r], -ri[r])                          # (B, F, P)
       ar_, ai_ = cmul(ur_, ui_, kr_, -ki_)                            # u_f * conj(k')
       s = (tr_ @ ar_.transpose(1, 2) + ti_ @ ai_.transpose(1, 2)) * (1.0 / P)   # (B, V, F)
-      if FORM == "ROLE": s = s + (Pd[f"rb{r}"].cos() * KR + Pd[f"rb{r}"].sin() * KI).sum() * (1.0 / P)   # b_r vs frozen kappa
+      if FORM == "READYNW": s = s * 0.0                                # control: the wave content score off
+      if ROLES: s = s + code_score(Pd, f"rb{r}")                      # b_r vs frozen kappa
       lg = lg + s * (C[r].transpose(1, 2) > 0).cast(dtypes.float)
+    if READY: lg = lg + ready_term
     lg = lg * tau * pmf + (pmf - 1) * 1e4                            # pointers only over incident factors
     out.append(lg)
     # replaced state: anchor * notebook * unitary(messages)
