@@ -31,10 +31,13 @@ from mycelium.wave_v3.pure_bt import prime_stamp_angles
 FORM = os.environ.get("RD_FORM", "PURE"); SEED = int(os.environ.get("RD_SEED", "0")); COV = float(os.environ.get("RD_COV", "0.03125"))
 STEPS = int(os.environ.get("RD_STEPS", "8000")); NB = int(os.environ.get("RD_NB", "10")); P = int(os.environ.get("RD_P", "256"))
 BATCH, LR, KREF = 64, 3e-4, 4
-assert FORM in ("PURE", "NOPRISM", "PLACEBO", "ROLE", "READY", "READYNW")
+assert FORM in ("PURE", "NOPRISM", "PLACEBO", "ROLE", "READY", "READYNW", "BUS")
 # ROLE = PURE + per-role score term vs the frozen code (form 2); READY = ROLE + the readiness route (form 3: the notebook's certified
 # "k of this factor's other vars are known" scored vs the frozen code); READYNW = READY with the wave content score off (control)
-ROLES, READY = FORM in ("ROLE", "READY", "READYNW"), FORM in ("READY", "READYNW")
+# BUS = READY with a bus-honest breath (form 4, docs/V3_REL_DSL_BUS_PREREG.md): bind role -> bundle (magnitude kept) -> exclude self ->
+# conjugate unbind BEFORE any unitary -> bind the factor anchor -> RMS-normalize -> U_v. The 12-13 autopsy: as built, U_f sat between
+# the role bind and its conjugate unbind, so the unbind recovered nothing (0.055 = the random floor vs 1.00 for the honest bundle).
+ROLES, READY, BUS = FORM in ("ROLE", "READY", "READYNW", "BUS"), FORM in ("READY", "READYNW", "BUS"), FORM == "BUS"
 def code_score(Pd, name): return (Pd[name].cos() * KR + Pd[name].sin() * KI).sum() * (1.0 / P)   # learned phase vs frozen kappa
 TAG = f"PURE{'' if FORM == 'PURE' else '_' + FORM}_depth2c{COV:g}_s{SEED}"
 TAG = os.environ.get("RD_TAG", TAG)                 # smoke runs override (never clobber a run output)
@@ -113,6 +116,8 @@ def init_params(seed):
     for r in range(3): Pd[f"rb{r}"] = u(P).realize()   # drawn after the PURE draws: PURE's init is unchanged
   if READY:
     for n in ("rd_all", "rd_frac"): Pd[n] = u(P).realize()   # drawn after the ROLE draws: ROLE's init is unchanged
+  if BUS:                                                    # no factor-side unitary in the bus-honest breath (draws above unchanged)
+    for k in [k for k in Pd if k.startswith("uf_")]: del Pd[k]
   return Pd
 
 
@@ -125,6 +130,33 @@ SR, SI, KR, KI = consts()
 
 
 def onehot(idx, n): return (idx.unsqueeze(-1) == Tensor.arange(n)).cast(dtypes.float)
+
+
+def bus_breath(Pd, tr_, ti_, kr, ki, avr, avi, afr, afi, C, Cm, rr, ri, B, V, F):
+  """Form 4: one bus-honest breath. msg(f->v) = conj(rho_rv) * (m_f - rho_rv * t_v) * a_f  (the OTHER members, relative-role bound,
+  in the factor's frame). Var update: z_v = anchor_v * notebook_v * U_v(rms(sum_f msg)). Score: Re< U_p(msg(f->v)), kappa >/P, pulled
+  back once: kappa' = U_p^H kappa, so s = Re<conj(rho_r) m_f a_f, kappa'>/P - Re<t_v a_f, kappa'>/P (exact)."""
+  mr, mi = Tensor.zeros(B, F, P), Tensor.zeros(B, F, P)
+  for r in range(3):                                                  # bundle, magnitude kept (no per-plane unit)
+    br_, bi_ = cmul(tr_, ti_, rr[r], ri[r]); mr = mr + Cm[r] @ br_; mi = mi + Cm[r] @ bi_
+  wr, wi = cmul(mr, mi, afr, afi)                                     # m_f * a_f
+  kr_, ki_ = refl_adj(Pd, "up", KR.reshape(1, P), KI.reshape(1, P))   # kappa'
+  cr, ci = cmul(afr, afi, kr_, -ki_)                                  # a_f * conj(kappa')   (B, F, P)
+  t2 = (tr_ @ cr.transpose(1, 2) - ti_ @ ci.transpose(1, 2)) * (1.0 / P)   # Re<t_v a_f, kappa'>/P   (B, V, F)
+  gr, gi = Tensor.zeros(B, V, P), Tensor.zeros(B, V, P); sar, sai = Tensor.zeros(B, V, P), Tensor.zeros(B, V, P)
+  lg = Tensor.zeros(B, V, F)
+  for r in range(3):
+    ur_, ui_ = cmul(wr, wi, rr[r], -ri[r])                            # conj(rho_r) m_f a_f   (B, F, P)
+    Ct = Cm[r].transpose(1, 2); gr = gr + Ct @ ur_; gi = gi + Ct @ ui_
+    sar = sar + Ct @ afr; sai = sai + Ct @ afi                        # sum of a_f over v's role-r factors (for exclude-self)
+    qr, qi = cmul(ur_, ui_, kr_, -ki_); t1 = (qr.sum(-1) * (1.0 / P)).unsqueeze(1)   # Re<conj(rho_r) m_f a_f, kappa'>/P  (B, 1, F)
+    s = t1 - t2
+    if ROLES: s = s + code_score(Pd, f"rb{r}")
+    lg = lg + s * (C[r].transpose(1, 2) > 0).cast(dtypes.float)
+  er_, ei_ = cmul(tr_, ti_, sar, sai); gr, gi = gr - er_, gi - ei_      # exclude self: the var's own packet never returns to it
+  n = ((gr * gr + gi * gi).mean(-1, keepdim=True) + 1e-6).sqrt(); gr, gi = gr / n, gi / n   # RMS per var: relative magnitudes kept
+  zr, zi = cmul(*cmul(avr, avi, kr, ki), *refl(Pd, "uv", gr, gi))
+  return lg, (zr, zi)
 
 
 def forward(Pd, bt, ids, Pi, Pm):
@@ -165,6 +197,17 @@ def forward(Pd, bt, ids, Pi, Pm):
     kr, ki = cmul(knr, kni, sr, si); kn = known.unsqueeze(-1)
     kr, ki = kn * kr + (1 - kn), kn * ki
     tr_, ti_ = cmul(zr, zi, kr, ki)                                    # var state as the factors see it
+    if BUS:
+      lg, (zr, zi) = bus_breath(Pd, tr_, ti_, kr, ki, avr, avi, afr, afi, C, Cm, rr, ri, B, V, F)
+      if READY: lg = lg + ready_term
+      lg = lg * tau * pmf + (pmf - 1) * 1e4
+      out.append(lg)
+      ch = lg.detach().argmax(-1); ohc = onehot(ch, F)
+      miss = (inc * (1 - known).unsqueeze(1)).sum(-1)
+      missc = (ohc * miss.unsqueeze(1)).sum(-1) - (1 - known)
+      fire = (dvf > 0) & (known == 0) & (missc <= 0.5)
+      kt = fire.where(b + 1, kt); known = fire.where(1.0, known)
+      continue
     # var -> factor (bind with role, bundle at the factor), bind with the factor anchor through a unitary
     mr, mi = Tensor.zeros(B, F, P), Tensor.zeros(B, F, P)
     for r in range(3):

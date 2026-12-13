@@ -80,3 +80,8 @@ Unbind fidelity |<read, t_v>|/P on READY s0/s1: honest bundle 1.00, after per-pl
 conjugate unbind) 0.053-0.057 = the random floor (0.055), flat over all 10 breaths: not crosstalk pile-up; the unbind never worked.
 Content signal on hard vars is a mid-loop transient (peak 0.96 at b3 vs chance 0.81, back to chance by b9). Next form: unbind before
 any unitary, keep magnitude, snap vs a frozen codebook. docs/V3_REL_DSL_READY_PREREG.md §5.
+
+### 2026-12-13 -- REL-DSL FORM 4 (THE BUS-HONEST BREATH) PINNED before any run (Bryce's word)
+One change vs READY: bundle with magnitude kept, exclude self, conjugate unbind directly after the bundle (no unitary between), bind the
+factor anchor, RMS-normalize, then U_v; U_f removed. Snap deferred (no honest frozen codebook for var packets). Witnesses pass on CPU.
+Arms BUS s0/s1 vs banked READYNW s0; bars RB-1..5. docs/V3_REL_DSL_BUS_PREREG.md.
