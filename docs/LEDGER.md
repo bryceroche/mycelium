@@ -74,3 +74,9 @@ READY DEEP 0.473 / 0.449, TRAIN 0.64 / 0.72; READYNW (pointer score zeroed) = th
 (TRAIN 0.936, DEEP 0.855). Waves on = -0.383 DEEP and -0.30 TRAIN: the learned content score is active noise, and per-var accuracy falls
 across breaths (0.99 -> 0.94). Readiness adds nothing beyond the result plan (the executor already fires in readiness order). Next:
 zero-GPU autopsy of the content score (scale census, non-result gold ranking per breath, bounce-back). docs/V3_REL_DSL_READY_PREREG.md §4.
+
+### 2026-12-13 -- BUS AUTOPSY (zero-GPU): the T256 bus read is dead from breath 0 (Bryce's gut CONFIRMED)
+Unbind fidelity |<read, t_v>|/P on READY s0/s1: honest bundle 1.00, after per-plane unit() 0.60, as built (Householder U_f between bind and
+conjugate unbind) 0.053-0.057 = the random floor (0.055), flat over all 10 breaths: not crosstalk pile-up; the unbind never worked.
+Content signal on hard vars is a mid-loop transient (peak 0.96 at b3 vs chance 0.81, back to chance by b9). Next form: unbind before
+any unitary, keep magnitude, snap vs a frozen codebook. docs/V3_REL_DSL_READY_PREREG.md §5.

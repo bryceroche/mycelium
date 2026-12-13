@@ -48,3 +48,27 @@ Predictions: RD-1 PASS 65% miss; RD-2 PASS 55% miss; RD-3 FAIL 65% hit; RD-4 HUR
 (content term vs code terms, the pre/post-knob law), (b) on the 24% non-result gold picks, does the content score rank the gold
 factor above chance at breath 0 vs breath 9, (c) state distance from the anchor per breath (the bounce-back measurement, §13).
 A FAIL closes this form, not the line.
+
+## 5. Bus autopsy (zero-GPU, 2026-12-13; `scripts/autopsy_rel_dsl_bus.py`, `docs/artifacts/rel_dsl_bus_autopsy.json`)
+CPU re-run of the trained forward (asserted equal to the trained forward's logits), READY s0/s1, TRAIN fixed batch.
+Unbinding role r from factor f's message, coherence with the packet of the var holding r (|<., t_v>|/P; random floor 0.055):
+
+| stage | s0 (b0 / b9) | s1 (b0 / b9) |
+|---|---|---|
+| RAW bundle * conj(rho_r) (honest bus) | 1.002 / 0.998 | 1.004 / 0.995 |
+| unit() per plane, then unbind | 0.599 / 0.598 | 0.600 / 0.597 |
+| as built: U_f + anchor bind, then unbind | **0.053 / 0.055** | **0.056 / 0.057** |
+
+1. **The bus read is dead at every breath, from breath 0.** No crosstalk piles up across breaths: the as-built read sits on the random floor
+   from the start. Cause (code): a plane-mixing unitary (Householder U_f) sits BETWEEN the role bind and the conjugate unbind; a per-plane
+   phase bind does not commute with it, so conj(rho_r) unbinds nothing. Per-plane unit() on the bundle costs a further 40% of the
+   coherent term (magnitude discarded). There is no cleanup after the read.
+2. **Content signal is a transient, not static.** Content-only argmax on the 75 hard vars (gold excludes the result factor; chance 0.812):
+   0.77-0.80 at b0, peak 0.96 / 0.93 at b3, back to chance by b8-9. All derived vars: 0.72 -> 0.89/0.90 (b3-4) -> 0.70/0.76 (b9).
+   Whatever carries it is not an honest bus read (cf. the 12-12 crosstalk autopsy: the engine lives on address-pattern cross terms).
+3. **Scale:** content std 0.04-0.08 vs code std 0.14-0.34 per breath; the content term is the smaller voice and still costs 0.38 DEEP.
+4. **Bounce-back metric uninformative as defined:** the state is the anchor BOUND with U(messages), so its coherence with the anchor is
+   the floor by construction (0.055 after b0). Rebound must be read by unbinding the anchor first. Struck, not banked.
+
+**Next form (needs the word): a bus-honest breath.** bind role -> bundle (magnitude kept) -> unbind with the conjugate BEFORE any unitary
+-> clean-up snap against a frozen codebook -> only then a learned map on the cleaned packet. The RAW row above is the target read.
