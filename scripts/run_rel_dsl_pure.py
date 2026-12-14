@@ -31,22 +31,25 @@ from mycelium.wave_v3.pure_bt import prime_stamp_angles
 FORM = os.environ.get("RD_FORM", "PURE"); SEED = int(os.environ.get("RD_SEED", "0")); COV = float(os.environ.get("RD_COV", "0.03125"))
 STEPS = int(os.environ.get("RD_STEPS", "8000")); NB = int(os.environ.get("RD_NB", "10")); P = int(os.environ.get("RD_P", "256"))
 BATCH, LR, KREF = 64, 3e-4, 4
-assert FORM in ("PURE", "NOPRISM", "PLACEBO", "ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW", "WB", "CONJ")
+assert FORM in ("PURE", "NOPRISM", "PLACEBO", "ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW", "WB", "CONJ", "EDGE")
 # ROLE = PURE + per-role score term vs the frozen code (form 2); READY = ROLE + the readiness route (form 3: the notebook's certified
 # "k of this factor's other vars are known" scored vs the frozen code); READYNW = READY with the wave content score off (control)
 # BUS = READY with a bus-honest breath (form 4, docs/V3_REL_DSL_BUS_PREREG.md): bind role -> bundle (magnitude kept) -> exclude self ->
 # conjugate unbind BEFORE any unitary -> bind the factor anchor -> RMS-normalize -> U_v. The 12-13 autopsy: as built, U_f sat between
 # the role bind and its conjugate unbind, so the unbind recovered nothing (0.055 = the random floor vs 1.00 for the honest bundle).
-ROLES, READY, BUS = FORM in ("ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW", "WB", "CONJ"), FORM in ("READY", "READYNW", "BUS"), FORM in ("BUS", "WAVE", "WAVENW", "WB", "CONJ")
+ROLES, READY, BUS = FORM in ("ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW", "WB", "CONJ", "EDGE"), FORM in ("READY", "READYNW", "BUS"), FORM in ("BUS", "WAVE", "WAVENW", "WB", "CONJ", "EDGE")
 # WAVE = form 5 (docs/V3_REL_DSL_WAVE_PREREG.md): the bus-honest breath + COMMIT-AT-FIRE (a var's pick freezes at the breath the notebook
 # fires it), NO readiness term: which factor is ready must travel as waves. WAVENW = WAVE with the wave content score off (control).
 # WB = form 6 (docs/V3_REL_DSL_WB_PREREG.md): WAVE + WRITE-BACK trained (a fired var's flag is rewritten as KNOWN in the anchors each
 # breath: the executor writes a derived fact in the givens' format). RD_WRITEBACK=1 = the same switch for inference diagnostics.
 # CONJ = form 7 (docs/V3_REL_DSL_CONJ_PREREG.md): WB with the factor anchor CONJUGATE-unbound (m_f * conj(a_f)): the anchor's per-item
 # random symbols cancel each member's own (the conjugate-mirror rule; forms 4-6 bound WITH a_f: given-count R^2 0.36 vs 0.80).
-CONJ = FORM == "CONJ"
-WRITEBACK = FORM in ("WB", "CONJ") or os.environ.get("RD_WRITEBACK", "0") == "1"
-COMMIT, NOWAVES = FORM in ("WAVE", "WAVENW", "WB", "CONJ"), FORM in ("READYNW", "WAVENW")
+CONJ = FORM in ("CONJ", "EDGE")
+# EDGE = form 8 (docs/V3_REL_DSL_EDGE_PREREG.md): CONJ with NO per-item symbol phase (Bryce 12-13, "one step, not two"): identity is carried
+# by the edges (incidence) and the prism's graph-spectral position; var anchors = flag only, factor anchors = roles x op. theta removed.
+SYMFREE = FORM == "EDGE"
+WRITEBACK = FORM in ("WB", "CONJ", "EDGE") or os.environ.get("RD_WRITEBACK", "0") == "1"
+COMMIT, NOWAVES = FORM in ("WAVE", "WAVENW", "WB", "CONJ", "EDGE"), FORM in ("READYNW", "WAVENW")
 def code_score(Pd, name): return (Pd[name].cos() * KR + Pd[name].sin() * KI).sum() * (1.0 / P)   # learned phase vs frozen kappa
 TAG = f"PURE{'' if FORM == 'PURE' else '_' + FORM}_depth2c{COV:g}_s{SEED}"
 TAG = os.environ.get("RD_TAG", TAG)                 # smoke runs override (never clobber a run output)
@@ -127,6 +130,7 @@ def init_params(seed):
     for n in ("rd_all", "rd_frac"): Pd[n] = u(P).realize()   # drawn after the ROLE draws: ROLE's init is unchanged
   if BUS:                                                    # no factor-side unitary in the bus-honest breath (draws above unchanged)
     for k in [k for k in Pd if k.startswith("uf_")]: del Pd[k]
+  if SYMFREE: del Pd["theta"]                                # symbol-free: no per-item symbol phase (draws above unchanged)
   return Pd
 
 
@@ -177,7 +181,8 @@ def forward(Pd, bt, ids, Pi, Pm):
   Cm = C if Pm is None else [Pm @ c for c in C]                       # message incidence (PLACEBO: relabelled factors)
   rph = [phasor(Pd[f"rho{r}"]) for r in range(3)]; rr, ri = [a for a, _ in rph], [b for _, b in rph]   # 3 x (P,)
   # anchors (front bookend: structure -> phases)
-  er, ei = phasor(onehot(ids, RD.NID) @ Pd["theta"])                  # (B, V, P) anonymous symbols
+  if SYMFREE: er, ei = Tensor.ones(B, V, P), Tensor.zeros(B, V, P)   # form 8: no symbol; identity = edges + prism position
+  else: er, ei = phasor(onehot(ids, RD.NID) @ Pd["theta"])            # (B, V, P) anonymous symbols
   vr0, vi0 = cmul(er, ei, *phasor(onehot(vf, 4) @ Pd["flag"]))
   zr_, zi_ = Tensor.zeros(B, F, P), Tensor.zeros(B, F, P)
   for r in range(3):                                                  # factor = bundle of its role-bound symbols * its op
