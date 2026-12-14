@@ -161,3 +161,9 @@ DEEP 0.933 / 0.918 (+0.044 / +0.040 over EDGE), order-clean; INV+alt stuck 0.05 
 lose at NB 10. The unknown share still falls at the last breath, so the tail is breath-limited: the same weights at NB 12 / 14 / 16 score
 0.964-0.970 / 0.974-0.981 / 0.990-0.993 (TRAIN 1.000, shuffled identical). UNBARRED (post hoc; comparator not run at NB 16, unaudited).
 docs/V3_REL_DSL_NOBIAS_PREREG.md §5-6.
+
+### 2026-12-14 -- COMPARATOR AUDITED + THE 16-BREATH READOUT PINNED before seeds 2 / 3 exist (Bryce's word, option 1)
+TGNOTEBOOK (old harness @ c8919a37) replays exactly and is order-clean; at equal budgets it plateaus: NB 10 / 12 / 14 / 16 mean 0.9696 /
+0.9747 / 0.9727 / 0.9686 (NOBIAS s0/s1, unbarred: 0.926 / 0.967 / 0.977 / 0.991). Parity bars of forms 7-9 stand; the alternation ruling's
+rel-DSL flag is resolved for this arm. Fresh draw = new training seeds (NOBIAS is deterministic in the items; no further deep data):
+NOBIAS s2/s3, read at NB 16. Bars GUARD, R16-1..5 (R16-4 parity at equal budget >= 0.9486; R16-5 >= 0.9886). docs/V3_REL_DSL_NB16_PREREG.md.
