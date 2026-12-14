@@ -46,3 +46,8 @@ Readings:
   The seed lottery at NB 10 was the breath budget, not the fit.
 - The residue is the tail: 8 / 9 DEEP items wrong per seed, concentrated at d7-d8 (d8 n=14, d9 n=4: percentages there are small-n).
 - Unpinned and NOT claimed: whether the gain continues past 16, and whether training at NB 16 (vs inference-only extrapolation) changes it.
+
+## 6. Autopsy at NB 16 (zero-GPU; `RD_NB=16 scripts/autopsy_rel_dsl_stuck.py NOBIAS 2,3`)
+- Still 0 wrong commits; every failing DEEP item (8 / 9) fails on stuck vars (45 / 35 vars: ready_missed 23 / 17, starved 22 / 18).
+- The stuck count is still falling at the last breath (s2 70 -> 45, s3 51 -> 35 over breaths 15-16): the residue is still breath-limited.
+- One flat exception: s3 SHALLOW keeps 4 vars stuck from breath 13 to 16 (1 item): a true fixed point, not budget.
