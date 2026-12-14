@@ -114,3 +114,8 @@ givens in one hop: no pressure to read derived facts. docs/V3_REL_DSL_WAVE_PRERE
 ### 2026-12-13 -- REL-DSL FORM 6 (WRITE-BACK TRAINED) PINNED before any run (Bryce's word)
 WAVE + the executor writes each fired var back in the givens' format (anchor flag = known, every breath), trained from scratch. Arms WB s0/s1
 vs banked WAVE / WAVENW; bars RWB-1..4 (RWB-1: DEEP >= 0.875 both seeds). docs/V3_REL_DSL_WB_PREREG.md.
+
+### 2026-12-13 17:06 -- REL-DSL FORM 6 (WB) VERDICT: RWB-1..4 FAIL; AUTOPSY: the anchor was bound, not conjugate-unbound
+WB DEEP 0.823 / 0.826 = WAVE. TRAIN frozen at 0.936 (items 11/19/20) across WAVE/WAVENW/WB; item 19 is a one-hop given solve no arm fits.
+Cause: bus_breath binds msgs WITH the factor anchor (m_f * a_f), so the per-item random symbols never cancel. Probe: given-count decodable R^2
+0.356 as built vs 0.798 with conj(a_f) (DEEP), 0.284 vs 0.802 (MID). A representability bug of mine since form 4. docs/V3_REL_DSL_WB_PREREG.md §5-6.
