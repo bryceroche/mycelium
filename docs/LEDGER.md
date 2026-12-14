@@ -123,3 +123,8 @@ Cause: bus_breath binds msgs WITH the factor anchor (m_f * a_f), so the per-item
 ### 2026-12-13 -- REL-DSL FORM 7 (THE CONJUGATE ANCHOR) PINNED before any run (Bryce's word)
 WB with a_f -> conj(a_f) in bus_breath (message, self term, self-exclusion). Arms CONJ s0/s1; bars RC-1..4 (RC-1: TRAIN >= 0.957 both seeds =
 the frozen items open; RC-2: DEEP >= 0.875). docs/V3_REL_DSL_CONJ_PREREG.md.
+
+### 2026-12-13 18:50 -- REL-DSL FORM 7 (CONJ) VERDICT: RC-1/2/3 PASS, RC-4 FAIL -- the first wave form past the trivial plan
+CONJ DEEP 0.885 / 0.880 vs trivial 0.855 (+0.030 / +0.025), vs WB +0.06; TRAIN 1.000 (the frozen items open); MID 0.925 / 0.922. Parity not met
+(0.883 vs 0.9496); the gain thins at d8. Entropy read: stuck deep vars start confident on a never-ready factor and HEAT (fixed population
+0.10 -> 0.18), so the next lever is crosstalk (symbol-free edges), not cooling. docs/V3_REL_DSL_CONJ_PREREG.md §5-6.
