@@ -119,3 +119,7 @@ vs banked WAVE / WAVENW; bars RWB-1..4 (RWB-1: DEEP >= 0.875 both seeds). docs/V
 WB DEEP 0.823 / 0.826 = WAVE. TRAIN frozen at 0.936 (items 11/19/20) across WAVE/WAVENW/WB; item 19 is a one-hop given solve no arm fits.
 Cause: bus_breath binds msgs WITH the factor anchor (m_f * a_f), so the per-item random symbols never cancel. Probe: given-count decodable R^2
 0.356 as built vs 0.798 with conj(a_f) (DEEP), 0.284 vs 0.802 (MID). A representability bug of mine since form 4. docs/V3_REL_DSL_WB_PREREG.md §5-6.
+
+### 2026-12-13 -- REL-DSL FORM 7 (THE CONJUGATE ANCHOR) PINNED before any run (Bryce's word)
+WB with a_f -> conj(a_f) in bus_breath (message, self term, self-exclusion). Arms CONJ s0/s1; bars RC-1..4 (RC-1: TRAIN >= 0.957 both seeds =
+the frozen items open; RC-2: DEEP >= 0.875). docs/V3_REL_DSL_CONJ_PREREG.md.
