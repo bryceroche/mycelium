@@ -137,3 +137,8 @@ CONJ with no per-item symbol phase (identity = incidence + prism position; 8,449
 EDGE DEEP 0.889 / 0.878 = CONJ (+0.004 / -0.002) at half the params, exactly relabel-invariant -> EDGE is the base forward. Entropy: the
 never-committed deep vars are unchanged (466 / 482 vs 492 / 486) and still heat (0.11 -> 0.28): form 7's crosstalk diagnosis REFUTED. The
 deep unknown share stalls at ~0.05 from breath 7. Next: zero-GPU autopsy of the stuck vars. docs/V3_REL_DSL_EDGE_PREREG.md §5.
+
+### 2026-12-13 -- REL-DSL FORM 8 STUCK-VAR AUTOPSY (zero-GPU): the deep gap is DEADLOCK, never a wrong commit
+EDGE: 0 wrong commits; every failed deep item holds a never-fired var; ~60% of stuck vars sit in a wait-for cycle and ~60% point at a
+factor in their gold set (each pick "right" per var, jointly cyclic). Root misses ignore a gold factor ready since breath 1-3. Candidate
+root cause: the target is "a gold factor", the fire rule needs "a READY gold factor". docs/V3_REL_DSL_EDGE_PREREG.md §6.

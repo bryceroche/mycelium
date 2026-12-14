@@ -41,3 +41,21 @@ Pre-flight (CPU, init; `scripts/preflight_rel_dsl.py`, `docs/artifacts/rel_dsl_p
   base forward under the compatibility ruling. The stuck ~5% are a different mechanism: they stop firing around breath 6, before the
   breath budget runs out. Next is a zero-GPU autopsy of those vars (is their gold factor ready in the notebook and unfired, or is it
   starved by a wrong upstream commit?) before any new form.
+
+## 6. STUCK-VAR AUTOPSY (zero-GPU; `autopsy_rel_dsl_stuck.py`, `autopsy_rel_dsl_deadlock.py`; `docs/artifacts/rel_dsl_stuck_EDGE.json`)
+- **Every commit is right:** 0 wrong commits and 0 "wrong-ready" vars on either seed: a factor whose other vars are all known always
+  computes v exactly (the notebook is a perfect certificate). **Every failed item contains a stuck var** (deep 110/110, 121/121), and
+  no item fails with all its vars committed. The whole DEEP gap is vars that never fire.
+- Stuck deep vars (s0 / s1): READY-MISSED 151 / 162 (a ready gold factor exists and the pointer is elsewhere: the root errors),
+  STARVED 315 / 320 (no incident factor ready: downstream of other stuck vars).
+- **Deadlock:** 265 / 466 and 309 / 482 stuck vars sit in a WAIT-FOR CYCLE (v's pick waits on u, whose pick waits ... on v).
+  285 / 466 and 273 / 482 point at a factor IN THEIR GOLD SET: each per-var pick is "right" for the loss, but jointly the plan is cyclic.
+- READY-MISSED is not lateness: the gold factor was ready by breath 1-3 for 57 / 151 (70 / 162) of them, and the pointer never moved.
+  35 / 40 became ready only at the last breath (out of budget).
+- Band intervention (all 3 prism bands from breath 0, inference only, off-distribution): DEEP 0.863 / 0.833 (schedule 0.889 / 0.878).
+  The trained schedule is load-bearing. This does not attribute the stall to band onset.
+- **Read:** the training target is "any factor in v's gold set" (t["ok"], every factor that computes v in SOME order). The fire rule
+  needs "a gold factor that is READY now". The per-var loss is blind to the joint plan's direction, so two vars can each point
+  across the same link at the other and both be counted right while neither can fire. That target mismatch is the candidate root cause
+  (representability: no term in the loss distinguishes a fireable pick from a deadlocking gold pick). Candidate form 9: a per-breath
+  target of the gold factors READY at that breath, a label in the loss, never an input (unpinned; needs the word).
