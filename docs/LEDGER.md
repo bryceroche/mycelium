@@ -167,3 +167,9 @@ TGNOTEBOOK (old harness @ c8919a37) replays exactly and is order-clean; at equal
 0.9747 / 0.9727 / 0.9686 (NOBIAS s0/s1, unbarred: 0.926 / 0.967 / 0.977 / 0.991). Parity bars of forms 7-9 stand; the alternation ruling's
 rel-DSL flag is resolved for this arm. Fresh draw = new training seeds (NOBIAS is deterministic in the items; no further deep data):
 NOBIAS s2/s3, read at NB 16. Bars GUARD, R16-1..5 (R16-4 parity at equal budget >= 0.9486; R16-5 >= 0.9886). docs/V3_REL_DSL_NB16_PREREG.md.
+
+### 2026-12-14 07:14 -- REL-DSL 16-BREATH READOUT VERDICT (NOBIAS s2/s3): GUARD + R16-1..5 ALL PASS
+Fresh seeds of the unchanged form, read at the pinned NB 16: DEEP 0.9919 / 0.9909 (NB 10: 0.9656 / 0.9443; gain +0.026 / +0.047), TRAIN
+1.000, shuffled identical. Mean 0.9914 vs TGNOTEBOOK@16 0.9686 (+0.023; R16-5 margin +0.003, thin): on this rung, at 16 breaths, the
+7,681-param pure BT passes the 742,976-param attention-notebook comparator. NB-10 seed spread 0.918-0.966 collapses to 0.990-0.993 at NB 16.
+Residue: 8-9 items per seed at d7-d8. Not claimed: past 16, or training at 16. docs/V3_REL_DSL_NB16_PREREG.md §5.

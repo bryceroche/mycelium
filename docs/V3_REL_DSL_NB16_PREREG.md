@@ -32,3 +32,17 @@ Readout: RD_NB=16 at inference (`scripts/score_rel_dsl_breaths.py`), ordered and
 - **PREDICTIONS:** GUARD 95%; R16-1 90%; R16-2 70%; R16-3 80%; R16-4 80%; R16-5 45%.
 - Scope: one fixture (rel-DSL depth2, cov 0.03125), the comparator's two seeds as the reference; a PASS on R16-5 says "at 16 breaths, on
   this rung", not that the wave engine dominates attention generally.
+
+## 5. VERDICT (2026-12-14 07:14; `scripts/eval_rel_dsl_nb16_verdict.py`): GUARD + R16-1..5 ALL PASS
+| seed | TRAIN@16 (shuf) | DEEP@10 | DEEP@16 (shuf) | gain | d5 / d6 / d7 / d8 / d9 @16 |
+|---|---|---|---|---|---|
+| s2 | 1.000 (1.000) | 0.9656 | 0.9919 (0.9919) | +0.026 | 1.000 / 0.986 / 0.957 / 0.857 / 1.000 |
+| s3 | 1.000 (1.000) | 0.9443 | 0.9909 (0.9909) | +0.047 | 1.000 / 1.000 / 0.914 / 0.786 / 1.000 |
+Mean DEEP@16 0.9914 vs TGNOTEBOOK@16 0.9686 (+0.023); each NOBIAS seed beats the comparator's best seed at 16 (0.9757) by >= 0.015.
+GUARD (identical shuffled), R16-1 (TRAIN 1.000), R16-2 (0.966 / 0.944 >= 0.903), R16-3 (+0.026 / +0.047), R16-4, R16-5 PASS.
+Readings:
+- R16-5's margin is thin (0.9914 vs bar 0.9886, +0.003); the claim is the pinned one: at 16 breaths, on this rung, 7,681 params vs 742,976.
+- The NB-10 seed spread is wide (0.918 / 0.933 / 0.944 / 0.966 over four seeds); at NB 16 it collapses (0.990 / 0.993 / 0.992 / 0.991).
+  The seed lottery at NB 10 was the breath budget, not the fit.
+- The residue is the tail: 8 / 9 DEEP items wrong per seed, concentrated at d7-d8 (d8 n=14, d9 n=4: percentages there are small-n).
+- Unpinned and NOT claimed: whether the gain continues past 16, and whether training at NB 16 (vs inference-only extrapolation) changes it.
