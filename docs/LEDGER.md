@@ -155,3 +155,9 @@ parity comparator + the ALTERNATION RULING's rel-DSL evidence are unaudited for 
 EDGE with the per-role code score removed (7,681 params; witness: EDGE weights through this forward = 0.9332 x2). Bars: GUARD (shuffled
 re-score within 0.005, else VOID), RN-1 TRAIN >= 0.98, RN-2 DEEP >= EDGE + 0.020, RN-3 INV+alt stuck <= 0.25, RN-4 parity (flagged).
 docs/V3_REL_DSL_NOBIAS_PREREG.md.
+
+### 2026-12-13 21:48 -- REL-DSL FORM 9 (NOBIAS) VERDICT: GUARD + RN-1/2/3 PASS, RN-4 FAIL; unbarred: 16 breaths at inference -> DEEP 0.990 / 0.993
+DEEP 0.933 / 0.918 (+0.044 / +0.040 over EDGE), order-clean; INV+alt stuck 0.05 / 0.10 (EDGE 0.55 / 0.66); 0 wrong commits. Gain at d5-6; d7+
+lose at NB 10. The unknown share still falls at the last breath, so the tail is breath-limited: the same weights at NB 12 / 14 / 16 score
+0.964-0.970 / 0.974-0.981 / 0.990-0.993 (TRAIN 1.000, shuffled identical). UNBARRED (post hoc; comparator not run at NB 16, unaudited).
+docs/V3_REL_DSL_NOBIAS_PREREG.md §5-6.
