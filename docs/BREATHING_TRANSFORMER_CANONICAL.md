@@ -172,6 +172,17 @@ state's distance from its anchor per breath relaxes back, rather than drifting, 
   beats, not yet the §8 four-beat cycle. The macro ring is NOT built yet; its first test maps the three role channels (argument /
   result / minuend) onto the 2-of-3 corners as a structure-native PROXY for U/M/S (the rel-DSL has no Understand/Model/Solve), against
   the baseline in docs/V3_REL_DSL_PURE_PREREG.md.
+- **Toward the §8 four-beat cycle (Bryce, 2026-12-13: "build towards it when the time is right").** The two micro axes make a
+  square (Concept/Transformation × Romeo/Juliet); the 4-beat Hamiltonian cycle walks it flipping exactly ONE axis per beat (the
+  hexagon's rule, one level down):
+  beat 1 C·Romeo (vars propose: role-bind, bundle at the factors) → beat 2 T·Romeo (factors propose: the conjugate unbind, the
+  pointer scores) → beat 3 T·Juliet (the executor certifies at the factor: commit-at-fire) → beat 4 C·Juliet (write-back at the var:
+  the notebook stamp + the known flag) → beat 1.
+  As built (forms 5-6): beats 1-2 are the bus-honest half-steps, beat 3 is commit-at-fire, and beat 4 enters only in form 6 (write-back,
+  read at the next breath). Open conflict, flagged not resolved: "symplectic" means a reversible, volume-preserving map
+  (leapfrog: half-step / full-step / half-step), while the replaced state (the squishy-toy rebound) discards by design; the
+  Householder unitaries are reversible, the replacement is not. When the time is right: after a form clears the trivial plan, so a
+  schedule change can be attributed.
 
 ---
 
