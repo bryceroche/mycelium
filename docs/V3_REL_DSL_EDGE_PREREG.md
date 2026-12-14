@@ -59,3 +59,29 @@ Pre-flight (CPU, init; `scripts/preflight_rel_dsl.py`, `docs/artifacts/rel_dsl_p
   across the same link at the other and both be counted right while neither can fire. That target mismatch is the candidate root cause
   (representability: no term in the loss distinguishes a fireable pick from a deadlocking gold pick). Candidate form 9: a per-breath
   target of the gold factors READY at that breath, a label in the loss, never an input (unpinned; needs the word).
+
+## 7. CORRECTION + THE ROLE PRIOR + A FIXTURE AUDIT (2026-12-13, zero-GPU; Bryce's gut: "map shuffle reduce")
+- **§6's "Read" is WRONG and is struck.** Every derived var has exactly ONE gold factor (multi-gold share 0.000 on all four splits), so
+  the target was never "any factor in some order". The old loss already pointed each var at its single producer. The form-9 candidate
+  built on it (a per-breath ready-gold target, "RTGT") was implemented, witnessed and WITHDRAWN before any run: on TRAIN, the converged
+  EDGE checkpoints have loss 0.0000 under both targets (no gradient left to give).
+- **The 2-cycles are one var grabbing its neighbour's producer:** 248 / 252 (s0) and 287 / 287 (s1) of the 2-cycles are two stuck vars
+  pointing at the SAME factor. Longer cycles: ~20 in all.
+- **Who gets stuck** (`autopsy_rel_dsl_invalt.py`): stuck with a non-gold pick, by gold class (deep, s0 / s1):
+  RES 0.0004 / 0.0004 (n 7,704); RES+alt 0.017 / 0.019 (n 425); INV 0.037 / 0.039 (n 1,382); **INV+alt 0.55 / 0.66** (n 218: solved
+  inversely, but the RESULT of some other factor). TRAIN holds ~3 such vars (~1% of 310).
+- **The shortcut is a parameter:** the per-role code score rb_r (A, R, M) = (-0.125, -0.011, 0.016) / (-0.076, 0.090, 0.013) x tau ~21,
+  i.e. "prefer the factor you are the RESULT of" by ~2.4-3.5 logits. Equalizing rb at inference (no retraining): **DEEP 0.9332 on both
+  seeds** (+0.044 / +0.056; items fixed 68 / 92, broken 24 / 37); TRAIN 1.000, SHALLOW 0.990, MID 0.995 / 0.992.
+- **FIXTURE AUDIT (`audit_rel_dsl_factor_order.py`):** the depth2 items list factors in SOLUTION ORDER. A model-free rule "pick the first
+  incident factor" scores TRAIN 0.979 / SHALLOW 0.958 / MID 0.998 / DEEP 0.999 (gold == first incident factor for 100% of deep vars). The
+  engine is permutation-equivariant over factors, so order can reach a score only through EXACT TIES at argmax (first index wins).
+  Re-scored on the same items with each item's factors shuffled (seeded; ok remapped; gold plan still executes 1.000):
+  EDGE 0.8887 / 0.8775, CONJ 0.8846 / 0.8796, WAVE 0.830, BUS 0.429, READY 0.474 deep = IDENTICAL to ordered (banked verdicts clean);
+  the rb-equalized EDGE 0.9332 = identical (real). With the waves ALSO off (all ties) the ordered score is 0.999 and the shuffled 0.000.
+  **WAVENW, the "trivial result plan" reference, IS leak-inflated:** 0.855 -> 0.417 shuffled (TRAIN 0.936 -> 0.766). Its non-result vars
+  fell back to the first index. The order-free trivial plan (result, else random) is DEEP 0.446 (5 draws). Every "past the trivial plan"
+  bar banked (RC-2, RE-2) used the inflated 0.855, so those PASSes stand a fortiori.
+- **FLAGGED, not resolved:** the parity comparator (TGNOTEBOOK 0.9534 / 0.9858, the 0.9496 bar) and the ALTERNATION RULING's rel-DSL
+  evidence (NOTEBOOK 0.994 vs VANILLA 0.724) were made by the older harness on this fixture and are not yet audited for tie-breaking.
+  From here every rel-DSL verdict carries the shuffled re-score as a guard.

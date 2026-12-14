@@ -31,25 +31,28 @@ from mycelium.wave_v3.pure_bt import prime_stamp_angles
 FORM = os.environ.get("RD_FORM", "PURE"); SEED = int(os.environ.get("RD_SEED", "0")); COV = float(os.environ.get("RD_COV", "0.03125"))
 STEPS = int(os.environ.get("RD_STEPS", "8000")); NB = int(os.environ.get("RD_NB", "10")); P = int(os.environ.get("RD_P", "256"))
 BATCH, LR, KREF = 64, 3e-4, 4
-assert FORM in ("PURE", "NOPRISM", "PLACEBO", "ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW", "WB", "CONJ", "EDGE")
+assert FORM in ("PURE", "NOPRISM", "PLACEBO", "ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW", "WB", "CONJ", "EDGE", "NOBIAS")
 # ROLE = PURE + per-role score term vs the frozen code (form 2); READY = ROLE + the readiness route (form 3: the notebook's certified
 # "k of this factor's other vars are known" scored vs the frozen code); READYNW = READY with the wave content score off (control)
 # BUS = READY with a bus-honest breath (form 4, docs/V3_REL_DSL_BUS_PREREG.md): bind role -> bundle (magnitude kept) -> exclude self ->
 # conjugate unbind BEFORE any unitary -> bind the factor anchor -> RMS-normalize -> U_v. The 12-13 autopsy: as built, U_f sat between
 # the role bind and its conjugate unbind, so the unbind recovered nothing (0.055 = the random floor vs 1.00 for the honest bundle).
-ROLES, READY, BUS = FORM in ("ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW", "WB", "CONJ", "EDGE"), FORM in ("READY", "READYNW", "BUS"), FORM in ("BUS", "WAVE", "WAVENW", "WB", "CONJ", "EDGE")
+ROLES, READY, BUS = FORM in ("ROLE", "READY", "READYNW", "BUS", "WAVE", "WAVENW", "WB", "CONJ", "EDGE"), FORM in ("READY", "READYNW", "BUS"), FORM in ("BUS", "WAVE", "WAVENW", "WB", "CONJ", "EDGE", "NOBIAS")
 # WAVE = form 5 (docs/V3_REL_DSL_WAVE_PREREG.md): the bus-honest breath + COMMIT-AT-FIRE (a var's pick freezes at the breath the notebook
 # fires it), NO readiness term: which factor is ready must travel as waves. WAVENW = WAVE with the wave content score off (control).
 # WB = form 6 (docs/V3_REL_DSL_WB_PREREG.md): WAVE + WRITE-BACK trained (a fired var's flag is rewritten as KNOWN in the anchors each
 # breath: the executor writes a derived fact in the givens' format). RD_WRITEBACK=1 = the same switch for inference diagnostics.
 # CONJ = form 7 (docs/V3_REL_DSL_CONJ_PREREG.md): WB with the factor anchor CONJUGATE-unbound (m_f * conj(a_f)): the anchor's per-item
 # random symbols cancel each member's own (the conjugate-mirror rule; forms 4-6 bound WITH a_f: given-count R^2 0.36 vs 0.80).
-CONJ = FORM in ("CONJ", "EDGE")
+CONJ = FORM in ("CONJ", "EDGE", "NOBIAS")
 # EDGE = form 8 (docs/V3_REL_DSL_EDGE_PREREG.md): CONJ with NO per-item symbol phase (Bryce 12-13, "one step, not two"): identity is carried
 # by the edges (incidence) and the prism's graph-spectral position; var anchors = flag only, factor anchors = roles x op. theta removed.
-SYMFREE = FORM == "EDGE"
-WRITEBACK = FORM in ("WB", "CONJ", "EDGE") or os.environ.get("RD_WRITEBACK", "0") == "1"
-COMMIT, NOWAVES = FORM in ("WAVE", "WAVENW", "WB", "CONJ", "EDGE"), FORM in ("READYNW", "WAVENW")
+SYMFREE = FORM in ("EDGE", "NOBIAS")
+# NOBIAS = form 9 (docs/V3_REL_DSL_NOBIAS_PREREG.md): EDGE with ONE change, NO per-role code score (rb_r): ROLES off. The form-8 autopsy:
+# the learned role constant (result vs arg, x tau ~21) is a shortcut ("pick the factor you are the RESULT of") that the waves cannot
+# overrule at depth: inverse-solve vars that are also some factor's result are stuck 55-66%; equalizing rb at inference: DEEP 0.933 x2.
+WRITEBACK = FORM in ("WB", "CONJ", "EDGE", "NOBIAS") or os.environ.get("RD_WRITEBACK", "0") == "1"
+COMMIT, NOWAVES = FORM in ("WAVE", "WAVENW", "WB", "CONJ", "EDGE", "NOBIAS"), FORM in ("READYNW", "WAVENW")
 def code_score(Pd, name): return (Pd[name].cos() * KR + Pd[name].sin() * KI).sum() * (1.0 / P)   # learned phase vs frozen kappa
 TAG = f"PURE{'' if FORM == 'PURE' else '_' + FORM}_depth2c{COV:g}_s{SEED}"
 TAG = os.environ.get("RD_TAG", TAG)                 # smoke runs override (never clobber a run output)

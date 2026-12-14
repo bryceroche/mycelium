@@ -142,3 +142,16 @@ deep unknown share stalls at ~0.05 from breath 7. Next: zero-GPU autopsy of the 
 EDGE: 0 wrong commits; every failed deep item holds a never-fired var; ~60% of stuck vars sit in a wait-for cycle and ~60% point at a
 factor in their gold set (each pick "right" per var, jointly cyclic). Root misses ignore a gold factor ready since breath 1-3. Candidate
 root cause: the target is "a gold factor", the fire rule needs "a READY gold factor". docs/V3_REL_DSL_EDGE_PREREG.md §6.
+
+### 2026-12-13 -- CORRECTION + FIXTURE AUDIT (zero-GPU): form 8 §6 struck; the rel-DSL items leak the plan through factor order
+Every derived var has ONE gold factor, so §6's target-mismatch read was wrong; the RTGT form built on it was withdrawn before any run (TRAIN
+loss 0 under both targets). The deep stalls are INV+alt vars (inverse solve, but some factor's result) stuck 55-66%, held there by the learned
+role constant rb (equalized at inference: DEEP 0.9332 x2, order-clean). FIXTURE: factors are listed in solution order ("first incident
+factor" = DEEP 0.999); the equivariant engine sees order only via exact argmax ties. Shuffled re-score: EDGE/CONJ/WAVE/BUS/READY identical
+(banked verdicts clean); the WAVENW "trivial" reference was leak-inflated (0.855 -> 0.417; order-free trivial 0.446). FLAGGED: TGNOTEBOOK
+parity comparator + the ALTERNATION RULING's rel-DSL evidence are unaudited for ties. docs/V3_REL_DSL_EDGE_PREREG.md §7.
+
+### 2026-12-13 -- REL-DSL FORM 9 (NO ROLE PRIOR) PINNED before any run (Bryce's word; "map shuffle reduce")
+EDGE with the per-role code score removed (7,681 params; witness: EDGE weights through this forward = 0.9332 x2). Bars: GUARD (shuffled
+re-score within 0.005, else VOID), RN-1 TRAIN >= 0.98, RN-2 DEEP >= EDGE + 0.020, RN-3 INV+alt stuck <= 0.25, RN-4 parity (flagged).
+docs/V3_REL_DSL_NOBIAS_PREREG.md.
