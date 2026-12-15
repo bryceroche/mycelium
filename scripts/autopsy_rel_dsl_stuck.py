@@ -22,7 +22,7 @@ for mode in modes:
     Pd = {k: Tensor(Z[k]) for k in Pd0}
     for n in ("shallow", "deep"):
       its = S[n]; rng = np.random.default_rng(10_000); prng = np.random.default_rng(seed + 1)
-      C = dict(right=0, wrong=0, ready_missed=0, wrong_ready=0, starved=0); IT = dict(n=0, fail=0, fail_stuck=0, fail_allcommitted=0); STALL = np.zeros(M.NB)
+      C = dict(right=0, wrong=0, ready_missed=0, wrong_ready=0, starved=0); IT = dict(n=0, fail=0, fail_stuck=0, fail_allcommitted=0); STALL = np.zeros(M.NB); RX3 = dict(flat=0, falling=0)
       for s0 in range(0, len(its), M.EVAL_B):
         ch = its[s0:s0 + M.EVAL_B]; full = ch + [ch[k % len(ch)] for k in range(M.EVAL_B - len(ch))]
         arrs, ids = RD.batch(full, rng, fixed=True); Pi, Pm = M.extras(arrs, prng); bt, idt = M.tens(arrs, ids)
@@ -45,8 +45,11 @@ for mode in modes:
             if (ready & tg[i, v]).any(): C["ready_missed"] += 1
             elif ready.any(): C["wrong_ready"] += 1
             else: C["starved"] += 1
-          if not ok[i]: IT["fail"] += 1; IT["fail_stuck" if stuck_any else "fail_allcommitted"] += 1
+          if not ok[i]:
+            IT["fail"] += 1; IT["fail_stuck" if stuck_any else "fail_allcommitted"] += 1
+            tail = [(dv[i] & ~fro[i, b]).sum() for b in range(M.NB - 4, M.NB)]   # this item's stuck count, last 4 breaths
+            RX3["flat" if tail[0] == tail[-1] else "falling"] += 1
       tot = sum(C.values()); r = dict(vars={k: round(v / tot, 4) for k, v in C.items()}, counts=C, items=IT, acc=round(1 - IT["fail"] / IT["n"], 4),
-                                      stuck_by_breath=[int(x) for x in STALL])
+                                      stuck_by_breath=[int(x) for x in STALL], rx3=RX3)
       out[f"{mode}_s{seed}_{n}"] = r; print(FORM, "bands", mode, f"s{seed}", n, r, flush=True)
-json.dump(out, open(f"docs/artifacts/rel_dsl_stuck_{FORM}.json", "w"), indent=1)
+json.dump(out, open(f"docs/artifacts/rel_dsl_stuck_{FORM}" + (f"_NB{M.NB}" if "RD_NB" in os.environ else "") + ".json", "w"), indent=1)
