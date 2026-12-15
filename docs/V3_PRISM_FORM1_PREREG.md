@@ -169,3 +169,14 @@ FW-3 by construction and put annotator noise into Romeo's targets.
 - **Pair labels** (do two givens share a factor) are unchanged by FNF, because orientation does not change a factor's variable set.
 - **Associativity is not normalized.** (a+b)+c vs a+(b+c) stays the annotator's choice. Juliet enumerates both trees, so the gold
   form is always in the space; Romeo's round-2 targets keep this noise. The build reports how much (descriptive).
+
+**B5. F1-ROLE re-anchored to FNF (same margin; written before any NB number on FNF exists).** The pinned absolute bar of 0.58
+was the raw-graph NB of 0.539 plus 0.041. FNF changes 37.5% of the givens' round-2 colors (fixture build), so that anchor is
+stale. The bar becomes: **F1 round-1 accuracy at breath 6 >= NB-LOCAL's round-1 accuracy on FNF + 0.040, on both seeds.**
+The prediction stays 45%.
+
+**Fixture build (12-15; scripts/build_prism_fixture.py -> docs/artifacts/prism_fixture.json): FW-2 PASS, FW-4 PASS.**
+- 3,164 problems: 2,515 train / 649 test. Excluded: 138 with more than 5 givens, 62 with a given that has no text mention.
+- FNF evaluates to the raw values 3,164 / 3,164. wl() on FNF is deterministic and invariant to relabelling.
+- No pkey or text appears on both sides of the split.
+- Train has 85 round-1 and 262 round-2 colors. 1.2% of test givens carry a round-2 color unseen in train.

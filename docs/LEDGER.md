@@ -287,3 +287,11 @@ Bryce's gut calls: the Rubik's cube (opposite face pairs) and the swimmer's tigh
   waist had a bypass. Fix: pairs snap to the frozen wiring code (radius reset); token states are static. The sever read
   covers both lanes.
 - New witness FW-7: noise inside the snap cells leaves breaths 4-6 bit-identical. No bar moved.
+
+## 2026-12-15 — Prism Form 1, Amendment B (before any code) + fixture build: FW-2 PASS, FW-4 PASS
+- EMA (Bryce's thermal-ballast gut). The bars read a weight EMA (decay 0.999). The step count comes from a pinned EMA plateau
+  rule on seed-0 train loss. No EMA inside the forward: a running state average is a gated residual, and PURE BT forbids it.
+- Forward normal form: 2,325 / 3,226 gold graphs solve a factor for an arg (a/b written as mul(x, b) = a). Targets are now WL
+  on the FNF graph, which changes 37.5% of the givens' round-2 colors. F1-ROLE is re-anchored to NB-on-FNF + 0.040 (same
+  margin), written before that number exists.
+- Fixture: 3,164 problems (2,515 / 649). FNF values exact 3,164 / 3,164. WL relabel-invariant. Splits disjoint by pkey and text.
