@@ -178,3 +178,9 @@ Residue: 8-9 items per seed at d7-d8. Not claimed: past 16, or training at 16. d
 NOBIAS s0-s3 (trained at NB 10): DEEP@24 0.999 / 1.000 / 1.000 / 1.000 (mean 0.9998; one d6 item left on s0), TRAIN/SHALLOW 1.000,
 monotone 16 -> 20 -> 24 on every seed, shuffled identical. Comparator unbarred: TGNOTEBOOK mean 0.9686 -> 0.9539 -> 0.9241 (degrades past
 16). The NB-16 "flat" fixed point resolved by 24: flat-over-4-breaths is not a deadlock proof. rel-DSL row closed. docs/V3_REL_DSL_NB24_PREREG.md §4.
+
+### 2026-12-14 -- KEY-SCHEME BUS READ (zero-GPU, pinned 6ce14b9f): VOID (witness mis-specified: random row's exploratory draw unreproducible)
+Descriptive only. Pairwise crosstalk at 64 keys: golden family (plane j steps by frac(j phi)) 0.087 / 0.015 max / rms vs random ~0.17 /
+0.06 vs prime stamps 0.334 / 0.178. Under bind -> bundle -> unbind -> cleanup the golden advantage vanishes (recall within +0.005 of random
+at every K; capacity95 = 24 for all); prime runs slightly below random (-0.036 at K 64). Bus capacity is K / P, not key spacing; golden
+keys are free, never worse, not a lever. NOBIAS golden-stamp retrain HELD. docs/V3_KEY_SCHEMES_PREREG.md.
