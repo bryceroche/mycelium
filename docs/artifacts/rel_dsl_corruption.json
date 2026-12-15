@@ -1,0 +1,133 @@
+{
+ "mid": {
+  "n": 3052,
+  "table": {
+   "DROP/NONE": {
+    "WIPEOUT": 0,
+    "STALL": 2268,
+    "SILENT": 0,
+    "BENIGN": 784
+   },
+   "DROP/CHECKSUM": {
+    "WIPEOUT": 0,
+    "STALL": 1357,
+    "SILENT": 0,
+    "BENIGN": 1695
+   },
+   "DROP/UNIT": {
+    "WIPEOUT": 0,
+    "STALL": 2268,
+    "SILENT": 0,
+    "BENIGN": 784
+   },
+   "REWIRE/NONE": {
+    "WIPEOUT": 768,
+    "STALL": 541,
+    "SILENT": 1162,
+    "BENIGN": 581
+   },
+   "REWIRE/CHECKSUM": {
+    "WIPEOUT": 1586,
+    "STALL": 219,
+    "SILENT": 749,
+    "BENIGN": 498
+   },
+   "REWIRE/UNIT": {
+    "WIPEOUT": 1460,
+    "STALL": 351,
+    "SILENT": 683,
+    "BENIGN": 558
+   },
+   "OP/NONE": {
+    "WIPEOUT": 0,
+    "STALL": 13,
+    "SILENT": 2261,
+    "BENIGN": 778
+   },
+   "OP/CHECKSUM": {
+    "WIPEOUT": 1047,
+    "STALL": 4,
+    "SILENT": 1371,
+    "BENIGN": 630
+   },
+   "OP/UNIT": {
+    "WIPEOUT": 1736,
+    "STALL": 3,
+    "SILENT": 871,
+    "BENIGN": 442
+   }
+  },
+  "unit_trivial_share": 0.1032,
+  "core_frac_mean": 0.4831,
+  "n_cores": 3401
+ },
+ "deep": {
+  "n": 988,
+  "table": {
+   "DROP/NONE": {
+    "WIPEOUT": 0,
+    "STALL": 753,
+    "SILENT": 0,
+    "BENIGN": 235
+   },
+   "DROP/CHECKSUM": {
+    "WIPEOUT": 0,
+    "STALL": 465,
+    "SILENT": 0,
+    "BENIGN": 523
+   },
+   "DROP/UNIT": {
+    "WIPEOUT": 0,
+    "STALL": 753,
+    "SILENT": 0,
+    "BENIGN": 235
+   },
+   "REWIRE/NONE": {
+    "WIPEOUT": 248,
+    "STALL": 184,
+    "SILENT": 371,
+    "BENIGN": 185
+   },
+   "REWIRE/CHECKSUM": {
+    "WIPEOUT": 511,
+    "STALL": 84,
+    "SILENT": 229,
+    "BENIGN": 164
+   },
+   "REWIRE/UNIT": {
+    "WIPEOUT": 413,
+    "STALL": 133,
+    "SILENT": 263,
+    "BENIGN": 179
+   },
+   "OP/NONE": {
+    "WIPEOUT": 0,
+    "STALL": 0,
+    "SILENT": 702,
+    "BENIGN": 286
+   },
+   "OP/CHECKSUM": {
+    "WIPEOUT": 320,
+    "STALL": 0,
+    "SILENT": 429,
+    "BENIGN": 239
+   },
+   "OP/UNIT": {
+    "WIPEOUT": 515,
+    "STALL": 0,
+    "SILENT": 312,
+    "BENIGN": 161
+   }
+  },
+  "unit_trivial_share": 0.1306,
+  "core_frac_mean": 0.459,
+  "n_cores": 1079
+ },
+ "witness": {
+  "gold_ok": 4040,
+  "gold_n": 4040,
+  "drop_wrong": 0,
+  "core_miss": 0,
+  "core_n": 4480
+ }
+}

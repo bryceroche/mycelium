@@ -184,3 +184,12 @@ Descriptive only. Pairwise crosstalk at 64 keys: golden family (plane j steps by
 0.06 vs prime stamps 0.334 / 0.178. Under bind -> bundle -> unbind -> cleanup the golden advantage vanishes (recall within +0.005 of random
 at every K; capacity95 = 24 for all); prime runs slightly below random (-0.036 at K 64). Bus capacity is K / P, not key spacing; golden
 keys are free, never worse, not a lever. NOBIAS golden-stamp retrain HELD. docs/V3_KEY_SCHEMES_PREREG.md.
+
+### 2026-12-14 21:39 -- REDUNDANCY + FIXED-POINT READ (zero-GPU, pinned 654bff62): WA/WB PASS; RA-1/2/3 FAIL, RA-4 PASS; RB-2 INSUFFICIENT
+Corruption on gold rel-DSL graphs (DEEP; MID agrees). The silent share of harmful corruptions: OP swap 1.000 baseline -> 0.573 with one
+checksum -> 0.377 with units. REWIRE: 0.462 -> 0.278 -> 0.325. DROP is never silent. One redundancy channel leaves about 1/3 silent, so
+Step 1 needs two or more stacked channels. Conflict cores are local (0.459 of rel factors). Fixed point: the NOBIAS S16/S24 schedules
+extended to 40 breaths solve every item on every seed and split by breath 33. There is no permanent stall, so RB-2 has no STUCK class.
+The s3 item resolves by more breaths (b23). Plateau deltas show no 2-cycle (alternation 0.24 vs chance 0.25).
+docs/V3_REL_DSL_REDUNDANCY_PREREG.md Verdict.
+

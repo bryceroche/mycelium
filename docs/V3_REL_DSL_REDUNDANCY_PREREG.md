@@ -36,3 +36,35 @@ reproduce the NB-S run. Per item per breath: stuck count + the state delta of it
 - **RB-3 (descriptive):** items stuck at breath 40: final delta relative to their first-breath delta (a settling state = a fixed point).
 Scope: gold graphs of one synthetic rung; units are generic and generous; one checksum is one kind of redundancy. These numbers set the
 Step-1 interface requirement; they say nothing yet about English.
+
+## Verdict (2026-12-14 21:39, chain rdr @ 654bff62; `scripts/eval_rel_dsl_redundancy_verdict.py`)
+BARS: WA PASS · RA-1 FAIL · RA-2 FAIL · RA-3 FAIL · RA-4 PASS · WB PASS · RB-1 (prediction) held · RB-2 INSUFFICIENT.
+- **WA:** gold propagates 4040/4040; DROP never SILENT or WIPEOUT (0 wrong); every conflict core contains the corrupted factor (0 / 4480 missed).
+- **SILENT / harmful, DEEP (MID in brackets):**
+
+  | kind | NONE | CHECKSUM | UNIT |
+  |---|---|---|---|
+  | DROP | 0 (0) | 0 (0) | 0 (0) |
+  | REWIRE | 0.462 (0.470) | 0.278 (0.293) | 0.325 (0.274) |
+  | OP | 1.000 (0.994) | 0.573 (0.566) | 0.377 (0.334) |
+
+- **RA-1 FAIL (REWIRE side):** OP is silent every time, but REWIRE is silent only 0.462 < 0.50. A rewire usually breaks the system
+  by itself (WIPEOUT 248 or STALL 184 out of 803 harmful). An op swap never does: the graph stays just-determined, so it always
+  propagates to a wrong answer.
+- **RA-2 FAIL:** one checksum cuts the silent share to 0.60 of baseline for REWIRE and 0.57 for OP. The bar was 0.5×.
+- **RA-3 FAIL:** units leave 0.33 / 0.38 silent. The bar was 0.20. Units beat the checksum on OP (0.377 vs 0.573) but not on DEEP REWIRE.
+  Dimensionless-only items are 13% of DEEP.
+- **RA-4 PASS:** mean core = 0.459 of an item's rel factors (MID 0.483).
+- **WB PASS:** breaths 1..S reproduce the NB-16 / NB-24 autopsies exactly.
+- **RB-1 held:** the s3 SHALLOW item flat at 13-16 resolves on its own S16 schedule at breath 23. The cause is "more breaths", not
+  the stretched schedule.
+- **RB-2 INSUFFICIENT:** 179 LATER episodes, 0 STUCK40. Every item on every seed, split and S resolves by breath 33: no item stays
+  stuck through breath 40. Median delta at the episode breath is 1.39.
+- **RB-3:** empty (nothing stuck at 40).
+- **Oscillation check (descriptive, added after the read):** on flat windows (stuck count unchanged over 4 breaths), the signs of the 3
+  delta steps alternate in 232 / 952 cases (S16) and 223 / 943 (S24). Chance is 0.25. They fall monotonically in 0.15 (chance 0.125).
+  This is no 2-cycle signature. The state keeps moving at about the same magnitude through a plateau: a plateau is a slow approach,
+  not a limit cycle.
+- **Reading:** a single redundancy channel is not enough to make errors loud. The best single channel leaves about 1/3 of harmful
+  corruptions silent. The Step-1 interface requirement is at least two independent channels (checksum + units, or more), to be measured
+  stacked before any claim. Conflict cores are local (under half the graph), so retraction has a small search space.
