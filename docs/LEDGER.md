@@ -247,3 +247,9 @@ Recurrence (color seen in >= 5 distinct problems; tree_db's promote rule): T 1.0
 1.00 / 1.00 / 0.97 / 0.69 / 0.55 / 0.42 / 0.38. The reusable part (atoms) is rounds 0-2 or 0-3; deeper colors are mostly
 per-problem (slots, volatile composite keys), so the math draws the atom / slot boundary.
 
+### 2026-12-15 -- TEXT -> WL COLOR PROBE (zero-GPU, pinned 706492ac): VOID (witness mis-specified: shuffled-label NB sits below majority)
+Descriptive (test): round 1 MAJ 0.481 / MAG 0.490 / NB 0.539 / Welford centroid 0.116; round 2 0.289 / 0.289 / 0.315 / 0.049.
+BIRCH NMI 0.12-0.29 (leaf-count inflated). Words beside a numeral carry about +0.05 of its round-1 role. That is the binding theorem
+(C2) again: a WL color is relational, so the coarse descent cannot be read per mention. The reader's breaths must relate mentions to
+each other. docs/V3_TEXT_WL_PREREG.md Verdict.
+

@@ -38,3 +38,30 @@ scripts/census_wl_trees.py, where WL refinement of the GSM8K gold graphs closes 
 - Mention spans are pen-written.
 - GSM8K train problems only; MATH-500 untouched.
 - Bag-of-words is a FLOOR for what a structured reader can read, not a ceiling.
+
+## Verdict (2026-12-15, @ 706492ac; docs/artifacts/text_wl.json): VOID (witness mis-specified)
+- **TW broken:** SHUF r1 0.448 vs MAJ r1 0.481 (gap 0.033 > 0.02).
+  - Mis-specified, not a leak: NB on permuted labels keeps the prior, but its word likelihoods push predictions off the majority
+    class into noise, so it can sit BELOW majority.
+  - The splits are disjoint (TW's other half passed).
+  - No re-pin; the numbers below are descriptive only.
+- **Descriptive (test):**
+
+  | | MAJ | MAG (no words) | NB (words) | WC (Welford centroid) |
+  |---|---|---|---|---|
+  | round 1 | 0.481 | 0.490 | 0.539 | 0.116 |
+  | round 2 | 0.289 | 0.289 | 0.315 | 0.049 |
+
+  - NB is +0.057 over majority on round 1 (TX-1's +0.10 would have failed either way) and +0.026 on round 2.
+  - WC fails badly: with 58 colors and a 47% majority, a centroid without priors scatters.
+  - BIRCH (unsupervised; NMI is inflated by leaf count):
+    - threshold 0.5: 7,169 leaves on 9,307 points, NMI 0.29, cluster-majority acc 0.417;
+    - threshold 0.7: 5,868 leaves, NMI 0.23, acc 0.469;
+    - threshold 0.9: 560 leaves, NMI 0.12, acc 0.504.
+- **Reading:**
+  - Local word statistics around a numeral carry little of its round-1 role (the roles it plays in its factors): about +0.05.
+  - This is the banked binding theorem again (C2: concepts are bindings, not classifiable from surface). A var's WL color is
+    relational, so it is decided by which other mentions it combines with, not by the words beside it.
+  - The coarse descent of the Concept Tree cannot be read mention-by-mention. Descending it IS the binding problem: the reader's
+    breaths must relate mentions to each other (phase binding across mentions), and per-mention lexical statistics are only a weak prior.
+  - Scope: bag-of-words floor; given vars only.
