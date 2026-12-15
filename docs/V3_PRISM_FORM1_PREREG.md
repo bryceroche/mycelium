@@ -363,3 +363,33 @@ certificates on pairs) through the log-10 prism.
 - At random init, a node's anchor must keep its own content exactly. The test perturbs one node's content and requires every
   other node's anchor to be bit-identical, at every breath.
 - A certificate's stamp must reach only its own pair's state.
+
+## 12. Amendment G (12-15, before the reader code runs): activate the clocks (Bryce's "we need to activate the clocks")
+No bar moves.
+
+**G0. The clocks were passive.**
+- The log-10 prism steps only every other breath (bands 1, 1, 2, 2, 3, 3).
+- The prime "when" clock ticked only when a certificate was written: breaths 4-6, F1 arm only. In F1-NOS it never ticked at all.
+- So the weight-tied operator could tell breath 1 from breath 2, 3 from 4, and 5 from 6 only by the corner masks. That breaks the
+  T6 ruling's "every gear turns every tick", and the constitution's "rotate the queries, not the planes; the clock lets the model
+  orient itself across the six breaths".
+
+**G1. The rotating frame (zero new parameters; a road, not a gain).** Every learned unitary acts at breath b in the frame of the
+breath's prime stamp s_b (slot b of the one table):
+
+  U_b(x) = conj(s_b) * U(s_b * x)
+
+- This covers the mention, pair and readout unitaries.
+- The diagonal phase commutes, so it cancels. The Householder reflections see the rotated input (effective v_b = v * conj(s_b)).
+  So the same weights act differently each breath, and breaths stay weight-tied.
+- The readouts rotate too ("heads may specialize"). This is how one tied readout grades round 1 early and round 2 late.
+- The certificate stamps (slot b) and the frame (slot b) are one clock with one meaning: when.
+- The frame is a function of breath index only, never of state, so FW-7 and FW-8 are unaffected.
+
+**G2. FW-9 (clock alive; blocks launch).**
+- At random init, with identical input state and masks, each unitary's output must differ between every pair of breaths, with
+  minimum relative difference >= 0.05.
+- The pre/post census of the frame's effect per breath is logged (the pre/post knob law).
+
+**G3. Descriptive sever (zero extra training): F1-CLOCK0.** At eval, every frame is fixed to slot 0, giving the clock's removal
+cost on F1-ANS and on per-breath round-1 / round-2 accuracy. Measured, not barred (the headroom corollary: read the bypass's cost).
