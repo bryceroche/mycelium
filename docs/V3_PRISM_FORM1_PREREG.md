@@ -135,3 +135,37 @@ Nothing has been built or measured. This amendment tightens the design and adds 
 **A3. New witness FW-7 (core tight; blocks launch like FW-1..6).** At random init on 64 fixture problems, perturb every
 pre-waist mention and pair state by noise that stays inside its snap cell. The breath 4-6 states and all breath-6 scores must be
 bit-identical. Also assert that no breath writes a token state.
+
+## 7. Amendment B (12-15, before any code or read): EMA as thermal ballast; forward-normal-form targets
+Nothing has been built or measured. No bar moves.
+
+**B1. Weight EMA (training-side ballast, allowed).** Every GPU arm keeps an EMA of its weights (decay 0.999, bias-corrected).
+The bars read the **EMA weights**. Raw-weight scores are descriptive only. This is decided now, so there is one look, not two.
+
+**B2. The step-count rule gets ballast too.** §2 picks steps "from the train loss plateau on seed 0". The plateau rule is
+pinned now: take an EMA of seed 0's train loss with a half-life of 200 steps. Stop at the first multiple of 500 where that EMA
+improved by less than 1% over the previous 1000 steps. Cap 20000. Train loss only, never test.
+
+**B3. No EMA inside the forward pass.** A running average of state across breaths is a gated residual stream. The PURE BT ruling
+(state replaced each breath) forbids it within a half, and FW-7 would catch it across the waist. Ballast lives in the weights
+(B1) and in the Tree's Welford statistics, never in the breath state.
+
+**B4. Targets on the forward normal form (FNF).** Audit before code: 2,325 / 3,226 GSM8K gold graphs with <= 5 givens contain
+at least one factor solved for an ARG rather than its result (e.g. a/b written as mul(x, b) = a; a-b written as add(x, b) = a).
+WL colors on the raw graph encode the annotator's direction choice, which no candidate expression can reproduce. That would fail
+FW-3 by construction and put annotator noise into Romeo's targets.
+- **FNF:** orient every factor by the variable that forced propagation solves with it, as follows.
+
+  | written | solved for | FNF |
+  |---|---|---|
+  | add(x, b) = a | x | sub(a, b) = x |
+  | mul(x, b) = a | x | div(a, b) = x |
+  | sub(x, b) = r | x | add(r, b) = x |
+  | sub(a, x) = r | x | sub(a, r) = x |
+
+  FNF adds the label "div" for targets only; the contract and NOBIAS are untouched.
+- **Round-1 / round-2 targets** = census_wl_trees.py's wl() applied to the FNF graph.
+- **FW-2 becomes:** the FNF graph solves to the same values as the raw graph on every problem, and wl() on FNF is deterministic.
+- **Pair labels** (do two givens share a factor) are unchanged by FNF, because orientation does not change a factor's variable set.
+- **Associativity is not normalized.** (a+b)+c vs a+(b+c) stays the annotator's choice. Juliet enumerates both trees, so the gold
+  form is always in the space; Romeo's round-2 targets keep this noise. The build reports how much (descriptive).
