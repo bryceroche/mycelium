@@ -1,0 +1,25 @@
+{
+ "witness": {
+  "disjoint": true,
+  "n_train": 12779,
+  "n_test": 3101,
+  "prev_train": 0.2764,
+  "prev_test": 0.2799
+ },
+ "DIST": {
+  "auc": 0.6333,
+  "acc": 0.6982,
+  "problem_exact": 0.192,
+  "n_problems": 677
+ },
+ "NB": {
+  "auc": 0.644,
+  "acc": 0.6956,
+  "problem_exact": 0.1802,
+  "n_problems": 677
+ },
+ "BASE": {
+  "acc": 0.7201,
+  "auc": 0.5
+ }
+}

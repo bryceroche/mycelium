@@ -253,3 +253,9 @@ BIRCH NMI 0.12-0.29 (leaf-count inflated). Words beside a numeral carry about +0
 (C2) again: a WL color is relational, so the coarse descent cannot be read per mention. The reader's breaths must relate mentions to
 each other. docs/V3_TEXT_WL_PREREG.md Verdict.
 
+### 2026-12-15 -- TEXT -> WIRING PAIR PROBE (zero-GPU, pinned d2157f31): PW PASS; PX-1 FAIL (AUC 0.644 < 0.75); PX-2 FAIL (+0.011 over distance)
+Given-pair "shares a gold factor" on 677 test GSM8K problems: distance + same sentence alone give AUC 0.633; the words between add
++0.011. Accuracy at 0.5 is below base (0.696 vs 0.720). Every pair is right in 18-19% of problems. With the WL probe, local lexical
+statistics read neither a numeral's role nor its partner; the wiring lives in whole-problem structure, which is the breaths' job.
+Measured floor: AUC 0.63. docs/V3_TEXT_PAIRS_PREREG.md Verdict.
+

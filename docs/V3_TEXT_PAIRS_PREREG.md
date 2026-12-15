@@ -33,3 +33,20 @@ Transformation is bipartite: a pair of concepts meets only through a factor).
 - Given-given pairs only. Derived intermediates have no mention, so chains through them are invisible here.
 - "Shares a factor" is direct co-occurrence, not the full wiring.
 - Bag-of-words floor.
+
+## Verdict (2026-12-15, @ d2157f31; docs/artifacts/text_pairs.json)
+BARS: PW PASS · PX-1 FAIL · PX-2 FAIL.
+- **PW:** disjoint by problem; prevalence 0.276 train / 0.280 test. 15,880 pairs scored; 134 dropped where a mention did not land on a
+  token.
+- **PX-1 FAIL:** NB AUC 0.644 (bar 0.75).
+- **PX-2 FAIL:** DIST alone reaches 0.633, so the words between the numerals add +0.011.
+- **PX-3:**
+  - Accuracy NB 0.696 / DIST 0.698, both below BASE 0.720 at the 0.5 threshold.
+  - Every given pair right in 0.180 (NB) / 0.192 (DIST) of the 677 test problems.
+- **Reading:**
+  - What zero-weight statistics read of the wiring is mostly proximity: numerals close together tend to combine.
+  - The words between them add almost nothing as a bag.
+  - Combined with the WL probe: neither a numeral's role nor its partner is in local lexical statistics. The wiring is decided by
+    structure across the whole problem (which quantity the question asks for, what each sentence's verb does to whom, co-reference).
+  - That is the job of the reader's breaths (the UM / SU corners with Juliet's stall / wipeout feedback), not of a lexical door.
+  - The floor is measured: distance AUC 0.63.
