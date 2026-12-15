@@ -115,6 +115,12 @@ def rms(r, i):
   n = ((r * r + i * i).mean(-1, keepdim=True) + 1e-6).sqrt(); return r / n, i / n
 
 
+# I1: the replaced state keeps RELATIVE MAGNITUDES per plane (RMS per node; radius = confidence), as NOBIAS's bus-honest breath;
+# per-plane unit() erased the radius, so a broad (uncertain) posterior over 283 frozen codes was unreachable (train loss 5.31 vs
+# the label-prior loss 3.42). PF_SNORM=unit restores the old form (diagnostics only).
+SNORM = unit if os.environ.get("PF_SNORM", "rms") == "unit" else rms
+
+
 def struct_anchors(Pi, b, fr0, fi0, wr, wi, regr, regi):
   """F1: unit(S_b @ kind flags) x local content. Tokens x word phase, mentions x digit register, question = structure only.
   (Pairs: x the certificate packet, applied in forward.) Returns token, mention, question anchors and the full structural field."""
@@ -177,8 +183,8 @@ def forward(Pd, bt, arm=ARM, clock0=False, perturb=None):
       mmr, mmi = mmr + Ct @ xr, mmi + Ct @ xi; m_open = 1.0
     if b in M_OPEN:
       xr, xi = cmul(zmr, zmi, mrr, mri); pmr, pmi = pin @ xr, pin @ xi
-      zpr, zpi = unit(*cmul(apr, api, *U_b(Pd, "uw", b, *rms(pmr, pmi), clock0)))
-    if m_open: zmr, zmi = unit(*cmul(amr, ami, *U_b(Pd, "uv", b, *rms(mmr, mmi), clock0)))
+      zpr, zpi = SNORM(*cmul(apr, api, *U_b(Pd, "uw", b, *rms(pmr, pmi), clock0)))
+    if m_open: zmr, zmi = SNORM(*cmul(amr, ami, *U_b(Pd, "uv", b, *rms(mmr, mmi), clock0)))
     if perturb is not None and b == WAIST: zmr, zmi, zpr, zpi = perturb(zmr, zmi, zpr, zpi)
     # ---- readouts vs frozen codes
     cpr, cpi = U_b_adj(Pd, "up", b, CR, CI, clock0)                     # codes pulled back once: Re<U_b z, c> = Re<z, U_b^H c>
@@ -328,6 +334,7 @@ if __name__ == "__main__":
       armed = ema_l <= 0.95 * hist[500]                              # H3: the plateau rule arms only after the loss has fallen 5%
       if not STEPS and armed and step >= 1500 and (hist[step - 1000] - ema_l) / hist[step - 1000] < 0.01: stop = step   # B2
     if step >= stop: break
+  if os.environ.get("PF_NOEVAL") == "1": print(f"[prism] {TAG} NOEVAL stop at {step} ema {ema_l:.4f}", flush=True); sys.exit(0)
   ema_swap(Pd, E)                                                    # B1: the bars read the EMA weights
   R2, PR = run_eval(Pd, te); M = metrics(te, R2, PR); A = answers(te, R2, PR)
   R2n, PRn = run_eval(Pd, te, ARM, clock0=True); M0 = metrics(te, R2n, PRn); A0 = answers(te, R2n, PRn)

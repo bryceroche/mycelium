@@ -456,3 +456,24 @@ unchanged (the first multiple of 500 with < 1% EMA improvement over 1000 steps; 
 told apart by parity are the per-breath clock frames; the check digit is Juliet's UNSAT flip; sharp bars rather than greyscale are
 the codebook snap plus local content. Framing: the question node and relative offset stamps; there is no absolute position, by
 design.
+
+## 14. Amendment I (12-15, before any arm reads test data): the replaced state keeps its radius
+No bar moves.
+
+**What happened.** The seed-0 relaunch under Amendment H plateaued at EMA train loss about 5.31 (steps 2000-3000). A model that
+learns only the label frequencies would score 3.42 on this loss (train entropies: round-1 2.35, round-2 3.275, pair 0.611). The run
+was STOPPED at about step 3000. No test number was produced.
+
+**Diagnosis.** The mention and pair updates normalized every plane to unit modulus, unit(anchor x U_b(rms(msg))). That erases the
+radius, and the canon makes radius = confidence (the conjugate mirror rule). With frozen random codes, a unit-modulus state reaches
+only sharp logit patterns, so a broad posterior over 283 round-2 codes cannot be expressed. NOBIAS never met this: its targets
+choose among a few incident factors, and its bus-honest breath already kept relative magnitudes (RMS per node).
+
+**I1.** The replaced state is anchor x U_b(rms(msg)), RMS-normalized per node (rms), so relative magnitudes per plane are kept.
+State is still replaced each breath, with nothing accumulated. The anchors and the waist codes stay unit-modulus.
+
+**Checks (train data only):**
+- One-batch overfit at LR 1e-2: 5.66 -> 3.52 in 200 steps (unit modulus: 4.58). Round-2 CE at breath 6: 3.12.
+- Full-data train-only run (PF_NOEVAL, 2000 steps), EMA train loss: 5.39 / 5.04 / 4.65 / 4.43 at steps 500 / 1000 / 1500 / 2000,
+  still falling (unit modulus plateaued at 5.31).
+- FW-5 / 7 / 8 / 9 / 10 re-PASS.

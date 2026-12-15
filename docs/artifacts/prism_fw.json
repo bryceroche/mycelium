@@ -1,6 +1,6 @@
 {
  "FW5": {
-  "eval_vs_forward": 1.0728836059570312e-06,
+  "eval_vs_forward": 5.960464477539062e-07,
   "train_vs_eval_mode": 0.0,
   "PASS": true
  },
