@@ -370,3 +370,10 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   picks among depth-k buckets; soft only (the bridge rule).
 - Flag: grading breath k on the gold's bucket is an answer-level loss, against the nursery ruling (no global answer loss). It is
   Bryce's to overrule; not built.
+
+## 2026-12-15 — Prism Form 0 PINNED before any run (docs/V3_PRISM_FORM0_PREREG.md): the smallest canonical reader
+- One breath: +-6 words x prime offset stamps, bundled, bound to the 12-digit register through one Householder unitary (RMS), read
+  out vs the frozen round-2 codes.
+- Control: F0-DLIN (dense linear readout; measurement only).
+- Bars: F0-READ round 1 >= 0.4374 (NB anchor), both seeds (40%); F0-BEAT >= 0.4574 (20%).
+- Descriptive: F0-FIT (train vs the prior loss 5.625), F0-WALL (DLIN - F0). F0W PASS.
