@@ -1,0 +1,74 @@
+{
+ "table": {
+  "NATIVE": {
+   "FIXTURE": 23000,
+   "FIXTURE_from_zeroed_key": 5,
+   "nogold": 11717,
+   "off_key": 1029,
+   "not_forced": 2004
+  },
+  "FORWARD": {
+   "FIXTURE": 4793,
+   "FIXTURE_from_zeroed_key": 0,
+   "nokey(zeroed solution)": 5114,
+   "nogold": 515,
+   "not_forced": 1692,
+   "over24": 4
+  },
+  "MACRO-NATIVE": {
+   "nokey(zeroed solution)": 400,
+   "FIXTURE": 354,
+   "FIXTURE_from_zeroed_key": 0,
+   "nogold": 5
+  },
+  "REWRITE": {
+   "FIXTURE": 23,
+   "FIXTURE_from_zeroed_key": 0,
+   "not_forced": 3
+  }
+ },
+ "rewrite_identity": {
+  "('FORWARD', True)": 6574,
+  "('MACRO-NATIVE', True)": 359,
+  "('REWRITE', True)": 26
+ },
+ "depth": {
+  "NATIVE": {
+   "0": 880,
+   "1": 6076,
+   "2": 6877,
+   "3": 4731,
+   "4": 2639,
+   "5": 1229,
+   "6": 407,
+   "7": 123,
+   "8": 38
+  },
+  "FORWARD": {
+   "0": 1559,
+   "1": 1099,
+   "2": 565,
+   "3": 465,
+   "4": 374,
+   "5": 337,
+   "6": 256,
+   "7": 86,
+   "8": 52
+  },
+  "MACRO-NATIVE": {
+   "1": 3,
+   "2": 177,
+   "3": 174
+  },
+  "REWRITE": {
+   "0": 3,
+   "1": 19,
+   "2": 1
+  }
+ },
+ "forward_kinds": {
+  "sel": 2669,
+  "mod": 4039,
+  "fdiv": 9403
+ }
+}

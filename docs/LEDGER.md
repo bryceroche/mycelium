@@ -207,3 +207,17 @@ The channels miss almost independently (observed / independence 1.02 / 1.13). Ea
 (they smear: CK2 unique 0.289). REWIRE localization stays under 0.50 even stacked (0.454). Step 1 carries both kinds plus per-factor
 confidence; view unanimity stays the main wall. docs/V3_REL_DSL_STACKED_PREREG.md Verdict.
 
+### 2026-12-15 -- STEP-1 INTERFACE CONTRACT v1 PINNED (zero-GPU; mycelium/step1_contract.py + docs/STEP1_INTERFACE_CONTRACT.md)
+The contract is a machine:
+- validate / normalize (registry macro expansion + pct rewrite) / split (NOBIAS item vs certifier-only bundle: values, restatements,
+  units, confidences).
+- Witness: all 23,000 banked rel-DSL fixture rows validate, and split reproduces facs / der / ok exactly. Forward rows are refused
+  (V2_PENDING).
+Coverage of the 50,653-row banked mix: v1 23,377 (46.2%); with forward-only fdiv / mod / sel (v2, needs a NOBIAS form + GPU word)
+28,170 (55.6%).
+Found on the way:
+- FRAC_OF is (a*x)//k (forward), not a/k*x.
+- 6,556 mint-looking rows carry all-zero solution vectors that row_gold reads as gold 0. 5 entered the rel-DSL fixture (1 TRAIN, 1
+  MID; banked verdicts stand). A row_gold fence is flagged, not yet built.
+Redundancy channels are certifier-side: NOBIAS has only seen just-determined graphs.
+
