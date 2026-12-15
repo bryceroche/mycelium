@@ -6,7 +6,8 @@ Source: .cache/form_mix_pm35c.jsonl (the 50,653-row mix the banked rel-DSL censu
 Classes, read on PRIMITIVES after the registry expansion (mycelium.macros.expand_graph; FRAC_OF = (a*x)//k carries an fdiv): NATIVE,
 mul/add/sub with fresh constant givens and fresh intermediates), FORWARD (any fdiv / mod / sel: not invertible; admitted as directed
 factors that fire only result-from-inputs), OTHER.
-Witness: the NATIVE class reproduces the banked census (FIXTURE 23000, nogold 11717, off_key 1029, not_forced 2004).
+Witness: the NATIVE class reproduced the banked census (FIXTURE 23000, nogold 11717, off_key 1029, not_forced 2004) before the
+zeroed-vector fence in custody_gold (12-15); with it: FIXTURE 22995, nogold 12759, off_key 0, not_forced 1996.
 Rewrite exactness: every rewritten factor set holds at the row's solution vector iff the original did (identity check, not grading).
 Usage: python scripts/audit_step1_contract.py -> docs/artifacts/step1_contract_census.json"""
 import sys, json, collections

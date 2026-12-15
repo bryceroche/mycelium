@@ -39,12 +39,12 @@ Forward-only factors `fdiv {var, k, result}`, `mod {var, k, result}`, `sel {smal
 
 | class (on primitives, after the registry expansion) | rows | enter the fixture | no key |
 |---|---|---|---|
-| NATIVE (given + add/sub/mul) | 37,750 | 23,000 (witness = the banked census, exact) | nogold 11,717 |
+| NATIVE (given + add/sub/mul) | 37,750 | 22,995 (23,000 before the zeroed-vector fence; banked census exact) | nogold 12,759 (1,042 zeroed) |
 | MACRO-NATIVE (OP_APPLY / CHAIN_MUL, expanded) | 759 | 354 | 400 zeroed solution, 5 nogold |
 | REWRITE (pct) | 26 | 23 | 0 |
 | FORWARD (any fdiv / mod / sel, FRAC_OF included) | 12,118 | 4,793 | 5,114 zeroed solution, 515 nogold |
 
-- **v1 covers 23,377 rows (46.2%). Adding v2 brings it to 28,170 (55.6%).**
+- **v1 covers 23,372 rows (46.1%). Adding v2 brings it to 28,165 (55.6%).** (Fence on; 23,377 / 28,170 before it.)
 - Forward rows are not shallow: 731 of their 4,793 fixture rows sit at depth 5+.
 - Rewrite exactness, checked on non-degenerate solution vectors: 6,959 / 6,959.
 - `scripts/audit_step1_contract_witness.py` passes:
@@ -60,8 +60,9 @@ Forward-only factors `fdiv {var, k, result}`, `mod {var, k, result}`, `sel {smal
   - training targets are the plan sets, not the key;
   - MID moves by at most 1 / 3052;
   - the fixture is not edited.
-- **The contract census counts these rows as "no key" and never as gold.** The fence belongs in `row_gold`: refuse an all-zero vector
-  (a separate change, flagged here).
+- **The fence is built** (2026-12-15, Bryce's word): `row_gold` refuses a mint row whose solution vector is all zeros.
+- **Effect on the census:** NATIVE off_key goes 1,029 -> 0. Every off_key row in the banked census was a placeholder, so no real key
+  ever disagreed with forced propagation on a native graph. FIXTURE drops 23,000 -> 22,995.
 - **FRAC_OF is floor division** (`macros.py`: r = (a·x) // k). Reading it as exact a/k·x would silently mislabel 3,797 factors.
 
 ## 5. Redundancy and localization requirements (measured on gold rel-DSL graphs; the three verdicts of 12-14/15)

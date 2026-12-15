@@ -1,11 +1,10 @@
 {
  "table": {
   "NATIVE": {
-   "FIXTURE": 23000,
-   "FIXTURE_from_zeroed_key": 5,
-   "nogold": 11717,
-   "off_key": 1029,
-   "not_forced": 2004
+   "FIXTURE": 22995,
+   "FIXTURE_from_zeroed_key": 0,
+   "nogold": 12759,
+   "not_forced": 1996
   },
   "FORWARD": {
    "FIXTURE": 4793,
@@ -34,10 +33,10 @@
  },
  "depth": {
   "NATIVE": {
-   "0": 880,
-   "1": 6076,
-   "2": 6877,
-   "3": 4731,
+   "0": 879,
+   "1": 6074,
+   "2": 6876,
+   "3": 4730,
    "4": 2639,
    "5": 1229,
    "6": 407,
@@ -68,7 +67,7 @@
  },
  "forward_kinds": {
   "sel": 2669,
-  "mod": 4039,
-  "fdiv": 9403
+  "fdiv": 9403,
+  "mod": 4039
  }
 }

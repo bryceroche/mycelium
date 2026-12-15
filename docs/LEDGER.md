@@ -221,3 +221,8 @@ Found on the way:
   MID; banked verdicts stand). A row_gold fence is flagged, not yet built.
 Redundancy channels are certifier-side: NOBIAS has only seen just-determined graphs.
 
+### 2026-12-15 -- ZEROED-VECTOR FENCE BUILT (custody_gold.row_gold; Bryce's word)
+A mint row with an all-zero placeholder solution vector now hard-errors: no key. Census effect: every one of the banked census's 1,029
+NATIVE off_key rows was a placeholder (off_key -> 0), and FIXTURE goes 23,000 -> 22,995. The banked rel-DSL fixture file is unchanged
+and its verdicts stand (1 TRAIN + 1 MID item affected). Contract coverage with the fence: v1 23,372 (46.1%), v2 28,165 (55.6%).
+

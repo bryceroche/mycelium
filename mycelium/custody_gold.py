@@ -61,12 +61,19 @@ def row_gold(row):
 
     Mint row  -> solution[query_var] (the mint wrote it, solution-first).
     Pen row   -> the harvest answer, looked up by source-text identity.
-    Hard-errors on a pen row whose source is missing from the harvest or
+    Hard-errors on a mint row whose solution vector is an all-zero placeholder,
+    and on a pen row whose source is missing from the harvest or
     whose harvest answer is not an integer — the caller must decide, not
     inherit a silent wrong gold.
     """
     if not is_pen_row(row):
-        return row["solution"][row["query_var"]]
+        # THE ZEROED-VECTOR FENCE (2026-12-15, docs/STEP1_INTERFACE_CONTRACT.md §4): 6,556 mint-looking rows of the banked
+        # mix carry an all-zero placeholder `solution` (macro / forward-op rows whose values were never written). A placeholder
+        # is not a key: read as gold it grades any graph that happens to propagate to 0 as correct. Refuse it.
+        sol = row["solution"]
+        if len(sol) > 1 and not any(sol):
+            raise ValueError("custody_gold: mint row with an all-zero placeholder solution vector — no key")
+        return sol[row["query_var"]]
     # THE PHOTOBOOTH CLAUSE (2026-10-16, ledger 'THE NAME-SWAP VOTE READ'): a photobooth view
     # (scripts/photobooth.py) is a name-only, ANSWER-PRESERVING transform of a harvested source problem
     # (its honesty check re-solves the untouched gold graph to the source key on every view). Its gold is
