@@ -21,7 +21,7 @@ def init_params(seed):
   units = ("uv",) if ARM == "DLIN" else ("uv", "up")             # DLIN has no frozen-code readout unitary (no unused params)
   for n in units:
     Pd[f"{n}_vr"], Pd[f"{n}_vi"], Pd[f"{n}_al"] = Tensor.randn(KREF, P), Tensor.randn(KREF, P), u(P)
-  if ARM == "DLIN": Pd["W"] = Tensor.normal(2 * P, C2 + 1, mean=0.0, std=1.0 / math.sqrt(2 * P))
+  if ARM == "DLIN": Pd["W"] = Tensor.normal(2 * P, C2 + 1, mean=0.0, std=1.0 / math.sqrt(2 * P)); del Pd["log_tau"]
   Tensor.realize(*Pd.values())
   for n in units:
     vr, vi = Pd.pop(f"{n}_vr"), Pd.pop(f"{n}_vi")
@@ -36,8 +36,8 @@ def forward(Pd, bt):
   for o in range(13):
     A = offo[:, o]; xr, xi = cmul(A @ wr, A @ wi, *stamp(7 + o)); mr, mi = mr + xr, mi + xi
   zr, zi = rms(*cmul(regr, regi, *refl_m(Pd, "uv", *rms(mr, mi))))
-  tau = Pd["log_tau"].exp()
   if ARM == "DLIN": return zr.cat(zi, dim=-1) @ Pd["W"]
+  tau = Pd["log_tau"].exp()
   cpr, cpi = refl_m(Pd, "up", CR, CI, adj=True)
   return (zr @ cpr.T + zi @ cpi.T) * (tau / P)                        # (B, M, C2+1)
 
