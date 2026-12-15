@@ -259,3 +259,9 @@ Given-pair "shares a gold factor" on 677 test GSM8K problems: distance + same se
 statistics read neither a numeral's role nor its partner; the wiring lives in whole-problem structure, which is the breaths' job.
 Measured floor: AUC 0.63. docs/V3_TEXT_PAIRS_PREREG.md Verdict.
 
+### 2026-12-15 -- JULIET HEADROOM (zero-GPU, pinned d32ce781): JW PASS; JH-1 FAIL (median 257 candidates); JH-2 FAIL (Occam never unique)
+Oracle givens + root atoms (+ - x /), every given used, at most one reuse, positive intermediates, positive-integer answer. Over 595
+GSM8K test problems: median 257 candidate answers (110 / 620 quartiles), gold among them 0.911. Occam (fewest leaves) narrows to a
+median 22 with gold inside 0.570, never alone. The breaths must supply about 8 bits per problem; Juliet's pruning is necessary, far
+from sufficient. docs/V3_JULIET_HEADROOM_PREREG.md Verdict.
+

@@ -37,3 +37,22 @@ atoms + − × ÷, never looked up as whole stored graphs), the alternation ruli
 - At most one reuse.
 - Root atoms only.
 - The positivity and integer priors are GSM8K-specific.
+
+## Verdict (2026-12-15, @ d32ce781; docs/artifacts/juliet_headroom.json)
+BARS: JW PASS · JH-1 FAIL · JH-2 FAIL.
+- **JW:** 0 misses in 403.
+- **Read:** 595 problems (64 truncated, 22 out of scope).
+- **JH-1 FAIL:** median |A| = 257 (quartiles 110 / 620). The gold answer is in A for 0.911 of read problems (above the 448 / 659
+  whose own derivation fits, because other expressions reach the same value).
+- **JH-2 FAIL:** the OCCAM set is never exactly {gold} (0.000). Median OCCAM size 22, gold inside it 0.570.
+- **JH-3:** median log2|A| = 8.0 bits.
+- **Reading:**
+  - Exact checks plus the root atoms over the right numbers leave about 2^8 candidate answers. Occam alone narrows to ~22 (4.5 bits)
+    but never to one.
+  - So the learned breaths must supply about 8 bits per problem: which numbers combine, by which atom, in what order. That is the
+    relational decision the text probes showed is not in local lexical statistics.
+  - The figure sits near the WL census's coarse identity (~7.8 bits per transformation at round 2). That is suggestive, not
+    established: one counts answers per problem, the other a factor's role.
+  - Juliet's hard pruning is necessary but far from sufficient on prose. The reader's soft evidence (Romeo) carries the decision, and
+    Juliet certifies it.
+  - Scope: oracle numerals, at most one reuse, root atoms.

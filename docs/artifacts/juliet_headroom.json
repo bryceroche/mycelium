@@ -1,0 +1,21 @@
+{
+ "counts": {
+  "test": 681,
+  "witness_n": 403,
+  "witness_miss": 0,
+  "gold_in_A": 542,
+  "gold_outside_space": 209,
+  "witness_trunc": 47,
+  "read_trunc": 64,
+  "out_of_scope_givens": 22
+ },
+ "n_read": 595,
+ "A_median": 257.0,
+ "A_p25": 109.5,
+ "A_p75": 619.5,
+ "bits_median": 8.006,
+ "gold_in_A": 0.9109,
+ "occam_median": 22.0,
+ "occam_gold_in": 0.5697,
+ "occam_unique_gold": 0.0
+}
