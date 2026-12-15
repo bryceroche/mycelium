@@ -11,7 +11,10 @@ import run_prism_f1 as PF
 from run_prism_f1 import cmul, phasor, onehot, rms, refl_m, stamp, CR, CI, SUB, C2, C1, VOC, P, KREF, TMAX, MMAX
 
 ARM = os.environ.get("P0_ARM", "F0"); SEED = int(os.environ.get("P0_SEED", "0")); assert ARM in ("F0", "DLIN")
-TAG = os.environ.get("P0_TAG", f"PRISM_F0_{ARM}_s{SEED}")
+ENC = os.environ.get("P0_ENC", "BIND"); assert ENC in ("BIND", "ADD", "BAG")
+# Form 0b (docs/V3_PRISM_FORM0B_PREREG.md): ADD = the register enters as an ADDED lane (bundle), not bound to the context;
+# BAG = ADD + words bundled WITHOUT their offset stamps. BIND = Form 0 as banked.
+TAG = os.environ.get("P0_TAG", f"PRISM_F0_{ARM}_s{SEED}" if ENC == "BIND" else f"PRISM_F0B_{ENC}_{ARM}_s{SEED}")
 BATCH, LR, EMA_D, CAP = 64, 1e-2, 0.999, 20000
 
 
@@ -34,8 +37,12 @@ def forward(Pd, bt):
   wr, wi = phasor(onehot(tok, VOC) @ Pd["theta"]); wr, wi = wr * tmask.unsqueeze(-1), wi * tmask.unsqueeze(-1)
   mr, mi = Tensor.zeros(B, MMAX, P), Tensor.zeros(B, MMAX, P)
   for o in range(13):
-    A = offo[:, o]; xr, xi = cmul(A @ wr, A @ wi, *stamp(7 + o)); mr, mi = mr + xr, mi + xi
-  zr, zi = rms(*cmul(regr, regi, *refl_m(Pd, "uv", *rms(mr, mi))))
+    A = offo[:, o]
+    if ENC == "BAG": mr, mi = mr + A @ wr, mi + A @ wi                 # no offset stamp: a bag of word phases
+    else: xr, xi = cmul(A @ wr, A @ wi, *stamp(7 + o)); mr, mi = mr + xr, mi + xi
+  ur, ui = refl_m(Pd, "uv", *rms(mr, mi))
+  if ENC == "BIND": zr, zi = rms(*cmul(regr, regi, ur, ui))            # Form 0: register x context (a conjunction)
+  else: zr, zi = rms(ur + regr, ui + regi)                             # Form 0b: register + context (independent evidence)
   if ARM == "DLIN": return zr.cat(zi, dim=-1) @ Pd["W"]
   tau = Pd["log_tau"].exp()
   cpr, cpi = refl_m(Pd, "up", CR, CI, adj=True)
@@ -99,6 +106,6 @@ if __name__ == "__main__":
   M = metrics(te, run_eval(Pd, te))
   for k in Pd: Pd[k], E[k] = E[k], Pd[k]
   Mr = metrics(te, run_eval(Pd, te))
-  out = dict(tag=TAG, arm=ARM, seed=SEED, steps=step, params=npar, train_ema_loss=ema_l, prior_loss=5.625, **M, raw=Mr)
+  out = dict(tag=TAG, arm=ARM, enc=ENC, seed=SEED, steps=step, params=npar, train_ema_loss=ema_l, prior_loss=5.625, **M, raw=Mr)
   json.dump(out, open(f".cache/{TAG}.json", "w"))
   print(f"[f0] {TAG} FINAL steps {step} train_ema {ema_l:.4f} (prior 5.625) | r1 {M['r1']:.4f} r2 {M['r2']:.4f} | raw r1 {Mr['r1']:.4f}", flush=True)
