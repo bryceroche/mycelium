@@ -393,3 +393,15 @@ breath's prime stamp s_b (slot b of the one table):
 
 **G3. Descriptive sever (zero extra training): F1-CLOCK0.** At eval, every frame is fixed to slot 0, giving the clock's removal
 cost on F1-ANS and on per-breath round-1 / round-2 accuracy. Measured, not barred (the headroom corollary: read the bypass's cost).
+
+**Reader witnesses (12-15; scripts/audit_prism_fw.py, random init, CPU -> docs/artifacts/prism_fw.json): FW-5, FW-7, FW-8, FW-9
+PASS.**
+- FW-5: the JIT eval path matches forward() to 1.2e-6; train mode vs eval mode differ by 0.
+- FW-7, F1 and NOS arms: pre-waist noise moves the breath-3 readout by up to 2.7e-4, with real nodes staying in their cells.
+  Breaths 4-6 are bit-identical and the certificates are identical. The first run's cell test also compared PAD slots, whose
+  readouts are exact ties near 0, so it reported "same_cell false" while the post-waist outputs were bit-identical. The witness
+  was fixed to real nodes only and rerun.
+- FW-8: changing one token's word leaves every other anchor bit-identical at every breath (175 certificates written in the
+  batch).
+- FW-9: the breath frames differ by a minimum relative 0.31 across all unitaries.
+- Still open: NB-LOCAL (CPU arm), FW-6 (gates CTRL only), and the seed-0 smoke for the step count (B2).
