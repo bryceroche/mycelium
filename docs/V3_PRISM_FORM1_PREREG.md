@@ -405,3 +405,13 @@ PASS.**
   batch).
 - FW-9: the breath frames differ by a minimum relative 0.31 across all unitaries.
 - Still open: NB-LOCAL (CPU arm), FW-6 (gates CTRL only), and the seed-0 smoke for the step count (B2).
+
+**NB-LOCAL read (12-15; scripts/run_prism_nblocal.py -> docs/artifacts/prism_nblocal.json; CPU, before any GPU arm reads).**
+- NB-LOCAL F1-ANS = 0.0786 over 585 problems, so **the F1-ANS bar = 0.0986**.
+- Round-1 accuracy on FNF: subtree-of-round-2 NB 0.4089, direct round-1 NB 0.4374. The anchor is the larger, so **the F1-ROLE
+  bar = 0.4774**.
+- NB round-2 accuracy 0.3047; NB pair AUC 0.6323 (the F1-WIRE bar stays 0.70).
+- GPU speed smoke (60 steps, the eval path included): the pipeline runs end to end in about 2 min. Its scores are near init, as
+  expected with the EMA weights.
+- CTRL (descriptive, gated by FW-6) is DEFERRED. The 8M student's states are laid out per word over the gsmb bench texts, and
+  aligning them to this fixture is separate work. CTRL gates no bar.
