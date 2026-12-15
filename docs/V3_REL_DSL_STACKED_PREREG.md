@@ -41,3 +41,41 @@ graph consistent under the arm (no violation with the arm's givens; with units, 
 - Units are generic and GENEROUS: a random member of all consistent unit systems, in Z^3. Real text has coarser units, and many
   quantities are dimensionless, so the UNIT numbers are a ceiling.
 - Ranking suspects by the BT's own confidence needs a parser's per-factor confidence. That is Step 1, not testable on gold graphs.
+
+## Verdict (2026-12-15, @ 658fd3d8; log logs/stacked.log, docs/artifacts/rel_dsl_stacked.json)
+BARS: SW PASS · SC-1 FAIL (OP side) · SC-2 FAIL (REWIRE side) · SC-3 PASS as pinned (pooled), REWIRE alone below.
+- **SW:** banked CK / UNIT tables reproduce exactly. W3: 0 misses in 23,607 conflicts. The CK arm's pooled unique share is 0.1432,
+  identical to the banked RT-2, so the two candidate sets agree.
+- **DEEP SILENT / harmful (MID in brackets):**
+
+  | arm | REWIRE | OP |
+  |---|---|---|
+  | CK | 0.278 (0.293) | 0.573 (0.566) |
+  | UNIT | 0.325 (0.274) | 0.377 (0.334) |
+  | CK2 | 0.207 (0.201) | 0.379 (0.378) |
+  | CK+UNIT | **0.200** (0.179) | **0.244** (0.200) |
+  | CK2+UNIT | 0.148 (0.127) | 0.170 (0.149) |
+
+- **SC-1 FAIL:** REWIRE 0.1998 <= 0.20 passes. OP 0.2435 > 0.20 fails.
+- **SC-2 FAIL:**
+  - OP: diversity wins big (0.244 vs CK2 0.379, a margin of 0.135).
+  - REWIRE: units add no more than a second checksum (0.200 vs 0.207; the bar needed a margin of 0.05).
+  - Units are the op-swap channel; checksums are the rewire channel.
+- **SC-3 PASS (pooled, as pinned):** the CK+UNIT unique-suspect share is 0.641 (REWIRE 0.454, OP 0.816). Mean suspects: 2.72 REWIRE,
+  1.60 OP. REWIRE alone is under 0.50: a rewire that still balances is localized only by the checksum, which smears.
+- **SC-4 (descriptive):**
+  - Observed / independence for CK+UNIT: REWIRE 1.02, OP 1.13. The two channels miss almost independently.
+  - CK2 unique: 0.289 pooled (vs CK 0.143). Two checksums triangulate, about doubling sharp diagnoses, but stay far below units.
+  - CK2+UNIT: silent 0.148 / 0.170; unique 0.646 pooled.
+- **Reading:**
+  - Each independent channel multiplies the silent share by about 0.6-0.7. With three channels (2 checksums + generous units), about
+    1/6 of harmful corruptions are still silent.
+  - Checksums only see factors upstream of the restated var. A wrong factor downstream of every checksum, near the query, is
+    invisible to them. That is the structural floor of value checks; unit checks are local and have no such floor, but they are
+    blind to rewires that still balance.
+  - Step-1 interface requirement:
+    - carry BOTH kinds (units for op swaps, value restatements for rewires);
+    - add per-factor parse confidence to rank the REWIRE suspects;
+    - measure on real text, where units are coarser than this ceiling.
+  - Redundancy alone will not make the doorway airtight. Unanimity of independent parse views (the TTA vote / panel, which already
+    certifies at 1.0000 on its tier) remains the main defence, with the solver's proofs as a second wall.

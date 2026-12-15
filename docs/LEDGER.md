@@ -200,3 +200,10 @@ rb-trained BT. Retraction with justifications is exact (0 / 8080 misses): it kee
 checksum conflict has ~3.7 consistent single-factor suspects, and only 0.143 DEEP conflicts are uniquely diagnosed. Localizing the
 culprit needs more independent witnesses. docs/V3_REL_DSL_WEAVE_PREREG.md Verdict.
 
+### 2026-12-15 -- STACKED-CHANNELS READ (zero-GPU, pinned 658fd3d8): SW PASS; SC-1 FAIL (OP 0.244 > 0.20); SC-2 FAIL (REWIRE); SC-3 PASS pooled 0.641
+DEEP silent / harmful, CK+UNIT: REWIRE 0.200, OP 0.244. Two checksums (CK2): 0.207 / 0.379. All three (CK2+UNIT): 0.148 / 0.170.
+The channels miss almost independently (observed / independence 1.02 / 1.13). Each channel multiplies silence by ~0.6-0.7, and about
+1/6 stays silent with three. Units are the op-swap channel (unique diagnosis 1.0 when they fire); checksums are the rewire channel
+(they smear: CK2 unique 0.289). REWIRE localization stays under 0.50 even stacked (0.454). Step 1 carries both kinds plus per-factor
+confidence; view unanimity stays the main wall. docs/V3_REL_DSL_STACKED_PREREG.md Verdict.
+

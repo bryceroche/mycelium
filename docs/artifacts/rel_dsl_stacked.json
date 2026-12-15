@@ -1,0 +1,242 @@
+{
+ "mid": {
+  "table": {
+   "REWIRE/CK": {
+    "WIPEOUT": 1586,
+    "STALL": 219,
+    "SILENT": 749,
+    "BENIGN": 498
+   },
+   "REWIRE/UNIT": {
+    "WIPEOUT": 1460,
+    "STALL": 351,
+    "SILENT": 683,
+    "BENIGN": 558
+   },
+   "REWIRE/CK2": {
+    "WIPEOUT": 1990,
+    "STALL": 119,
+    "SILENT": 530,
+    "BENIGN": 413
+   },
+   "REWIRE/CK+UNIT": {
+    "WIPEOUT": 1963,
+    "STALL": 152,
+    "SILENT": 461,
+    "BENIGN": 476
+   },
+   "REWIRE/CK2+UNIT": {
+    "WIPEOUT": 2232,
+    "STALL": 85,
+    "SILENT": 337,
+    "BENIGN": 398
+   },
+   "OP/CK": {
+    "WIPEOUT": 1047,
+    "STALL": 4,
+    "SILENT": 1371,
+    "BENIGN": 630
+   },
+   "OP/UNIT": {
+    "WIPEOUT": 1736,
+    "STALL": 3,
+    "SILENT": 871,
+    "BENIGN": 442
+   },
+   "OP/CK2": {
+    "WIPEOUT": 1579,
+    "STALL": 2,
+    "SILENT": 959,
+    "BENIGN": 512
+   },
+   "OP/CK+UNIT": {
+    "WIPEOUT": 2156,
+    "STALL": 1,
+    "SILENT": 538,
+    "BENIGN": 357
+   },
+   "OP/CK2+UNIT": {
+    "WIPEOUT": 2346,
+    "STALL": 0,
+    "SILENT": 409,
+    "BENIGN": 297
+   }
+  },
+  "silent": {
+   "REWIRE/CK": 0.2933,
+   "REWIRE/UNIT": 0.2739,
+   "REWIRE/CK2": 0.2008,
+   "REWIRE/CK+UNIT": 0.179,
+   "REWIRE/CK2+UNIT": 0.127,
+   "OP/CK": 0.5661,
+   "OP/UNIT": 0.3337,
+   "OP/CK2": 0.3776,
+   "OP/CK+UNIT": 0.1996,
+   "OP/CK2+UNIT": 0.1485
+  },
+  "suspects_mean": {
+   "REWIRE/CK": 2.547,
+   "REWIRE/UNIT": 1.94,
+   "REWIRE/CK2": 1.906,
+   "REWIRE/CK+UNIT": 1.936,
+   "REWIRE/CK2+UNIT": 1.636,
+   "OP/CK": 2.419,
+   "OP/UNIT": 1.0,
+   "OP/CK2": 1.658,
+   "OP/CK+UNIT": 1.336,
+   "OP/CK2+UNIT": 1.21
+  },
+  "unique_share": {
+   "REWIRE/CK": 0.273,
+   "REWIRE/UNIT": 0.6658,
+   "REWIRE/CK2": 0.4889,
+   "REWIRE/CK+UNIT": 0.5884,
+   "REWIRE/CK2+UNIT": 0.6635,
+   "OP/CK": 0.234,
+   "OP/UNIT": 1.0,
+   "OP/CK2": 0.5871,
+   "OP/CK+UNIT": 0.8418,
+   "OP/CK2+UNIT": 0.8743
+  },
+  "n_conf": {
+   "REWIRE/CK": 1586,
+   "REWIRE/UNIT": 1460,
+   "REWIRE/CK2": 1990,
+   "REWIRE/CK+UNIT": 1963,
+   "REWIRE/CK2+UNIT": 2232,
+   "OP/CK": 1047,
+   "OP/UNIT": 1736,
+   "OP/CK2": 1579,
+   "OP/CK+UNIT": 2156,
+   "OP/CK2+UNIT": 2346
+  },
+  "witness_rep": {
+   "REWIRE/CK": true,
+   "REWIRE/UNIT": true,
+   "OP/CK": true,
+   "OP/UNIT": true
+  }
+ },
+ "deep": {
+  "table": {
+   "REWIRE/CK": {
+    "WIPEOUT": 511,
+    "STALL": 84,
+    "SILENT": 229,
+    "BENIGN": 164
+   },
+   "REWIRE/UNIT": {
+    "WIPEOUT": 413,
+    "STALL": 133,
+    "SILENT": 263,
+    "BENIGN": 179
+   },
+   "REWIRE/CK2": {
+    "WIPEOUT": 624,
+    "STALL": 48,
+    "SILENT": 175,
+    "BENIGN": 141
+   },
+   "REWIRE/CK+UNIT": {
+    "WIPEOUT": 599,
+    "STALL": 66,
+    "SILENT": 166,
+    "BENIGN": 157
+   },
+   "REWIRE/CK2+UNIT": {
+    "WIPEOUT": 688,
+    "STALL": 38,
+    "SILENT": 126,
+    "BENIGN": 136
+   },
+   "OP/CK": {
+    "WIPEOUT": 320,
+    "STALL": 0,
+    "SILENT": 429,
+    "BENIGN": 239
+   },
+   "OP/UNIT": {
+    "WIPEOUT": 515,
+    "STALL": 0,
+    "SILENT": 312,
+    "BENIGN": 161
+   },
+   "OP/CK2": {
+    "WIPEOUT": 485,
+    "STALL": 0,
+    "SILENT": 296,
+    "BENIGN": 207
+   },
+   "OP/CK+UNIT": {
+    "WIPEOUT": 640,
+    "STALL": 0,
+    "SILENT": 206,
+    "BENIGN": 142
+   },
+   "OP/CK2+UNIT": {
+    "WIPEOUT": 717,
+    "STALL": 0,
+    "SILENT": 147,
+    "BENIGN": 124
+   }
+  },
+  "silent": {
+   "REWIRE/CK": 0.2779,
+   "REWIRE/UNIT": 0.3251,
+   "REWIRE/CK2": 0.2066,
+   "REWIRE/CK+UNIT": 0.1998,
+   "REWIRE/CK2+UNIT": 0.1479,
+   "OP/CK": 0.5728,
+   "OP/UNIT": 0.3773,
+   "OP/CK2": 0.379,
+   "OP/CK+UNIT": 0.2435,
+   "OP/CK2+UNIT": 0.1701
+  },
+  "suspects_mean": {
+   "REWIRE/CK": 3.581,
+   "REWIRE/UNIT": 2.671,
+   "REWIRE/CK2": 2.659,
+   "REWIRE/CK+UNIT": 2.721,
+   "REWIRE/CK2+UNIT": 2.211,
+   "OP/CK": 3.888,
+   "OP/UNIT": 1.0,
+   "OP/CK2": 2.6,
+   "OP/CK+UNIT": 1.598,
+   "OP/CK2+UNIT": 1.453
+  },
+  "unique_share": {
+   "REWIRE/CK": 0.1722,
+   "REWIRE/UNIT": 0.5545,
+   "REWIRE/CK2": 0.3045,
+   "REWIRE/CK+UNIT": 0.4541,
+   "REWIRE/CK2+UNIT": 0.5058,
+   "OP/CK": 0.0969,
+   "OP/UNIT": 1.0,
+   "OP/CK2": 0.268,
+   "OP/CK+UNIT": 0.8156,
+   "OP/CK2+UNIT": 0.7796
+  },
+  "n_conf": {
+   "REWIRE/CK": 511,
+   "REWIRE/UNIT": 413,
+   "REWIRE/CK2": 624,
+   "REWIRE/CK+UNIT": 599,
+   "REWIRE/CK2+UNIT": 688,
+   "OP/CK": 320,
+   "OP/UNIT": 515,
+   "OP/CK2": 485,
+   "OP/CK+UNIT": 640,
+   "OP/CK2+UNIT": 717
+  },
+  "witness_rep": {
+   "REWIRE/CK": true,
+   "REWIRE/UNIT": true,
+   "OP/CK": true,
+   "OP/UNIT": true
+  }
+ },
+ "witness": {
+  "w3_miss": 0,
+  "n_conf": 23607
+ }
+}
