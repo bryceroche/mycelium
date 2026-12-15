@@ -377,3 +377,8 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Control: F0-DLIN (dense linear readout; measurement only).
 - Bars: F0-READ round 1 >= 0.4374 (NB anchor), both seeds (40%); F0-BEAT >= 0.4574 (20%).
 - Descriptive: F0-FIT (train vs the prior loss 5.625), F0-WALL (DLIN - F0). F0W PASS.
+
+## 2026-12-15 — VERDICT: Prism Form 0 F0-READ / F0-BEAT FAIL (both seeds); the input is the main wall
+- F0 round 1 0.196 / 0.191 (bar 0.4374); DLIN 0.321 / 0.314; majority 0.368. All arms memorize train (EMA 0.013-0.043 vs prior 5.625).
+- The frozen-code readout costs about 0.12 (DLIN - F0), but DLIN is below the majority class, so the input is the main wall.
+  Form 0b (unjoin: ADD / BAG) is pinned and running.

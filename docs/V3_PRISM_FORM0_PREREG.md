@@ -50,3 +50,20 @@ scoring). It builds up from the bottom: each later organ must pay its headroom o
   words per mention at P = 256).
 
 **F0W (12-15, CPU): PASS.** For both arms: eval vs forward max |diff| 0.0, and the round-1 metric equals Form 1's metric code.
+
+## 7. VERDICT (12-15): F0-READ FAIL, F0-BEAT FAIL, both seeds. Branch taken: "both FAIL" (the input is the main wall)
+
+| arm | seed | steps | train EMA loss | round 1 | round 2 |
+|---|---|---|---|---|---|
+| F0 | 0 | 4000 | 0.013 | 0.196 | 0.119 |
+| F0 | 1 | 4000 | 0.016 | 0.191 | 0.119 |
+| DLIN | 0 | 4000 | 0.043 | 0.321 | 0.201 |
+| DLIN | 1 | 4000 | 0.018 | 0.314 | 0.196 |
+| bar F0-READ / F0-BEAT | | | | 0.4374 / 0.4574 | |
+| majority / NB-LOCAL | | | prior 5.625 | 0.368 / 0.437 | 0.280 / 0.305 |
+
+- **F0-FIT:** both arms memorize train, about 400x below the prior loss. This is the opposite of Form 1's underfit.
+- **F0-WALL:** DLIN - F0 = +0.125 / +0.123 in round 1. The frozen-code readout costs about 0.12, but DLIN is also below the majority
+  class, so the input encoding is the main wall.
+- Seeds agree within 0.007. Artifacts: docs/artifacts/prism_f0_*.json.
+- Next: Form 0b (docs/V3_PRISM_FORM0B_PREREG.md, pinned before this verdict was banked) removes the encoder's two conjunctions.
