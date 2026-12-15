@@ -220,3 +220,39 @@ The prediction stays 45%.
 - FW-3c: the DP equals explicit expression enumeration on 1,989 / 1,989 problems with <= 3 givens.
 - Label states per problem: median 1,485, max 59,310. 193 MB in .cache/prism_f1_juliet (not in git).
 - FW-5, FW-6 and FW-7 need the model code. They come next.
+
+## 8. Amendment C (12-15, before any reader code): connecting to the clocks (Bryce's gut call)
+The pin was checked against NOBIAS's clock code (scripts/run_rel_dsl_pure.py, mycelium/wave_v3/pure_bt.py). There were three
+disconnects. No bar moves.
+
+**C1. The log-10 clock was missing from the "Prism".**
+- In NOBIAS, log-10 is the prism: the anchors are band-limited on the graph Laplacian's decade bands (red [0, 0.1), green
+  [0.1, 1), violet [1, 2]), and the breaths walk them coarse -> fine.
+- Form 1's pin used log-10 only as each number's decade phase. It had no band-limited anchors, so coarse-to-fine lived only in the
+  loss.
+- Fix: the anchors are band-limited on the reader graph (token, mention, question and pair nodes; edges as pinned).
+  - BANDS, n_bands_seen and the band projectors are imported from run_rel_dsl_pure.py, not re-implemented.
+  - With NB = 6, breaths 1-6 see 1, 1, 2, 2, 3, 3 bands.
+- The optics open green at breath 3, while the grading switches to round 2 at breath 4. These are two clocks with two jobs, kept
+  as NOBIAS's formula. The per-breath descriptive read will show how they interact.
+
+**C2. The prime clock was used twice on the same codes.**
+- The pin stamps token -> mention edges by signed offset. NOBIAS stamps each known fact with the breath it became known (slot 0 =
+  given). Taking both from slot 0 makes an offset of k and a certificate from breath k the same code (|cos| 1.0).
+- Fix: one table, prime_stamp_angles at P = 256, with disjoint slots: slots 0-6 are breath stamps (NOBIAS's convention) and slots
+  7-19 are offsets -6..+6.
+- Measured |cos| at P = 256: cross-family max 0.329; within-family max 0.225.
+- The KNOWN / DEAD certificates written at S corners now carry the stamp of the breath that wrote them; the pin left them
+  unstamped. This is NOBIAS's notebook form (wave packet = clock x state).
+- Flag for Bryce: the atoms ruling says rotors own disjoint planes; the PURE BT ruling says one prime clock for address and when.
+  This amendment takes one clock with disjoint slots. Disjoint planes would give zero cross-talk at half the planes per family.
+
+**C3. The breath index reaches the shared operator only through the clocks and the masks.**
+- It comes only through the band-limited anchors, the stamps, and the structural corner masks (which message families are open).
+- No parameter is indexed by breath. The code asserts this.
+
+**C4. The clocks and the waist.**
+- The anchors and stamps are functions of structure and breath index, never of state, so they cross the waist as clocks, not
+  leaks.
+- The S corners (breaths 4-6) all come after the waist, so no certificate crosses it.
+- FW-7 is extended: under the pre-waist perturbation, the anchors and stamps must also be bit-identical.

@@ -304,3 +304,12 @@ Bryce's gut calls: the Rubik's cube (opposite face pairs) and the swimmer's tigh
 - FW-3a 0 / 2,486 misses, FW-3b 0 / 1,939, FW-3c 0 / 1,989 (DP vs brute force).
 - Witness at work: the first FW-3b run missed 743. The DP dropped one child's records when both children were internal; values
   were unaffected and labels were wrong. Fixed and rerun from scratch.
+
+## 2026-12-15 — Prism Form 1, Amendment C (before any reader code): connecting to the clocks
+Bryce's gut: "a problem connecting to the clocks". Checked against NOBIAS's code. Three disconnects, all fixed in the pin.
+- C1: there was no log-10 prism. The anchors are now band-limited on the reader graph with NOBIAS's own BANDS and n_bands_seen
+  (NB = 6: 1, 1, 2, 2, 3, 3 bands).
+- C2: offset stamps and breath stamps shared prime slots (exact alias). Now one table with disjoint slots (cross |cos| <= 0.329 at
+  P = 256), and the S-corner certificates carry their breath stamp.
+- C3/C4: no breath-indexed parameters; the clocks are structure-only, so they cross the waist (FW-7 extended to anchors and stamps).
+- Flag: one clock with disjoint slots vs disjoint planes per rotor; Bryce's call.
