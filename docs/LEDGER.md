@@ -265,3 +265,15 @@ GSM8K test problems: median 257 candidate answers (110 / 620 quartiles), gold am
 median 22 with gold inside 0.570, never alone. The breaths must supply about 8 bits per problem; Juliet's pruning is necessary, far
 from sufficient. docs/V3_JULIET_HEADROOM_PREREG.md Verdict.
 
+### 2026-12-15 -- PRISM FORM 1 PINNED (design pin, before any code; docs/V3_PRISM_FORM1_PREREG.md)
+The relational reader on GSM8K.
+- Romeo, the canonical phase-binding breaths over a typed token / mention / question / pair structure on the U-M-S hexagon, predicts
+  LOCAL structure: per-given WL round-1 / round-2 colors (coarse-to-fine: breaths 1-3 at round 1 by subtree marginal, 4-6 at round
+  2) and given-pair wiring.
+- Juliet enumerates exact candidate answers (root atoms) and writes certificates back in the S corners.
+- The answer = the candidate Romeo's local evidence supports most. No answer loss; a codebook waist snaps to round-2 atoms after
+  breath 3.
+- Arms: F1, F1-PLACEBO, F1-NOS, NB-LOCAL (CPU), CTRL (8M student probe, descriptive, never built forward).
+- Bars: F1-ANS (>= NB-LOCAL + 0.020 both seeds, 45%), F1-WIRE (AUC >= 0.70, 50%), F1-ROLE (>= 0.58, 45%), F1-ROUTE (placebo, 55%).
+CPU witnesses FW-1..6 gate the launch. Flag kept open: §12 token-as-typed-symbol.
+
