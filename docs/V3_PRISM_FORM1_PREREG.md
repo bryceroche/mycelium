@@ -477,3 +477,42 @@ State is still replaced each breath, with nothing accumulated. The anchors and t
 - Full-data train-only run (PF_NOEVAL, 2000 steps), EMA train loss: 5.39 / 5.04 / 4.65 / 4.43 at steps 500 / 1000 / 1500 / 2000,
   still falling (unit modulus plateaued at 5.31).
 - FW-5 / 7 / 8 / 9 / 10 re-PASS.
+
+## 15. VERDICT (12-15): Prism Form 1 FAILS all four bars; decided by F1 seed 0
+Run: F1, seed 0, Amendments A-I. The step count came from the B2/H3 plateau rule: it armed after the 5% fall and fired at step
+6000 (EMA improvement 0.93% over 1000 steps). Bars are read on the EMA weights over the 649 test problems (585 for F1-ANS).
+Artifact: docs/artifacts/prism_f1_F1_s0.json.
+
+| bar | F1 s0 | bar line | NB-LOCAL | verdict |
+|---|---|---|---|---|
+| F1-ANS | 0.0188 | >= 0.0986, both seeds | 0.0786 | **FAIL** |
+| F1-ROLE (round 1 at breath 6) | 0.2519 | >= 0.4774, both seeds | 0.4374 | **FAIL** |
+| F1-WIRE (pair AUC) | 0.4941 | >= 0.70, both seeds | 0.6323 | **FAIL** |
+| F1-ROUTE | F1 - PLACEBO <= 0.0188 | >= 0.020, both seeds | - | **FAIL** (arithmetic: F1 itself is below 0.020) |
+
+**Why the other five runs were not launched.** Every bar requires both seeds. Seed 0 misses each bar line, so no seed-1 or
+placebo / NOS result can change any verdict. F1-LOOP (F1 vs NOS) is descriptive only and was not bought with about 3 GPU-hours on a
+reader below the majority class.
+
+**Descriptive (seed 0):**
+- Per breath, round 1: 0.178 / 0.220 / 0.243 / 0.229 / 0.263 / 0.252. Round 2: 0.100 / 0.136 / 0.158 / 0.121 / 0.178 / 0.164.
+- Test majority-class baseline (train majority): round 1 0.368, round 2 0.280. **F1 reads below a constant guess.**
+- Pair AUC per breath: 0.636 / 0.544 / 0.523 / 0.508 / 0.506 / 0.494. At breath 1 the pair state is still its anchor, whose
+  structure field carries graph proximity, and it scores about the distance-only floor (0.633). **Every later breath destroys
+  that signal.**
+- F1-CLOCK0 (frames fixed to slot 0 at eval): round 1 at breath 6 falls 0.252 -> 0.155, round 2 0.164 -> 0.097. The reader leans on
+  the rotating frame; the clock is load-bearing in what it learned.
+- Raw weights vs EMA: round 1 0.225, ANS 0.019 (EMA slightly better).
+- Train: EMA loss 3.57 at the plateau, above the 3.42 a model scores from the label frequencies alone. **The form did not fit even
+  the label priors on train.**
+
+**Reading (scoped to this form, regime: GSM8K rel-DSL rung 1, oracle numerals, <= 4-given Juliet, 6000 steps):**
+- Form 1 as built does not read. It underfits train (above the prior loss) and scores below the majority class on test.
+- Its breaths erase structure the anchors carried: pair AUC falls from 0.636 to 0.494.
+- This closes the FORM, not the line (the patience charter). Neither the hexagon nor the waist nor Juliet's loop was tested, because
+  the reader under them never reached the level of NB's bag of words.
+
+**The next form (named, not pinned):** build up from the smallest canonical reader that beats the majority class. "Form 0": one
+breath, a mention's bundle of word phases bound with their offset stamps, one unitary, readout against the frozen codes. Bar: >=
+NB-LOCAL's round 1 (0.437). Then add one organ at a time, each paying its headroom: the M family, the S family / Juliet, the waist,
+the hexagon. The first question is whether the canonical readout (frozen codes, one unitary) can carry what a bag of words carries.

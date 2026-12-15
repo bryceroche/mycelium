@@ -347,3 +347,13 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   unreachable.
 - Fix: RMS per node (relative magnitudes kept, as NOBIAS's bus-honest breath). Overfit: 3.52 vs 4.58. Full data: 4.43 at step 2000
   and falling. Witnesses re-PASS.
+
+## 2026-12-15 — VERDICT: Prism Form 1 FAILS all four bars (decided by F1 seed 0)
+- F1 s0 at 6000 steps (the plateau rule): ANS 0.0188 (bar 0.0986, NB 0.0786); round 1 0.252 (bar 0.477, NB 0.437); pair AUC 0.494
+  (bar 0.70, NB 0.632). ROUTE FAILS by arithmetic. The other five runs were not launched: no result could change a verdict.
+- Below the majority class (round 1 0.368 / round 2 0.280); train loss 3.57 is above the prior loss of 3.42 (underfit). Pair AUC
+  falls from 0.636 at breath 1 (the anchor's structure, about the distance floor) to 0.494 at breath 6: the breaths destroy the
+  signal.
+- CLOCK0 sever: round 1 0.252 -> 0.155 (the clock is load-bearing).
+- This closes the form, not the line. Next (named): Form 0, one breath of word-phase bundle + offset stamps + one unitary vs the
+  frozen codes, bar >= NB's round 1 (0.437); then add organs one at a time, each paying its headroom.
