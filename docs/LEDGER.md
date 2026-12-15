@@ -329,3 +329,14 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   saw tokens 0.919 alike and a node kept 0.136 of its own content. The reading corner was blind.
 - F fix: the prism carries structure only (kind flags). Content (words, digits, certificates) and the prime stamps bind locally.
   FW-8 added.
+
+## 2026-12-15 — Prism Form 1: reader built, FW-5/7/8/9/10 PASS, NB-LOCAL bars set; Amendment H (timing belt, LR, plateau arming)
+- NB-LOCAL: ANS 0.0786 / 585 -> F1-ANS bar 0.0986. The round-1 FNF anchor is 0.4374 -> F1-ROLE bar 0.4774. Pair AUC 0.632.
+- First F1 s0 launch stopped at step ~1000, before any test read. At LR 3e-4 the loss was flat (5.64 -> 5.62), and the B2 rule
+  would have fixed the step count at an untrained 1500.
+- Train-only diagnostic: LR 1e-2 learns (one-batch overfit 5.69 -> 4.58 / 200 steps). The S-only corner (b5) forgets what was read
+  (descriptive).
+- Perf: fused reflections recomputed inner products (0.9 s/step). Materialized + code pullback gives 0.31 s/step. FW-10 confirms
+  this is exact.
+- H1 timing belt (Bryce): prism bands 1,2,2|3,3,3, so violet opens on the waist / round-2 / Juliet tooth (breath 4).
+- H2 LR 1e-2. H3: the plateau rule arms after a 5% fall. Barcode gut: recorded, maps onto parts already built.

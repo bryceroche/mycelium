@@ -28,13 +28,14 @@ from mycelium.wave_v3.pure_bt import prime_stamp_angles
 P = NB_.P; NBR = 6
 ARM = os.environ.get("PF_ARM", "F1"); SEED = int(os.environ.get("PF_SEED", "0")); STEPS = int(os.environ.get("PF_STEPS", "0"))
 assert ARM in ("F1", "PLACEBO", "NOS")
-BATCH, LR, EMA_D, CAP_STEPS = 64, 3e-4, 0.999, 20000
+BATCH, LR, EMA_D, CAP_STEPS = 64, 1e-2, 0.999, 20000          # H2: LR 1e-2 (train-only diagnostic)
 TMAX, MMAX, PMAX, KMAX = 72, 5, 10, 64
 N = TMAX + MMAX + 1 + PMAX; QN = TMAX + MMAX
 U_OPEN, M_OPEN, S_OPEN = (0, 1, 5), (1, 2, 3), (3, 4, 5)
 WAIST = 2
 TAG = os.environ.get("PF_TAG", f"PRISM_F1_{ARM}_s{SEED}")
-def n_bands(b): return 1 + (3 * b) // NBR                 # NOBIAS's formula at NB = 6: 1, 1, 2, 2, 3, 3
+BAND_BELT = (1, 2, 2, 3, 3, 3)                          # H1 (timing belt): violet opens on the waist / round-2 / Juliet tooth (breath 4)
+def n_bands(b): return BAND_BELT[b]
 
 DATA = np.load(".cache/prism_f1_data.npz"); PROJ = np.load(".cache/prism_f1_proj.npy", mmap_mode="r")
 C2, C1, VOC = int(DATA["C2"]), int(DATA["C1"]), int(DATA["V"])
@@ -82,19 +83,32 @@ def init_params(seed):
   return Pd
 
 
+def refl_m(Pd, name, zr, zi, adj=False):
+  """NOBIAS's refl / refl_adj (same math, same order) with each reflection's inner product MATERIALIZED (.contiguous()):
+  the fused form recomputed it per output element (P x P work per element; 0.2-1.5 s kernels in the profile). FW-10 checks
+  equality with run_rel_dsl_pure.refl / refl_adj."""
+  if adj: ar_, ai_ = phasor(Pd[f"{name}_al"]); zr, zi = cmul(zr, zi, ar_, -ai_)
+  for j in (reversed(range(KREF)) if adj else range(KREF)):
+    vr, vi = Pd[f"{name}_vr{j}"], Pd[f"{name}_vi{j}"]
+    c = 2.0 / ((vr * vr + vi * vi).sum() + 1e-6)
+    ar = (zr * vr + zi * vi).sum(-1, keepdim=True).contiguous(); ai = (zi * vr - zr * vi).sum(-1, keepdim=True).contiguous()
+    zr, zi = (zr - c * (vr * ar - vi * ai)).contiguous(), (zi - c * (vr * ai + vi * ar)).contiguous()
+  return (zr, zi) if adj else cmul(zr, zi, *phasor(Pd[f"{name}_al"]))
+
+
 def stamp(slot): return SR[slot], SI[slot]
 
 
 def U_b(Pd, name, b, zr, zi, clock0=False):
   """G1: conj(s_b) * U(s_b * z)."""
   sr, si = stamp(0 if clock0 else b)
-  xr, xi = cmul(zr, zi, sr, si); yr, yi = refl(Pd, name, xr, xi); return cmul(yr, yi, sr, -si)
+  xr, xi = cmul(zr, zi, sr, si); yr, yi = refl_m(Pd, name, xr, xi); return cmul(yr, yi, sr, -si)
 
 
 def U_b_adj(Pd, name, b, zr, zi, clock0=False):
   """U_b^H = conj(s_b) * U^H(s_b * z)."""
   sr, si = stamp(0 if clock0 else b)
-  xr, xi = cmul(zr, zi, sr, si); yr, yi = refl_adj(Pd, name, xr, xi); return cmul(yr, yi, sr, -si)
+  xr, xi = cmul(zr, zi, sr, si); yr, yi = refl_m(Pd, name, xr, xi, adj=True); return cmul(yr, yi, sr, -si)
 
 
 def rms(r, i):
@@ -167,19 +181,19 @@ def forward(Pd, bt, arm=ARM, clock0=False, perturb=None):
     if m_open: zmr, zmi = unit(*cmul(amr, ami, *U_b(Pd, "uv", b, *rms(mmr, mmi), clock0)))
     if perturb is not None and b == WAIST: zmr, zmi, zpr, zpi = perturb(zmr, zmi, zpr, zpi)
     # ---- readouts vs frozen codes
-    yr, yi = U_b(Pd, "up", b, zmr, zmi, clock0)
-    r2 = (yr @ CR.T + yi @ CI.T) * (tau / P)                           # (B, M, C2+1)
-    gr, gi = U_b(Pd, "uq", b, zpr, zpi, clock0)
-    pl = (gr * KPR + gi * KPI).sum(-1) * (tau / P)                     # (B, PMAX)
+    cpr, cpi = U_b_adj(Pd, "up", b, CR, CI, clock0)                     # codes pulled back once: Re<U_b z, c> = Re<z, U_b^H c>
+    r2 = (zmr @ cpr.T + zmi @ cpi.T) * (tau / P)                       # (B, M, C2+1)
+    kpr, kpi = U_b_adj(Pd, "uq", b, KPR.reshape(1, P), KPI.reshape(1, P), clock0)
+    pl = (zpr * kpr + zpi * kpi).sum(-1) * (tau / P)                   # (B, PMAX)
     out_r2.append(r2); out_pr.append(pl); prev_pl = pl
     # ---- the waist (A2): snap mentions + pairs, straight-through
     if b == WAIST:
       aux["pre_waist"] = (zmr, zmi, zpr, zpi)
       c = onehot(r2.detach().argmax(-1), C2 + 1)                       # (B, M, C2+1)
-      hr, hi = U_b_adj(Pd, "up", b, c @ CR, c @ CI, clock0)
+      hr, hi = c @ cpr, c @ cpi                                        # = U_b^H code_argmax (linear in the code)
       zmr, zmi = hr + (zmr - zmr.detach()), hi + (zmi - zmi.detach())
       sg = (pl.detach() > 0).cast(dtypes.float).unsqueeze(-1) * 2 - 1
-      kr, ki = U_b_adj(Pd, "uq", b, sg * KPR, sg * KPI, clock0)
+      kr, ki = sg * kpr, sg * kpi                                      # = U_b^H (+-kappa)
       zpr, zpi = kr + (zpr - zpr.detach()), ki + (zpi - zpi.detach())
   aux.update(cert=cert, cst=cst, cm=cm, cv=cv)
   return out_r2, out_pr, aux
@@ -311,7 +325,8 @@ if __name__ == "__main__":
     hist[step] = ema_l
     if step % 500 == 0:
       print(f"[prism] {TAG} step {step} loss {lo:.4f} ema {ema_l:.4f} ({(time.time() - t0) / step:.3f} s/step)", flush=True)
-      if not STEPS and step >= 1500 and (hist[step - 1000] - ema_l) / hist[step - 1000] < 0.01: stop = step   # B2 plateau rule
+      armed = ema_l <= 0.95 * hist[500]                              # H3: the plateau rule arms only after the loss has fallen 5%
+      if not STEPS and armed and step >= 1500 and (hist[step - 1000] - ema_l) / hist[step - 1000] < 0.01: stop = step   # B2
     if step >= stop: break
   ema_swap(Pd, E)                                                    # B1: the bars read the EMA weights
   R2, PR = run_eval(Pd, te); M = metrics(te, R2, PR); A = answers(te, R2, PR)

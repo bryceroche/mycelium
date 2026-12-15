@@ -1,26 +1,26 @@
 {
  "FW5": {
-  "eval_vs_forward": 1.1920928955078125e-06,
+  "eval_vs_forward": 1.0728836059570312e-06,
   "train_vs_eval_mode": 0.0,
   "PASS": true
  },
  "FW7_F1": {
   "same_cell": true,
-  "pre_waist_moved": 0.00026754962163977325,
+  "pre_waist_moved": 0.0002675497089512646,
   "post_waist_bit_identical": true,
   "certs_identical": true,
   "PASS": true
  },
  "FW7_NOS": {
   "same_cell": true,
-  "pre_waist_moved": 0.00026754962163977325,
+  "pre_waist_moved": 0.0002675497089512646,
   "post_waist_bit_identical": true,
   "certs_identical": true,
   "PASS": true
  },
  "FW8": {
   "content_local": true,
-  "certs_written": 175,
+  "certs_written": 169,
   "PASS": true
  },
  "FW9": {
@@ -30,6 +30,11 @@
    "up": 0.3102017343044281,
    "uq": 0.30955860018730164
   },
+  "PASS": true
+ },
+ "FW10": {
+  "refl_max_abs_diff": 0.0,
+  "readout_pullback_rel_diff": 7.51650077290833e-07,
   "PASS": true
  },
  "ALL_PASS": true

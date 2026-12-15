@@ -6,6 +6,7 @@ FW-7: perturb every pre-waist mention and pair state inside its snap cell (cells
       tokens hold no state (the forward has no token state variable: asserted by inspection of forward's state list).
 FW-8: change one token's word -> every other node's anchor bit-identical, at every breath; certificate packets enter only their own
       pair's anchor (a certificate on pair p changes pair p's anchor only).
+FW-10: the perf rewrite is exact: refl_m equals NOBIAS's refl / refl_adj, and readouts by code pullback equal readouts pushed forward.
 FW-9: each unitary's output differs between every two breaths for the same input (min relative difference >= 0.05).
 Usage: DEV=CPU python scripts/audit_prism_fw.py -> docs/artifacts/prism_fw.json"""
 import os, sys, json, itertools
@@ -74,6 +75,19 @@ for name in PF.UNITS:
   ys = [np.concatenate([t.numpy() for t in PF.U_b(Pd, name, b, xr, xi)], -1) for b in range(PF.NBR)]
   mind[name] = float(min(np.linalg.norm(ys[a] - ys[c]) / np.linalg.norm(ys[a]) for a, c in itertools.combinations(range(PF.NBR), 2)))
 R["FW9"] = dict(min_rel_diff=mind, PASS=bool(min(mind.values()) >= 0.05))
+# ---- FW-10 (perf rewrite is exact): refl_m == NOBIAS refl / refl_adj; pulled-back readout == pushed-forward readout
+d = 0.0
+for name in PF.UNITS:
+  a1 = PF.refl_m(Pd, name, xr, xi); a2 = PF.refl(Pd, name, xr, xi)
+  b1 = PF.refl_m(Pd, name, xr, xi, adj=True); b2 = PF.refl_adj(Pd, name, xr, xi)
+  d = max(d, *[float(np.abs(u.numpy() - v.numpy()).max()) for u, v in zip(a1 + b1, a2 + b2)])
+zr_, zi_ = Tensor(np.random.default_rng(3).normal(size=(4, 5, PF.P)).astype(np.float32)), Tensor(np.random.default_rng(4).normal(size=(4, 5, PF.P)).astype(np.float32))
+dp = 0.0
+for b in range(PF.NBR):
+  yr, yi = PF.U_b(Pd, "up", b, zr_, zi_); push = (yr @ PF.CR.T + yi @ PF.CI.T).numpy()
+  cr_, ci_ = PF.U_b_adj(Pd, "up", b, PF.CR, PF.CI); pull = (zr_ @ cr_.T + zi_ @ ci_.T).numpy()
+  dp = max(dp, float(np.abs(push - pull).max() / np.abs(push).max()))
+R["FW10"] = dict(refl_max_abs_diff=d, readout_pullback_rel_diff=dp, PASS=bool(d <= 1e-4 and dp <= 1e-4))
 R["ALL_PASS"] = all(v["PASS"] for k, v in R.items() if isinstance(v, dict) and "PASS" in v)
 print(json.dumps(R, indent=1))
 json.dump(R, open("docs/artifacts/prism_fw.json", "w"), indent=1)

@@ -415,3 +415,44 @@ PASS.**
   expected with the EMA weights.
 - CTRL (descriptive, gated by FW-6) is DEFERRED. The 8M student's states are laid out per word over the gsmb bench texts, and
   aligning them to this fixture is separate work. CTRL gates no bar.
+
+## 13. Amendment H (12-15, before any arm reads test data): the timing belt, the learning rate, the plateau rule's arming
+No bar moves.
+
+**What happened.** The first seed-0 F1 launch (B2 plateau rule, LR 3e-4) logged EMA train loss 5.637 at step 500 and 5.616 at
+step 1000, against chance of about 5.7. The rule would have read that flat start as a plateau and stopped at step 1500, fixing
+every arm at an untrained step count. The run was STOPPED before step 1500. No test number was produced or read.
+
+**Diagnosis (train data only; scripts/diag_prism_f1_train.py, one fixed batch of 64 train problems):**
+- The grad norm at init is about 3e4, concentrated in the word / flag / update phases. It comes from the per-plane
+  normalizations; Adam is scale-invariant, so the clip only rescales it.
+- At LR 3e-4 Adam moves a phase about 3e-4 rad per step. Overfitting the batch: 5.69 -> 5.63 in 200 steps.
+- At LR 3e-3: 5.69 -> 5.45. At LR 1e-2: 5.69 -> 4.58, with round-1 CE 4.17 -> about 3.1.
+- Breath 5 (the S-only corner) loses most of what was read: round-2 CE 4.16 (b4) -> 5.86 (b5) -> 4.74 (b6) at LR 1e-2. Recorded as
+  descriptive; the pinned hexagon is kept.
+- Speed: every unitary compiled to a fused kernel that recomputed the reflections' inner products at P x P cost per element
+  (0.9 s/step). Two fixes, both exact:
+  - the reflections' inner products are materialized (refl_m);
+  - readouts pull the frozen codes back through U_b^H once (NOBIAS's adjoint pullback).
+  Result: 0.31 s/step. FW-10 PASS: refl_m equals refl / refl_adj (max abs diff 0.0), and pullback equals push-forward (rel 7.5e-7).
+  FW-5 / 7 / 8 / 9 re-PASS.
+
+**H1. The timing belt (Bryce's "timing belt like on a car").** Four schedules were set separately:
+- the prism stepped at breaths 3 and 5 (NOBIAS's formula at NB = 6);
+- the waist sat after breath 3;
+- the grading switched to round 2 at breath 4;
+- Juliet entered at breath 4.
+
+The prism ran on a 2-breath gear against the hexagon's 3-breath halves. The belt now puts them on one wheel: bands 1, 2, 2 | 3, 3,
+3. The violet (finest) band opens on the same tooth as the waist, the round-2 grading and Juliet's entry (breath 4). Green opens
+at breath 2, inside the coarse half.
+
+**H2. LR 1e-2** for every GPU arm, chosen from the train-only diagnostic above.
+
+**H3. The plateau rule arms only after the EMA train loss has fallen to <= 0.95 x its step-500 value.** After that, B2 applies
+unchanged (the first multiple of 500 with < 1% EMA improvement over 1000 steps; cap 20000).
+
+**Barcode (Bryce's gut; recorded, no change).** Each element maps to a part already built: the center guard is the waist; halves
+told apart by parity are the per-breath clock frames; the check digit is Juliet's UNSAT flip; sharp bars rather than greyscale are
+the codebook snap plus local content. Framing: the question node and relative offset stamps; there is no absolute position, by
+design.
