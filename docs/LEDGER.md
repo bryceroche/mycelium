@@ -357,3 +357,16 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - CLOCK0 sever: round 1 0.252 -> 0.155 (the clock is load-bearing).
 - This closes the form, not the line. Next (named): Form 0, one breath of word-phase bundle + offset stamps + one unitary vs the
   frozen codes, bar >= NB's round 1 (0.437); then add organs one at a time, each paying its headroom.
+
+## 2026-12-15 — Bryce's per-breath answer-digit gut (9e8 -> 9.3e8 -> 9.26e8): zero-GPU read (descriptive; scripts/audit_answer_digits.py)
+- Headroom, over 533 test problems with gold among Juliet's candidates: all candidates median 273 (8.1 bits); the decade alone 63
+  (6.0 bits); decade + 1 digit 9 (3.2 bits, unique 0.225); + 2 digits 1 (unique 0.765); + 3 digits unique 0.955. Gold lengths 1/2/3/4
+  digits: 95/267/132/39, so on rung 1 "two significant digits" is usually the whole answer.
+- Free lunch: none. The decade from question words + the givens' sizes: NB 0.501 vs majority 0.498. Decade + leading digit: NB 0.149
+  vs majority 0.133.
+- Reading: the digits are worth most of Juliet's ambiguity, but they are not on the surface. Predicting them means doing the
+  arithmetic, which is Juliet's. Canon-consistent form (parked until after Form 0): coarse-to-fine selection over Juliet's candidate
+  values grouped by digit prefix (the trie of the 12-digit register). Romeo's structural evidence is summed per bucket; breath k
+  picks among depth-k buckets; soft only (the bridge rule).
+- Flag: grading breath k on the gold's bucket is an answer-level loss, against the nursery ruling (no global answer loss). It is
+  Bryce's to overrule; not built.
