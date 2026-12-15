@@ -226,3 +226,13 @@ A mint row with an all-zero placeholder solution vector now hard-errors: no key.
 NATIVE off_key rows was a placeholder (off_key -> 0), and FIXTURE goes 23,000 -> 22,995. The banked rel-DSL fixture file is unchanged
 and its verdicts stand (1 TRAIN + 1 MID item affected). Contract coverage with the fence: v1 23,372 (46.1%), v2 28,165 (55.6%).
 
+### 2026-12-15 -- STEP-1 FRONT END: the rulings decide the encoder question; rung-1 fixture located; one design flag raised
+The relay proposed a frozen encoder first. The bookend ruling (canonical BT doc §12, 12-12) forbids a conventional reader in the
+canonical machine "even as a front end", so the 8M student reader may run only as a MEASUREMENT CONTROL. Canonical path: an MLP-free
+Rainbow Prism bookend.
+Fixture census:
+- Synthetic-English sets fit v1 poorly: bigtest 0 / 1,500 (paired systems, not forced); algebra2-4 0-6% (mostly v2 forward ops).
+- Rung 1 = the 10,724 GSM8K rows (3,364 problems) inside the rel-DSL fixture: dataset keys, prose -> contract graph.
+FLAGGED for Bryce: what the prism reads (§12 says typed structure, never raw tokens). Is a token as a typed symbol within the ruling?
+docs/STEP1_INTERFACE_CONTRACT.md §7.
+

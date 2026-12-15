@@ -84,3 +84,21 @@ Forward-only factors `fdiv {var, k, result}`, `mod {var, k, result}`, `sel {smal
 - How Step 1 is built (the pure-wave intake vs a small encoder first).
 - Streaming (partial graphs mid-breath are a distribution shift for NOBIAS and need their own pinned form).
 - v2's NOBIAS form.
+
+## 7. The front end: what the rulings allow (2026-12-15)
+- **The encoder choice is settled by a ruling, not by preference.** The bookend ruling (canonical BT doc §12, Bryce 12-12) says no
+  conventional reader in the canonical machine, "not even as a front end". So a frozen encoder, even the 8M MLP-free RoPE-free
+  student reader (dot-product attention), cannot be built forward.
+- **It may run only as a MEASUREMENT CONTROL** (the NO-MLP ruling's exception): it bounds the task, is never promoted, and is never
+  wired into the canonical pipeline.
+- **The canonical path is the Rainbow Prism front bookend, MLP-free, from day one.**
+- **Rung-1 English fixture:** the synthetic-English sets barely fit v1.
+  - algebra_nl_bigtest is 0 / 1,500 valid: every item is a paired linear system that forced propagation cannot reach (a solver
+    search job, outside NOBIAS's precondition).
+  - algebra2/3/4 test sets are 0-6% valid, mostly forward ops (v2).
+  - The rel-DSL fixture already contains 10,724 GSM8K rows (3,364 problems; dataset answer keys = lawful custody). Their English text
+    paired with their contract graphs is the natural rung-1 fixture: prose in, the same graph out, NOBIAS + certifier behind it.
+- **Open, Bryce's call:** §12 also says "the wave engine reads TYPED STRUCTURE only, never raw tokens". The prism has to start from
+  something.
+  - Token-level typed symbols (numeral / word ids as structure) would satisfy the letter of the ruling.
+  - Whether that is its intent is a design decision, not an engineering one.
