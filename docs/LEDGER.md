@@ -193,3 +193,10 @@ extended to 40 breaths solve every item on every seed and split by breath 33. Th
 The s3 item resolves by more breaths (b23). Plateau deltas show no 2-cycle (alternation 0.24 vs chance 0.25).
 docs/V3_REL_DSL_REDUNDANCY_PREREG.md Verdict.
 
+### 2026-12-14 22:15 -- WEAVE PROBES (zero-GPU, pinned a327e04b): PW/RW PASS; PA-1 FAIL (rb HURTS); RT-2 FAIL (diagnosis not sharp)
+Red-black state schedule at inference on sync-trained models: EDGE NB 20 DEEP 0.922 / 0.894 vs sync 0.961 / 0.916, i.e. -0.038 /
+-0.022, and stuck vars rise. NOBIAS loses 0.01-0.06. At equal updates per var it roughly breaks even. Scope: inference only, not an
+rb-trained BT. Retraction with justifications is exact (0 / 8080 misses): it keeps ~0.70 of derived values and resumes to gold. But a
+checksum conflict has ~3.7 consistent single-factor suspects, and only 0.143 DEEP conflicts are uniquely diagnosed. Localizing the
+culprit needs more independent witnesses. docs/V3_REL_DSL_WEAVE_PREREG.md Verdict.
+

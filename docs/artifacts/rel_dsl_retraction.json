@@ -1,0 +1,25 @@
+{
+ "mid": {
+  "kept_mean": 0.6557,
+  "collateral_mean": 0.0306,
+  "diag_core_mean": 2.597,
+  "diag_cands_mean": 2.496,
+  "diag_unique_share": 0.2575,
+  "n_diag": 2633
+ },
+ "deep": {
+  "kept_mean": 0.6962,
+  "collateral_mean": 0.0774,
+  "diag_core_mean": 3.884,
+  "diag_cands_mean": 3.699,
+  "diag_unique_share": 0.1432,
+  "n_diag": 831
+ },
+ "witness": {
+  "w1_miss": 0,
+  "w2_miss": 0,
+  "w3_miss": 0,
+  "n": 8080,
+  "n_diag": 3464
+ }
+}
