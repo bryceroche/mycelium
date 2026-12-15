@@ -236,3 +236,14 @@ Fixture census:
 FLAGGED for Bryce: what the prism reads (§12 says typed structure, never raw tokens). Is a token as a typed symbol within the ruling?
 docs/STEP1_INTERFACE_CONTRACT.md §7.
 
+### 2026-12-15 -- WL TREE CENSUS (zero-GPU, descriptive; scripts/census_wl_trees.py): the gold graphs grow a ~6-level tree by pure math
+Bryce: tree growth must be driven by pure math, not our ideas. Weisfeiler-Lehman refinement on 3,666 GSM8K gold structures; round 0 =
+the contract's types only. Refinement is a tree by construction, deterministic, order-free and relabel-invariant.
+Bits left to the leaf by round 0..6:
+- Transformation side (12,983 factors): 11.0 / 8.2 / 3.2 / 1.3 / 0.31 / 0.10 / 0.02.
+- Concept side (25,606 vars): 11.1 / 8.3 / 5.8 / 2.2 / 0.96 / 0.27 / 0.09.
+The descent closes in about six rounds, matching six breaths, which we did not impose.
+Recurrence (color seen in >= 5 distinct problems; tree_db's promote rule): T 1.00 / 1.00 / 0.82 / 0.57 / 0.38 / 0.34 / 0.32; C
+1.00 / 1.00 / 0.97 / 0.69 / 0.55 / 0.42 / 0.38. The reusable part (atoms) is rounds 0-2 or 0-3; deeper colors are mostly
+per-problem (slots, volatile composite keys), so the math draws the atom / slot boundary.
+
