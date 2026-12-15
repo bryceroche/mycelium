@@ -256,3 +256,31 @@ disconnects. No bar moves.
   leaks.
 - The S corners (breaths 4-6) all come after the waist, so no certificate crosses it.
 - FW-7 is extended: under the pre-waist perturbation, the anchors and stamps must also be bit-identical.
+
+## 9. Amendment D (12-15, before any reader code): the number's digits on the log-10 clock (Bryce's "12 digits")
+No bar moves.
+
+**D0. What the pin gave the reader about a number.** Only its decade phase plus a mention flag. Measured on the fixture's 10,539
+givens: every one is an integer below 10^4 (decades 0 / 1 / 2 / 3: 5,722 / 3,805 / 840 / 172), and none is a fraction. That is
+the rung-1 selection: the rel-DSL rows hold the integer-valued GSM8K problems. So the decade gives the reader about 2 bits per
+number. It cannot tell 12 from 60 from 24, or 7 from 3, and those constants are role cues: dozen, minutes, hours, days.
+
+**D1. A 12-digit register.** The mention anchor becomes the number written as digits on the log-10 clock:
+- Positions 10^-4 .. 10^7: 4 fractional and 8 integer slots, 12 in all. Every fixture value fits, as do cents-to-millions values
+  for the rungs after this one.
+- The anchor is unit(sum over positions p from the leading digit down to the last nonzero digit, and at least to 10^0, of
+  digit_code[d_p] x decade_code[p]) x the mention flag.
+- digit_code is 10 frozen phase vectors. decade_code is 12 frozen phase vectors: the log-10 clock, digit position = altitude.
+  Both come from a seeded generator (as NOBIAS's kappa), not learned, and do not overlap the prime stamp table.
+- Consequences: 60 and 6 differ, because the decade sets differ. 12 and 13 share their tens slot, so they are partly similar.
+- No values enter the breath state from the solver; this is input, read once as a typed symbol (the §12 reading).
+
+**D2. NB-LOCAL gets the same information.** Otherwise a win over NB could come from the digits rather than from reading. Its
+round-2 and pair models gain the exact numeral as a feature (val:<v> per mention, and both values per pair) next to the decade.
+This is written before any NB-on-FNF number exists.
+
+**D3. The other readings of "12", recorded, not built.**
+- The hexagon corners sit at the odd hours of a 12-hour face.
+- The cube has 12 edges: the 6 hexagon edges are the breath transitions, and the other 6 join the anchor 111 to UM / MS / SU and
+  the empty corner 000 to U / M / S. So the anchor tier is adjacent to every paired breath (2, 4, 6).
+- 12 = lcm(6 breaths, 4 beats); the 4-beat cycle is not in Form 1.

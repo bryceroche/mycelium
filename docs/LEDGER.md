@@ -313,3 +313,10 @@ Bryce's gut: "a problem connecting to the clocks". Checked against NOBIAS's code
   P = 256), and the S-corner certificates carry their breath stamp.
 - C3/C4: no breath-indexed parameters; the clocks are structure-only, so they cross the waist (FW-7 extended to anchors and stamps).
 - Flag: one clock with disjoint slots vs disjoint planes per rotor; Bryce's call.
+
+## 2026-12-15 — Prism Form 1, Amendment D (before reader code): 12-digit register on the log-10 clock
+Bryce's gut: "12 digits". The pin gave the reader only a number's decade, about 2 bits, because every fixture given is an integer
+below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
+- The mention anchor is now a 12-slot digit register (10^-4 .. 10^7): frozen digit codes bound to frozen decade codes.
+- NB-LOCAL gains the exact numeral as a feature, so the comparison stays fair.
+- Other readings of 12 recorded: the hours of the hexagon; the cube's 12 edges, so the anchor tier touches breaths 2 / 4 / 6.
