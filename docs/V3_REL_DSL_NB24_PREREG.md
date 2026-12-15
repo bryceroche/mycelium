@@ -16,3 +16,19 @@ NOBIAS 0,1,2,3` for stuck_by_breath and SHALLOW). The comparator (TGNOTEBOOK s0/
   point, a deadlock floor) or FALLING (still budget).
 - **PREDICTIONS:** GUARD 95%; RX-1 85%; RX-2 55%.
 - Scope: inference-only extrapolation of NB-10-trained weights on one rung; training at NB 16+ is a separate (GPU) form, not this one.
+
+## 4. VERDICT (2026-12-14 17:28; `scripts/eval_rel_dsl_nb24_verdict.py`): GUARD + RX-1 + RX-2 ALL PASS
+| seed | DEEP@16 | DEEP@20 | DEEP@24 | TRAIN@24 | SHALLOW 16 -> 24 | RX-3 fails @24 |
+|---|---|---|---|---|---|---|
+| s0 | 0.9899 | 0.9970 | 0.9990 | 1.000 | 1.000 -> 1.000 | 1 flat (d6) |
+| s1 | 0.9929 | 0.9990 | 1.0000 | 1.000 | 1.000 -> 1.000 | 0 |
+| s2 | 0.9919 | 1.0000 | 1.0000 | 1.000 | 1.000 -> 1.000 | 0 |
+| s3 | 0.9909 | 0.9960 | 1.0000 | 1.000 | 0.9974 -> 1.000 | 0 |
+Mean DEEP@24 0.9998 (3952 / 3953 seed-items, shuffled identical). Monotone on every seed: no drift (the first measurement of drift).
+Comparator (UNBARRED, TGNOTEBOOK s0 / s1): NB 20 0.9524 / 0.9555; NB 24 0.9312 / 0.9170 -- it DEGRADES past 16 (mean 0.9686 -> 0.9539
+-> 0.9241), d8 0.64 at 24. Same budget, opposite directions: the wave engine converges, the attention notebook drifts.
+Readings:
+- The NB-16 "flat" s3 SHALLOW item (4 vars stuck breaths 13-16) RESOLVED by 24: four flat breaths are not a deadlock proof. RX-3's
+  window is a heuristic; s0's one remaining d6 item is flat at 21-24 and may be the same kind. A stall detector needs a longer window or a
+  real fixed-point test (state unchanged), not a count.
+- Scope: inference-only extrapolation of NB-10-trained weights, one rung (rel-DSL depth2 cov 0.03125). The rel-DSL row is closed.

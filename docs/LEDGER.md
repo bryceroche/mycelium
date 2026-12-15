@@ -173,3 +173,8 @@ Fresh seeds of the unchanged form, read at the pinned NB 16: DEEP 0.9919 / 0.990
 1.000, shuffled identical. Mean 0.9914 vs TGNOTEBOOK@16 0.9686 (+0.023; R16-5 margin +0.003, thin): on this rung, at 16 breaths, the
 7,681-param pure BT passes the 742,976-param attention-notebook comparator. NB-10 seed spread 0.918-0.966 collapses to 0.990-0.993 at NB 16.
 Residue: 8-9 items per seed at d7-d8. Not claimed: past 16, or training at 16. docs/V3_REL_DSL_NB16_PREREG.md §5.
+
+### 2026-12-14 17:28 -- REL-DSL 20/24-BREATH READ (zero-GPU, pinned 6d446b9e): GUARD + RX-1 (no drift) + RX-2 (tail closes) ALL PASS
+NOBIAS s0-s3 (trained at NB 10): DEEP@24 0.999 / 1.000 / 1.000 / 1.000 (mean 0.9998; one d6 item left on s0), TRAIN/SHALLOW 1.000,
+monotone 16 -> 20 -> 24 on every seed, shuffled identical. Comparator unbarred: TGNOTEBOOK mean 0.9686 -> 0.9539 -> 0.9241 (degrades past
+16). The NB-16 "flat" fixed point resolved by 24: flat-over-4-breaths is not a deadlock proof. rel-DSL row closed. docs/V3_REL_DSL_NB24_PREREG.md §4.
