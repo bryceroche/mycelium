@@ -1,0 +1,28 @@
+{
+ "counts": {
+  "problems": 3364,
+  "fw2a_n": 3164,
+  "fw2a_miss": 0,
+  "fw2b_n": 3164,
+  "fw2b_miss": 0,
+  "givens": 10539,
+  "r2_changed_by_fnf": 3955,
+  "skip_givens": 138,
+  "skip_unmentioned": 62
+ },
+ "rows": 3164,
+ "train": 2515,
+ "test": 649,
+ "FW4": {
+  "pkey_overlap": 0,
+  "text_overlap": 0
+ },
+ "FW2": {
+  "PASS": true
+ },
+ "FW4_PASS": true,
+ "r2_changed_by_fnf": 0.3753,
+ "train_r1_colors": 85,
+ "train_r2_colors": 262,
+ "test_r2_unseen_share": 0.0121
+}
