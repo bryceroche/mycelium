@@ -284,3 +284,82 @@ This is written before any NB-on-FNF number exists.
 - The cube has 12 edges: the 6 hexagon edges are the breath transitions, and the other 6 join the anchor 111 to UM / MS / SU and
   the empty corner 000 to U / M / S. So the anchor tier is adjacent to every paired breath (2, 4, 6).
 - 12 = lcm(6 breaths, 4 beats); the 4-beat cycle is not in Form 1.
+
+## 10. Amendment E (12-15, before the reader code runs): flags closed; certificates obey the bridge rule; build details
+No bar moves.
+
+**E0. Flags closed** (Bryce 12-15: "you dont need permission from me -- I trust your judgment"):
+- §12: a token is a typed symbol with a learned codebook phase (a lookup, as NOBIAS's op phases).
+- Prime clock: one table with disjoint slots (Amendment C2).
+
+**E1. Certificates obey the bridge rule ("only a proof crosses hard").** The pin's "pairs every surviving TOP candidate agrees
+on" is a hard write derived from soft scores, which is not a proof. Replaced by the notebook's commit form (neural proposes,
+symbolic disposes):
+- At each S corner, Romeo COMMITS the uncommitted given pair his previous breath reads most confidently (largest |p - 0.5|):
+  wired if p > 0.5, else unwired.
+- Juliet keeps the candidates consistent with all commits so far. Every pair that is wired in all of them is stamped KNOWN, and
+  every pair wired in none is stamped DEAD. Given the commits, these are exact.
+- If no candidate is consistent, that is a proof. The commit is flipped, and the flipped pair is stamped by that proof.
+- Juliet needs only each problem's distinct pair bitmasks for this (at most 2^10), so it runs in-graph with fixed shapes and no
+  gradient.
+- F1-NOS: no commits, no certificates.
+- The answer rule is as pinned: argmax over ALL label states, using the breath-6 readout. Commits act only through what Romeo
+  reads.
+
+**E2. Message families and corners.**
+- U = token -> mention, and question -> mention. The question node is a bundle of the question tokens' anchors; it holds no state.
+- M = mention -> pair.
+- S = pair -> mention. At S corners, pair anchors carry the stamped certificates; once written, a certificate stays.
+- A node with no open incoming family in a breath keeps its state; it is not summed into anything.
+- Tokens are static (their anchors only). FW-7 asserts nothing writes them.
+
+**E3. Readouts, all against frozen codes.**
+- Round 2: tau * Re<U_p(z_m), code_c> / P, with code_c frozen (seeded) per train round-2 color, plus one UNSEEN code.
+- Round 1 = the subtree sum of round-2 probabilities (one head, as pinned).
+- Pair: tau * Re<U_q(z_pair), kappa> / P as the logit of "wired".
+- The waist snaps a mention to U_p^H code_argmax and a pair to U_q^H of the wired / unwired code (radius 1), straight-through.
+
+**E4. Sizes.**
+- Tokens kept: mention windows (±6) first, then question tokens. TMAX 72 covers the 99th percentile (69).
+- Nodes per problem: 72 tokens + 5 mentions + 1 question + 10 pairs = 88.
+- The band projectors depend only on structure, so they are precomputed once per problem.
+- P = 256 (as NOBIAS). Words seen fewer than 2 times in train map to UNK (4,225 kept).
+
+**E5. FW-6 gates CTRL only**, as §2's arm text says ("fired only if the student states align"). It does not gate F1.
+
+## 11. Amendment F (12-15, before the reader code runs): route by kind (Bryce's "we are misrouting messages from the clocks")
+No bar moves.
+
+**F0. The misroute, measured.** Measured on the reader graph of 300 fixture problems (median 44 nodes), with random distinct
+content per node at P = 256. Amendment C band-limited the WHOLE anchor (word phases, digit registers, and the stamped
+certificates on pairs) through the log-10 prism.
+- Bands per problem (median): red 1 / green 21 / violet 21.5. The red band is only the trivial eigenvector.
+- Effect of the band limit on content:
+
+  | bands seen (breaths) | node keeps its own content | distinct tokens alike |
+  |---|---|---|
+  | 1 (breaths 1-2) | 0.136 | 0.919 |
+  | 2 (breaths 3-4) | 0.694 | 0.116 |
+  | 3 (breaths 5-6) | 1.000 | 0.055 |
+
+- Breath 1 is the U (reading) corner, and it would have seen one averaged "word" everywhere.
+- A certificate's prime stamp written at breath 4 would have leaked about 31% into its neighbours' anchors.
+- NOBIAS never had this problem. Its anchors are structure only (form 8 removed the per-item symbols), and its stamps ride the
+  notebook on the STATE side, never through the prism.
+
+**F1. The routing rule.** Each kind of signal travels by exactly one road:
+- **Log-10 prism (coarse-to-fine optics): STRUCTURE only.** The node-kind flags (token / mention / question / pair) are
+  band-limited, as NOBIAS's flags are.
+- **Content binds locally at its own node, after the band limit:** anchor_n(b) = unit(S_b @ flags)_n x content_n.
+  - Content = the word phase (tokens), the digit register (mentions), the certificate code (pairs).
+  - Content is never smeared.
+- **Prime clock, local only:**
+  - offset stamps bind on token -> mention edges (as pinned);
+  - breath stamps bind into the certificate packet at the pair (the notebook form: clock x state);
+  - neither passes through a projector.
+- The coarse-to-fine schedule still governs what structure each breath sees. Every breath now sees every node's own content.
+
+**F2. FW-8 (routing; blocks launch).**
+- At random init, a node's anchor must keep its own content exactly. The test perturbs one node's content and requires every
+  other node's anchor to be bit-identical, at every breath.
+- A certificate's stamp must reach only its own pair's state.

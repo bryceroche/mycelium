@@ -320,3 +320,12 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - The mention anchor is now a 12-slot digit register (10^-4 .. 10^7): frozen digit codes bound to frozen decade codes.
 - NB-LOCAL gains the exact numeral as a feature, so the comparison stays fair.
 - Other readings of 12 recorded: the hours of the hexagon; the cube's 12 edges, so the anchor tier touches breaths 2 / 4 / 6.
+
+## 2026-12-15 — Prism Form 1, Amendment E (flags closed; bridge-rule certificates) + F (route by kind; Bryce's "misrouting from the clocks")
+- E: Bryce delegated the flags ("I trust your judgment"). §12 word phases and the one-clock layout are closed.
+- E: certificates were hard writes from soft top-K scores, which breaks the bridge rule. They now use the notebook commit form:
+  Romeo commits one pair per S corner, and Juliet writes the exact consequences (KNOWN / DEAD; UNSAT flips the commit).
+- F: measured misroute. On the reader graph the red band is one eigenvector, so with the whole anchor band-limited, breaths 1-2
+  saw tokens 0.919 alike and a node kept 0.136 of its own content. The reading corner was blind.
+- F fix: the prism carries structure only (kind flags). Content (words, digits, certificates) and the prime stamps bind locally.
+  FW-8 added.
