@@ -22,7 +22,7 @@
  },
  "FW4_PASS": true,
  "r2_changed_by_fnf": 0.3753,
- "train_r1_colors": 85,
- "train_r2_colors": 262,
- "test_r2_unseen_share": 0.0121
+ "train_r1_colors": 102,
+ "train_r2_colors": 282,
+ "test_r2_unseen_share": 0.0131
 }

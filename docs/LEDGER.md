@@ -295,3 +295,12 @@ Bryce's gut calls: the Rubik's cube (opposite face pairs) and the swimmer's tigh
   on the FNF graph, which changes 37.5% of the givens' round-2 colors. F1-ROLE is re-anchored to NB-on-FNF + 0.040 (same
   margin), written before that number exists.
 - Fixture: 3,164 problems (2,515 / 649). FNF values exact 3,164 / 3,164. WL relabel-invariant. Splits disjoint by pkey and text.
+
+## 2026-12-15 — Prism Form 1: labelled Juliet built; FW-1 PASS, FW-3a/b/c PASS (Amendments B6, B7; before any model code)
+- B6 (div gets num/den roles; candidates enumerated as label states) and B7 (labelled Juliet on <= 4 givens) are in the prereg.
+- B7 costs 1 test problem: the value CAP already truncates 63 / 64 five-given test problems. The F1-ANS denominator is 585, with
+  gold-in-A 0.9111.
+- FW-1: values equal the banked enumerator on every problem; gold-in 0.9113 / 586 (banked 0.9109 / 595).
+- FW-3a 0 / 2,486 misses, FW-3b 0 / 1,939, FW-3c 0 / 1,989 (DP vs brute force).
+- Witness at work: the first FW-3b run missed 743. The DP dropped one child's records when both children were internal; values
+  were unaffected and labels were wrong. Fixed and rerun from scratch.

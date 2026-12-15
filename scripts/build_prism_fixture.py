@@ -1,7 +1,7 @@
 """Prism Form 1 fixture builder (docs/V3_PRISM_FORM1_PREREG.md §1, §7 B4) + witnesses FW-2 and FW-4. CPU, zero weights.
 One row per GSM8K problem (rel-DSL train rows with a gsm8k pkey, one structure per problem, <= 5 givens, every given has a text mention).
 Per row: text tokens, each given's mention token indices and value, the FORWARD NORMAL FORM graph (every factor oriented by the var that
-forced propagation solves with it; 'div' exists only here), round-1 / round-2 WL colors per given on the FNF graph (census_wl_trees.wl),
+forced propagation solves with it; 'div' exists only here), round-1 / round-2 WL colors per given on the FNF graph (prism_juliet.wl2 = census wl + div num/den roles, B6),
 pair labels (two givens share a factor; orientation-free), gold, and the split (sha1(pkey) % 5 == 0 -> test).
 FW-2: FNF solves to the raw graph's values on every row; wl() on FNF is deterministic and invariant to relabelling the vars.
 FW-4: no pkey and no identical text on both sides of the split.
@@ -11,6 +11,7 @@ from fractions import Fraction as F
 sys.path.insert(0, "."); sys.path.insert(0, "scripts")
 from mycelium import rel_dsl as RD
 from census_wl_trees import wl
+from prism_juliet import wl2
 from audit_text_pairs import toks_of, tok_idx, sentences_end
 
 MAXG = 5
@@ -51,8 +52,8 @@ def fnf_eval(facs, val0):
 
 
 def wl_fnf(facs, query):
-  """census wl() over FNF; it reads only rel factors' op / args / result and the givens."""
-  return wl(dict(facs=facs, query=query))
+  """census wl() over FNF with B6's div roles (num / den): prism_juliet.wl2."""
+  return wl2(facs, query)
 
 
 def relabel(facs, query, seed):

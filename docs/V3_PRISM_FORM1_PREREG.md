@@ -180,3 +180,43 @@ The prediction stays 45%.
 - FNF evaluates to the raw values 3,164 / 3,164. wl() on FNF is deterministic and invariant to relabelling.
 - No pkey or text appears on both sides of the split.
 - Train has 85 round-1 and 262 round-2 colors. 1.2% of test givens carry a round-2 color unseen in train.
+
+**B6. Juliet with labels (12-15, before any model code).**
+- **Division roles.** wl() roles for div are num / den. Without them a/b and b/a imply identical labels and would tie on every
+  score. Targets use census wl + this one change (scripts/prism_juliet.py wl2); the fixture was rebuilt with it (FW-2 / FW-4 still
+  PASS; train 102 round-1 / 282 round-2 colors).
+- **Signatures instead of expressions.** A given's round-2 color depends only on its 1-hop factors and the round-0 kinds of
+  their vars. A candidate's labels are therefore a function of its leaf records: one per internal node with a leaf child, (op,
+  left kind, right kind, result kind U/UQ). The DP enumerates (value, signature) per multiplicity vector. This is exact under
+  max-over-expressions scoring.
+- **Precompute.** Every fixture problem's distinct label signatures go to .cache/prism_f1_juliet (not in git); the GPU scores them
+  by gather.
+- **Truncated problems.** Problems the value CAP truncates (as in the headroom read) are out of the F1-ANS denominator, and their
+  S corners write nothing. The local bars (WIRE / ROLE) use every test problem.
+- **FW-3 split into:**
+  - FW-3a: implied labels of the gold tree equal the fixture labels.
+  - FW-3b: on golds inside the space, the gold signature is enumerated.
+  - FW-3c: on every problem with <= 3 givens, the DP equals explicit enumeration of every expression tree.
+- **First run, recorded (a witness doing its job):** FW-1 PASS and FW-3a PASS (0 / 2,486), but FW-3b missed 743 / 2,267. Cause:
+  the DP dropped one child's records whenever both children of a node were internal. The values were unaffected (FW-1); the labels
+  were wrong. 322 of the 743 were golds outside the space, which FW-3b now excludes. Fixed, FW-3c added, rerun from scratch.
+
+**B7. Labelled Juliet on problems with <= 4 givens (12-15, before any model code).**
+- Cost read: the label states of one five-given problem run to about 300k, taking more than 15 minutes and over 6 GB of CPU
+  memory. A four-given problem takes 1.4 s.
+- Juliet's labelled candidates, the S-corner certificates and F1-ANS therefore cover test problems with <= 4 givens that the
+  value CAP does not truncate. Five-given problems stay in the fixture for the local losses and for WIRE / ROLE; their S corners
+  write nothing, exactly as for truncated problems.
+- NB-LOCAL and the ceiling use the same denominator.
+- Scope, measured: the value CAP already truncates 63 of the 64 five-given test problems (the headroom read excluded them too).
+  B7 therefore removes exactly 1 test problem from F1-ANS. The F1-ANS denominator is 585 test problems.
+
+**FW-1 / FW-3 read (12-15; scripts/audit_prism_juliet.py -> docs/artifacts/prism_juliet.json): PASS.**
+- FW-1: candidate value sets equal the headroom enumerator's on every problem, and the truncation flags agree (296 truncated).
+  Gold-in-A is 0.9113 over 586 test problems (banked: 0.9109 over 595; the 9 missing problems are the fixture's unmentioned-given
+  exclusions). On the 585 F1-ANS problems it is 0.9111.
+- FW-3a: the gold tree's implied labels equal the fixture labels on 2,486 / 2,486 fitting problems.
+- FW-3b: the gold label state is enumerated on 1,939 / 1,939 in-space problems.
+- FW-3c: the DP equals explicit expression enumeration on 1,989 / 1,989 problems with <= 3 givens.
+- Label states per problem: median 1,485, max 59,310. 193 MB in .cache/prism_f1_juliet (not in git).
+- FW-5, FW-6 and FW-7 need the model code. They come next.
