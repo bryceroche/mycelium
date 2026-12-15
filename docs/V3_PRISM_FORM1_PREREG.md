@@ -106,3 +106,32 @@ step count, from the train loss plateau on seed 0, never from test).
 - **Oracle numerals and at most one reuse:** Form 1 measures reading the WIRING, not finding the numbers.
 - **The 5 Romeo-Juliet couples, the Pilot and the 4-beat cycle are not in Form 1.** Single couple, 3-beat breath (as the rel-DSL
   engine).
+
+## 6. Amendment A (12-15, before any code or read): the cube and the tight core (Bryce's two gut calls)
+Nothing has been built or measured. This amendment tightens the design and adds a witness. No bar moves.
+
+**A1. The hexagon is the cube seen corner-on (checked numerically).**
+- The 8 tiers are the corners of the cube {0,1}^3 over (U, M, S). Looking down the body diagonal 000 -> 111, the empty tier and the
+  anchor (tier 7) coincide at the center. The other six corners form a regular hexagon at 30/90/.../330 degrees in the order
+  U(100) -> UM(110) -> M(010) -> MS(011) -> S(001) -> SU(101).
+- One 60-degree step is the cube's rotoreflection S6 (a cyclic permutation of the axes, then a complement). It is a symmetry of the
+  cube, and it alternates single-concept corners with two-concept corners: the macro/micro weave.
+- Opposite breaths are bitwise complements, like the Rubik's opposite faces: U|MS, UM|S, M|SU. Breaths k and k+3 never share a
+  concept and together cover all three.
+- In the pinned order, the first half (U, UM, M) contains no S corner, so it is Romeo alone. Every second-half corner (MS, S, SU)
+  touches S, so Juliet is in the loop. The waist sits at the half-turn. F1-LOOP / F1-NOS read exactly this split.
+
+**A2. The tight core: the waist covers every state that crosses breath 3 -> 4.**
+- Hole in the pin: §2 snaps only the MENTION states. PAIR states are written in breaths 2-3 (UM, M) and read again in breath 4
+  (MS), so continuous information can travel around the waist through the pair lane. That is a bypass, which the residual-seal
+  law forbids.
+- Fix: after breath 3,
+  - mentions snap to the nearest round-2 atom code (as pinned);
+  - pairs snap to the nearest frozen wiring code (wired / unwired), with the radius reset to 1 so no continuous channel survives;
+  - token states are static inputs that no breath writes, so they carry nothing from breaths 1-3 (FW-7 asserts this).
+- Gradients cross the snaps straight-through, as pinned.
+- The F1-DESCENT sever read severs BOTH lanes (mentions and pairs) at breath 4.
+
+**A3. New witness FW-7 (core tight; blocks launch like FW-1..6).** At random init on 64 fixture problems, perturb every
+pre-waist mention and pair state by noise that stays inside its snap cell. The breath 4-6 states and all breath-6 scores must be
+bit-identical. Also assert that no breath writes a token state.

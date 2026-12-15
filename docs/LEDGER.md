@@ -277,3 +277,13 @@ The relational reader on GSM8K.
 - Bars: F1-ANS (>= NB-LOCAL + 0.020 both seeds, 45%), F1-WIRE (AUC >= 0.70, 50%), F1-ROLE (>= 0.58, 45%), F1-ROUTE (placebo, 55%).
 CPU witnesses FW-1..6 gate the launch. Flag kept open: §12 token-as-typed-symbol.
 
+
+## 2026-12-15 — Prism Form 1, Amendment A (before any code): the cube + the tight core
+Bryce's gut calls: the Rubik's cube (opposite face pairs) and the swimmer's tight core.
+- The hexagon order is the cube {0,1}^3 seen down its body diagonal (checked numerically). A 60-degree step is the S6
+  rotoreflection, alternating single and paired corners. Opposite breaths are complements. The first half (U, UM, M) is
+  Romeo-only; every second-half corner touches S.
+- Audit find: the pinned waist snapped mentions only, but pair states written in breaths 2-3 are read at breath 4, so the
+  waist had a bypass. Fix: pairs snap to the frozen wiring code (radius reset); token states are static. The sever read
+  covers both lanes.
+- New witness FW-7: noise inside the snap cells leaves breaths 4-6 bit-identical. No bar moved.
