@@ -18,11 +18,12 @@ BATCH, LR, EMA_D, CAP = 64, 1e-2, 0.999, 20000
 def init_params(seed):
   Tensor.manual_seed(seed); u = lambda *s: Tensor.uniform(*s, low=-math.pi, high=math.pi)
   Pd = {"theta": u(VOC, P), "log_tau": Tensor([math.log(10.0)])}
-  for n in ("uv", "up"):
+  units = ("uv",) if ARM == "DLIN" else ("uv", "up")             # DLIN has no frozen-code readout unitary (no unused params)
+  for n in units:
     Pd[f"{n}_vr"], Pd[f"{n}_vi"], Pd[f"{n}_al"] = Tensor.randn(KREF, P), Tensor.randn(KREF, P), u(P)
   if ARM == "DLIN": Pd["W"] = Tensor.normal(2 * P, C2 + 1, mean=0.0, std=1.0 / math.sqrt(2 * P))
   Tensor.realize(*Pd.values())
-  for n in ("uv", "up"):
+  for n in units:
     vr, vi = Pd.pop(f"{n}_vr"), Pd.pop(f"{n}_vi")
     for j in range(KREF): Pd[f"{n}_vr{j}"], Pd[f"{n}_vi{j}"] = vr[j].contiguous().realize(), vi[j].contiguous().realize()
   return Pd
