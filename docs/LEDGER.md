@@ -456,3 +456,14 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Stacked bowls (descriptive): prime-keyed lanes in one 1024 bundle 0.475 vs concat 0.483. P=3072 stacked 0.464 is an unexplained
   shape (texture rule: probe C and convergence first).
 - Next: headroom reads (Juliet joint / vote, pairs) on this reader's posteriors.
+
+## 2026-12-16 — Headroom on the frozen-tile reader (zero-GPU, descriptive; scripts/audit_f0f_juliet.py, prism_f0f_juliet.json)
+- 585 Juliet problems / 1820 mentions, reader (phase seed 3) vs NB cache.
+  - Per-mention round 1: 0.465 vs 0.410.
+  - Juliet joint: 0.473 (+0.008, within noise; first time joint >= per-mention) vs 0.404.
+  - Vote: 0.462 vs 0.406.
+  - Oracle state: 0.931.
+- **ANS (the argmax state's value == gold): 0.1145 vs NB 0.0667** (+0.048, about 3.5 SE). Also above NB-LOCAL with its pair term
+  (0.0786) and above Form 1's F1-ANS bar line (0.0986). Descriptive, not a verdict.
+- Reading: brighter per-mention evidence converts into right answers through Juliet. The bracket (0.47 readable vs 0.93 consistent) is
+  measured. Next form: pin the reader + Juliet answer read with a bar, then pairs / the round-2 head over it.

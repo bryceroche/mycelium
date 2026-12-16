@@ -1,0 +1,1 @@
+{"reader": {"per_mention": 0.4654, "joint": 0.4731, "vote": 0.4621, "oracle": 0.9308, "ANS": 0.1145, "problems": 585, "mentions": 1820}, "nb": {"per_mention": 0.4099, "joint": 0.4044, "vote": 0.406, "oracle": 0.9308, "ANS": 0.0667, "problems": 585, "mentions": 1820}}
