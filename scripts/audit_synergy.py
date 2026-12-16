@@ -18,7 +18,9 @@ for i in tr:
   cs = [int(c) for c in D["r2"][i][D["mmask"][i] > 0] if c >= 0]; npb += 1
   for c in set(cs): single[c] += 1
   for a, b in itertools.combinations(sorted(set(cs)), 2): pair[a, b] += 1; pair[b, a] += 1
-ps = single / (npb + 2); pp = pair / (npb + 2); PMI = np.log(pp / (ps[:, None] * ps[None, :]))
+ps = single / (npb + 2); pp = pair / (npb + 2); PMI0 = np.log(pp / (ps[:, None] * ps[None, :]))
+KAPPA = float(os.environ.get("SYN_KAPPA", "0")); nab = pair - 1                    # observed co-occurrence counts
+PMI = PMI0 * (nab / (nab + KAPPA)) if KAPPA > 0 else PMI0                         # shrink by evidence: n/(n+kappa) (the ledger's form)
 Xtr, ytr, grp, Xte, yte = F.features(3, 1024)
 lr = LogisticRegression(C=0.001, max_iter=1000).fit(Xtr, ytr); PR = np.full((len(Xte), C1), 1e-9); PR[:, lr.classes_] = lr.predict_proba(Xte)
 off = {}; k = 0
@@ -36,4 +38,4 @@ for i in te:
     bst = int(np.argmax(s)); acc[key]["ans"] += int(str(vals[bst]) == rows[i]["gold"]); acc[key]["joint"] += int((R[bst] == y1).sum())
   nm += n; nb += 1
 out = {str(k): dict(ANS=round(v["ans"] / nb, 4), joint_r1=round(v["joint"] / nm, 4)) for k, v in acc.items()}; out["problems"] = nb
-print(json.dumps(out, indent=1)); json.dump(out, open("docs/artifacts/prism_synergy.json", "w"))
+print(json.dumps(out, indent=1)); json.dump(out, open(f"docs/artifacts/prism_synergy{'_k' + str(int(KAPPA)) if KAPPA > 0 else ''}.json", "w"))

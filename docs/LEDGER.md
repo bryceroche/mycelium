@@ -485,3 +485,12 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   combinations. Closes the form, not the idea.
 - Next form: shrink each pair's score by its evidence, n/(n+kappa) (the ledger's shrinkage form).
 - Already canon: the ATOMS ruling (the Tree stores 2-4 op fragments) and the schema miner. Synergy = whether the atoms go together.
+
+## 2026-12-16 — Synergy table, shrunk form (zero-GPU, descriptive; prism_synergy_k5 / _k20.json) — no gain; closes the co-occurrence form
+- PMI x n/(n+kappa). The collapse is gone, but nothing beats the reader alone (ANS 0.1145).
+  - kappa 5: lam 0.5 / 1 / 2 -> 0.1128 / 0.0872 / 0.0752.
+  - kappa 20: lam 0.5 / 1 / 2 -> 0.1060 / 0.0974 / 0.0855.
+  - Synergy alone: 0.060 / 0.038.
+- Reading: whole-problem role co-occurrence is a weak, non-specific prior. Juliet's states already enforce the structural part (which
+  givens combine in which factor). Real synergy is structural, at the atom level ("these two feed the same factor"), which is what
+  the pair messages and the weave target. The game image stands; this counting form of it is closed.
