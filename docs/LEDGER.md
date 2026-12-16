@@ -426,3 +426,15 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   5.2) override the cache on test.
 - Form 0 family conclusion: the one-breath reader tops out near the majority class; the counted cache holds 0.437.
 - Next (named): the cache as the floor; test whether the organs (pairs / M family, then Juliet) add over it, with cross-fit stacking.
+
+## 2026-12-15 — Zero-GPU reads after Form 0e (descriptive), the brainstorm (twins / dancer / MC pi / disco ball / bounds), and Prism Form 0f PINNED
+- Pairs over the cache: realistic -0.011, ceiling +0.061.
+- Juliet joint 0.384 vs per-mention 0.386; vote over all states 0.36-0.37; ceiling 0.931. The discrete side can't amplify weak
+  evidence.
+- Context (logistic regression probe): window 0.464, + sentence 0.491, + question 0.451, + position 0.476 (NB 0.437).
+- Frozen-phase bundles + one linear map: P=1024 window 0.457, + sentence 0.483 (found on test while exploring; descriptive). The
+  learned-phase readers topped out at 0.38-0.41.
+- The brainstorm's tie: counts and frozen phases are twins (a bundle of frozen phasors is a random projection of the counts).
+- Form 0f: the frozen-tile reader (P=1024, window / non-word / sentence lanes, one linear map), fresh phase seeds 1 and 2.
+  Bar >= 0.4574 both seeds (75%). F0fW PASS.
+- Recorded: the linear readout becomes buildable forward once the word codes are frozen (my own pin's classification lifted).

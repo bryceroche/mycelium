@@ -1,0 +1,1 @@
+{"agree": 0.9845794392523365, "obj_tinygrad": 1.585349678993225, "obj_sklearn": 1.5831731684668373, "deterministic": true, "acc_tinygrad": 0.41682242990654206, "acc_sklearn": 0.4182242990654206, "PASS": true}

@@ -1,0 +1,51 @@
+# Prism Form 0f — the frozen-tile reader (pinned 12-15, before any Form 0f run)
+
+**Why.** Zero-GPU reads after Form 0e (descriptive; artifacts named below):
+- **The bottleneck is per-mention evidence, not the organs.**
+  - Pairs over the cache: partner roles from the cache -0.011; true partner roles +0.061 (ceiling); layout alone +0.001
+    (prism_pair_headroom.json).
+  - Juliet joint decoding: 0.384 vs per-mention 0.386; vote over all states 0.36-0.37; the best state that exists: 0.931
+    (audit_joint_headroom / audit_juliet_marginals). The discrete side cannot amplify weak evidence.
+- **The window holds more than NB extracts.** Logistic regression on NB-LOCAL's features: 0.464; plus the mention's own sentence:
+  0.491; plus the question sentence: 0.451; plus position: 0.476 (prism_context_headroom.json; NB 0.437).
+- **Frozen random phases carry the counts.** A bundle of frozen unit phasors is a random projection of the count vector (the twins
+  read, 12-15). With a linear map: P=256 window 0.435 / +sentence 0.450; P=1024 window 0.457 / +sentence 0.483
+  (prism_frozen_bundle_1024.json).
+  - The learned-phase readers topped out at 0.38-0.41. Freezing the phases removes the memorization.
+  - **These numbers were found while exploring P and lanes on test:** descriptive only. This pin is the confirmatory run, on fresh
+    phase seeds.
+
+**Theory lines served:** the twins (counts <-> phases: the conjugate unbind recovers a count); learned content never meets learned
+content (frozen word codes; one linear map reads them); "overfit the Tree, generalize the reader" (nothing in this reader can
+memorize a problem).
+
+**Classification change (recorded; decided by Claude per the 12-15 delegation):** the Form 0 pin called the linear readout a
+measurement control "never built forward." That was this campaign's own pin language, not a ruling. The PURE BT definition allows
+single linear maps, and the reader is not covered by the BT ruling. With frozen word codes, a single linear map is buildable forward
+as the reader's head.
+
+## The reader (scripts/run_prism_f0f.py)
+- Every feature owns a frozen random unit phasor, P = 1024. Codes are drawn in a fixed order over the sorted train feature keys;
+  test-only features are dropped (unseen).
+- A mention = three RMS-normalised lanes: window words (+-6) | non-word features (q flag, decade, exact value) | own-sentence words,
+  concatenated as [Re, Im] (6144 reals).
+- Readout: one linear map + bias to the round-1 classes (direct, as in the probe), softmax CE + L2 (sklearn's objective), full-batch
+  Adam in tinygrad, 600 steps.
+- C is chosen by 5-fold GroupKFold over TRAIN problems from the grid {0.0003, 0.001, 0.003}; ties go to the smaller C.
+
+## Witness
+- **F0fW (CPU): PASS** (docs/artifacts/prism_f0f_witness.json). P=128 subset: the tinygrad fit agrees with sklearn's optimum on
+  0.985 of test predictions; objectives 1.5853 vs 1.5832; features deterministic per phase seed.
+
+## Runs
+- Phase seeds 1 and 2 (the exploration seed 20261215 is excluded). GPU (DEV=PCI+AMD), one run each.
+
+## Bars (test, round 1; the number law)
+- **F0f-BEAT:** r1 >= 0.4574 (NB 0.4374 + 0.020) on both phase seeds. Prediction 75%.
+- **F0f-SENT (descriptive):** the class-51 / rare split vs NB (0.868 / 0.187).
+
+## What follows
+- **BEAT PASS:** the frozen-tile reader is the reader. Its evidence feeds the organs, with the headroom reads re-run on its
+  posteriors first (pairs over it; Juliet joint / vote decoding over it). The round-2 head and an offset-stamped lane are the next
+  reader additions, each with its own bar.
+- **BEAT FAIL:** the exploration result does not replicate on fresh codes. Next: a census of the seed spread (the number law).
