@@ -48,3 +48,25 @@ next breath reads it); the bridge rule (soft evidence only biases: the lane is a
 - **WEAVE FAIL, BRIDGE PASS:** the marginals do not carry partner evidence the reader can use as a lane. Next: the fine-role head
   first (Juliet scoring fine roles), then the weave re-tried over it.
 - **BRIDGE FAIL:** the 0.1145 read was exploration-seed luck; census the seed spread.
+
+## Amendment L (12-16, perf; Bryce: "kill this run and implement the perf gains"): the fit rule becomes L-BFGS. Bars unchanged.
+- **Stopped run (Adam rule):** seed 5 pass 1 only. ANS 0.1060, r1_all 0.4808, joint 0.4731, OOF 0.4653; 7,822 s for the pass, three
+  of six fits at the 20,000-step cap. Kept as a descriptive read. Seeing it does not move a bar: both bars compare the run's own
+  passes, and pass 1 is not a tuning input.
+- **New rule:** scripts/prism_lbfgs.py. L-BFGS (m=10, Armijo backtracking) on the GPU, with the loss and gradient written out by
+  hand, one problem at a time. Classes absent from a fit's training rows leave its softmax (sklearn's form; they otherwise drift
+  to -inf and stall the solve). It stops at the float32 floor: relative change < 1e-9 for 5 iterations.
+- **Perf findings (descriptive):**
+  - Eval cost: unpadded shapes run 0.2-0.7 TFLOP/s. The A.T @ B layout runs at 5-11 TFLOP/s, so the forward pass uses a stored
+    transpose.
+  - One problem at a time is 9 ms/eval vs 65 ms for a six-problem batch; batching lost (154 s vs ~45 s).
+  - Preconditioning: the Boehning preconditioner reaches a lower objective but runs 3x slower per fit, so it is off.
+  - A lazy-graph ordering bug silently zeroed every curvature pair (the solver ran as preconditioned gradient descent); fixed by
+    materialising s and y before W is overwritten. Caught by m=10 and m=30 giving identical objectives.
+- **Witness W1-L: PASS** (docs/artifacts/prism_lbfgs_witness.json; the run's settings, phase seed 3, train only).
+  - Fold 0: 1.57751 vs sklearn 1.57769, held-out agreement 0.9958.
+  - Full: 1.57342 vs sklearn 1.57294, test-row agreement 0.9972.
+  - Warm vs cold: every fold within 0.00097.
+  - Time: six cold fits 122 s and six warm fits 27 s, against about 7,800 s for the six Adam fits of one pass. About 60x cold,
+    about 290x warm.
+- **Runs:** phase seeds 5 and 6 under the new rule (TAG PRISM_W1L_*).

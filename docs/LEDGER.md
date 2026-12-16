@@ -494,3 +494,16 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Reading: whole-problem role co-occurrence is a weak, non-specific prior. Juliet's states already enforce the structural part (which
   givens combine in which factor). Real synergy is structural, at the atom level ("these two feed the same factor"), which is what
   the pair messages and the weave target. The game image stands; this counting form of it is closed.
+
+## 2026-12-16 — PERF: the L-BFGS fitter (Prism W1 Amendment L) — witness PASS; one W1 pass ~8,000 s -> ~2-3 min
+- The W1 Adam run was stopped after seed 5 pass 1 (ANS 0.106, banked as descriptive) on Bryce's word.
+- scripts/prism_lbfgs.py:
+  - GPU L-BFGS with a hand-written loss and gradient, one problem at a time.
+  - Absent classes are masked (sklearn's form).
+- Witness PASS: within 0.0005 of sklearn's optimum, agreement >= 0.996, warm == cold within 0.001.
+- Lessons, held for the engineering substrate:
+  1. Pad odd shapes and use the A.T @ B matmul layout (5-15x).
+  2. Lazy-graph ordering: materialise reads before overwriting the buffers they read. It silently zeroed L-BFGS's curvature
+     pairs. The tell: identical results across history sizes.
+  3. Batching small problems can lose: a shared line search, and wider shapes.
+  4. BEAM=2 does not finish in 20 min on these shapes.

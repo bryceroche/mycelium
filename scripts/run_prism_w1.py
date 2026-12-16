@@ -5,7 +5,9 @@ exp(score - max)) gives each mention a round-1 marginal. The marginal is written
 M(c) * frozen class code_c, RMS-normalised; soft evidence only: the bridge rule), and the reader reads again. Three passes.
 CROSS-FIT (the Form 0e lesson): train-time lanes come from OUT-OF-FOLD reader posteriors (GroupKFold(5) by problem); fold fits are
 warm-started only from the SAME fold's previous-pass fit (never from a fit that saw the held-out fold); full fits (test posteriors)
-warm-start from the previous pass's full fit. Envs: W1_PSEED, W1_P (1024), W1_PASSES (3), W1_MAXSTEPS (20000), W1_TAG."""
+warm-start from the previous pass's full fit. Envs: W1_PSEED, W1_P (1024), W1_PASSES (3), W1_MAXSTEPS (20000), W1_TAG.
+Amendment L (perf, 12-16): W1_FIT=lbfgs (default) fits each pass's 5 folds + full fit by L-BFGS on the GPU (one problem at a time: measured faster than one batch)
+(scripts/prism_lbfgs.py; witnessed by audit_lbfgs_witness.py against sklearn's optimum); W1_FIT=adam = the original rule."""
 import os, sys, json, time, warnings
 warnings.filterwarnings("ignore")
 import numpy as np
@@ -16,7 +18,7 @@ import run_prism_f0f as F
 
 PSEED = int(os.environ.get("W1_PSEED", "5")); P = int(os.environ.get("W1_P", "1024")); PASSES = int(os.environ.get("W1_PASSES", "3"))
 MAXSTEPS = int(os.environ.get("W1_MAXSTEPS", "20000")); C = 0.001; TOL = 1e-6
-TAG = os.environ.get("W1_TAG", f"PRISM_W1_P{P}_ps{PSEED}")
+FIT = os.environ.get("W1_FIT", "lbfgs"); TAG = os.environ.get("W1_TAG", f"PRISM_W1{'L' if FIT == 'lbfgs' else ''}_P{P}_ps{PSEED}")
 D = np.load(".cache/prism_f1_data.npz"); SUB = D["SUB"]; C2 = int(D["C2"]); C1 = int(D["C1"])
 PER = {x["i"]: x for x in json.load(open("docs/artifacts/prism_juliet.json"))["per"]}
 CMAP = {int(c, 16): k for k, c in enumerate(D["r2_colors"])}; PAR = np.where(SUB.sum(0) > 0, SUB.argmax(0), 0)
@@ -88,11 +90,20 @@ if __name__ == "__main__":
   for ps in range(1, PASSES + 1):
     XT, XE = np.concatenate([Xtr, Ltr], 1), np.concatenate([Xte, Lte], 1)
     OOF = np.zeros((len(Xtr), ncls)); steps = []
-    for f, (a, b_) in enumerate(folds):
-      W0, b0 = prevW[f] if prevW[f] is not None else (None, None)
-      W, bb, lo, k = fit(XT[a], ytr[a], ncls, W0, b0); prevW[f] = (W, bb); OOF[b_] = probs((W, bb), XT[b_]); steps.append(k)
-    W0, b0 = prevFull if prevFull is not None else (None, None)
-    W, bb, lo, k = fit(XT, ytr, ncls, W0, b0); prevFull = (W, bb); PE = probs((W, bb), XE); steps.append(k)
+    if FIT == "lbfgs":
+      from prism_lbfgs import fit_batch
+      rws = [a for a, _ in folds] + [np.arange(len(XT))]
+      W0 = None if prevFull is None else [prevW[f][0] for f in range(5)] + [prevFull[0]]
+      b0 = None if prevFull is None else [prevW[f][1] for f in range(5)] + [prevFull[1]]
+      Ws, bs, fo, its, ev, fsec = fit_batch(XT, ytr, rws, C, ncls, W0=W0, b0=b0)
+      for f, (a, b_) in enumerate(folds): prevW[f] = (Ws[f], bs[f]); OOF[b_] = probs((Ws[f], bs[f]), XT[b_])
+      prevFull = (Ws[5], bs[5]); PE = probs(prevFull, XE); lo = float(fo[5]); steps = its.tolist()
+    else:
+      for f, (a, b_) in enumerate(folds):
+        W0, b0 = prevW[f] if prevW[f] is not None else (None, None)
+        W, bb, lo, k = fit(XT[a], ytr[a], ncls, W0, b0); prevW[f] = (W, bb); OOF[b_] = probs((W, bb), XT[b_]); steps.append(k)
+      W0, b0 = prevFull if prevFull is not None else (None, None)
+      W, bb, lo, k = fit(XT, ytr, ncls, W0, b0); prevFull = (W, bb); PE = probs((W, bb), XE); steps.append(k)
     # metrics on test (this pass)
     off_te = {}; j = 0
     for i in te: off_te[i] = j; j += len(ROWS[i]["values"])
