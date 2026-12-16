@@ -78,3 +78,25 @@ as the reader's head.
   used no test labels. A converged CV grid would cost about 6 h per seed.
 - **Runs:** fresh phase seeds 3 and 4 (seeds 1 and 2 are spent). The bar is unchanged: F0f-BEAT r1 >= 0.4574 on both. Prediction 80%.
 - The as-implemented verdict above stays the record of the 600-step form.
+
+## VERDICT, AMENDMENT A (12-16): F0f-BEAT PASS (both fresh phase seeds)
+
+| phase seed | C | test round 1 | class 51 | rare | train objective |
+|---|---|---|---|---|---|
+| 3 | 0.001 | **0.4822** | 0.811 | 0.291 | 1.5730 |
+| 4 | 0.001 | **0.4818** | 0.807 | 0.293 | 1.5735 |
+| bar / NB-LOCAL | | 0.4574 / 0.4374 | 0.868 | 0.187 | |
+
+- **F0f-BEAT PASS:** 0.4822 / 0.4818 >= 0.4574. The seeds agree within 0.0004.
+- It beats the counted cache by +0.045 overall and +0.10 on rare classes, giving back 0.06 on class 51.
+- **The frozen-tile reader is the reader:** frozen random phases for every feature, three lanes (window / number features / own
+  sentence), one L2 linear map, fit to convergence. Nothing in it can memorize a problem.
+- **What carried it:** freezing the codes (the learned-phase readers topped out at 0.38-0.41); the sentence lane (+0.027 in the probe);
+  and a converged fit (the 600-step version read 0.349 / 0.414).
+- **Next (per §What follows):** re-run the headroom reads on this reader's posteriors first (Juliet joint / vote decoding; pairs over
+  it). Then the round-2 head and an offset-stamped lane, each with its own bar.
+
+**Descriptive (stacked bowls, Bryce's gut 12-16; exploration seed; prism_stacked_bowls.json):** the three lanes bound to prime-clock keys
+and bundled into ONE P=1024 vector read 0.475 (vs concatenated 3x1024: 0.483), so a third of the volume costs about 1 SE. At P=3072 the
+stacked bundle read 0.464 (lower than P=1024): an unexplained shape. The suspects are the fixed C (tuned for another dimension) and an
+unconverged fit. Under the texture rule it gets a mechanism probe before anything is built on it.

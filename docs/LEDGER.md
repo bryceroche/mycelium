@@ -449,3 +449,10 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Fresh phase seeds 3 and 4; bar >= 0.4574 both (80%).
 - Gut reads (12-16): squishy toy = the L2 spring / state replaced each breath; new cutting board = lanes, new blender = a converged
   optimizer; map-shuffle-reduce = how the cache and the Tree are counted.
+
+## 2026-12-16 — VERDICT: Prism Form 0f Amendment A F0f-BEAT PASS (0.4822 / 0.4818 vs 0.4574; NB 0.4374)
+- The first canonical reader to beat the counted cache: frozen-tile phases (P=1024), window / number / sentence lanes, one L2 linear
+  map, converged fit. Rare classes 0.29 vs NB 0.19; class 51 0.81 vs 0.87.
+- Stacked bowls (descriptive): prime-keyed lanes in one 1024 bundle 0.475 vs concat 0.483. P=3072 stacked 0.464 is an unexplained
+  shape (texture rule: probe C and convergence first).
+- Next: headroom reads (Juliet joint / vote, pairs) on this reader's posteriors.
