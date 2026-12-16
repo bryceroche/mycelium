@@ -382,3 +382,12 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - F0 round 1 0.196 / 0.191 (bar 0.4374); DLIN 0.321 / 0.314; majority 0.368. All arms memorize train (EMA 0.013-0.043 vs prior 5.625).
 - The frozen-code readout costs about 0.12 (DLIN - F0), but DLIN is below the majority class, so the input is the main wall.
   Form 0b (unjoin: ADD / BAG) is pinned and running.
+
+## 2026-12-15 — VERDICT: Prism Form 0b F0b-UNJOIN PASS (+0.141 / +0.134), F0b-READ FAIL (ADD 0.337 / 0.325)
+- Binding the register into the context was the main harm (the cross-join fence holds at the reader's door).
+- The offset stamps help on both seeds and readouts (BAG - ADD -0.014 / -0.011 frozen, -0.052 / -0.049 DLIN).
+- The frozen-code readout costs about 0.08 (ADD-DLIN 0.409 / 0.410). All arms still memorize.
+
+## 2026-12-15 — Prism Form 0c PINNED before any run (docs/V3_PRISM_FORM0C_PREREG.md)
+- ADD + a fixed log-frequency prior and/or 40% word dropout on the reader; PRIORDROP-DLIN control.
+- Bars: READ PRIORDROP >= 0.4374 (35%), PRIOR and DROP each >= +0.020 over ADD (50% / 55%). F0cW PASS.

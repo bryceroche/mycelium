@@ -44,3 +44,24 @@ filler); bundle independent evidence.
 - **UNJOIN FAIL:** the conjunction hypothesis is refuted for this form. Next: memorization through the word table itself.
 
 **F0bW (12-15, CPU): PASS.** ADD / BAG x F0 / DLIN: eval vs forward max |diff| 0.0; no parameter is missing a gradient.
+
+## VERDICT (12-15): F0b-UNJOIN PASS (both seeds); F0b-READ FAIL. Branch taken: "UNJOIN PASS but READ FAIL"
+
+| encoder | readout | s0 round 1 | s1 round 1 | s0 / s1 round 2 | train EMA (s0 / s1) |
+|---|---|---|---|---|---|
+| BIND (Form 0) | frozen | 0.196 | 0.191 | 0.119 / 0.119 | 0.013 / 0.016 |
+| BIND (Form 0) | DLIN | 0.321 | 0.314 | 0.201 / 0.196 | 0.043 / 0.018 |
+| **ADD** | frozen | **0.337** | **0.325** | 0.221 / 0.210 | 0.025 / 0.028 |
+| ADD | DLIN | 0.409 | 0.410 | 0.261 / 0.276 | 0.042 / 0.063 |
+| BAG | frozen | 0.323 | 0.314 | 0.198 / 0.188 | 0.088 / 0.073 |
+| BAG | DLIN | 0.357 | 0.361 | 0.214 / 0.223 | 0.183 / 0.171 |
+| majority / NB-LOCAL | | 0.368 / 0.437 | | 0.280 / 0.305 | prior 5.625 |
+
+- **F0b-UNJOIN PASS:** ADD - F0 = +0.141 / +0.134 (bar 0.020, both seeds). Binding the register into the context was the main
+  harm: the cross-join fence holds at the reader's door.
+- **F0b-READ FAIL:** ADD is the better encoder (mean 0.331 vs BAG 0.319), and it reads 0.337 / 0.325 against the 0.4374 bar.
+- **F0b-OFFSET:** BAG - ADD = -0.014 / -0.011 with frozen codes, -0.052 / -0.049 with DLIN. Dropping the offset stamps hurts on both
+  seeds and both readouts. The word x offset bind is a meaningful conjunction, not a harmful cross join.
+- **F0b-WALL:** DLIN - frozen = 0.072 / 0.085 (ADD) and 0.034 / 0.047 (BAG). The frozen-code readout still costs about 0.08.
+- Every arm still memorizes (train EMA 0.03-0.18 vs prior 5.625). The canonical ADD arm sits below the majority class.
+- Next: Form 0c (docs/V3_PRISM_FORM0C_PREREG.md): a fixed log-frequency prior on the logits, and word dropout on the reader.

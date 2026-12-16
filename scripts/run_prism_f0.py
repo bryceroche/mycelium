@@ -14,7 +14,21 @@ ARM = os.environ.get("P0_ARM", "F0"); SEED = int(os.environ.get("P0_SEED", "0"))
 ENC = os.environ.get("P0_ENC", "BIND"); assert ENC in ("BIND", "ADD", "BAG")
 # Form 0b (docs/V3_PRISM_FORM0B_PREREG.md): ADD = the register enters as an ADDED lane (bundle), not bound to the context;
 # BAG = ADD + words bundled WITHOUT their offset stamps. BIND = Form 0 as banked.
-TAG = os.environ.get("P0_TAG", f"PRISM_F0_{ARM}_s{SEED}" if ENC == "BIND" else f"PRISM_F0B_{ENC}_{ARM}_s{SEED}")
+PRIOR = os.environ.get("P0_PRIOR", "0") == "1"; DROP = float(os.environ.get("P0_DROP", "0"))
+# Form 0c (docs/V3_PRISM_FORM0C_PREREG.md): PRIOR = a FIXED train log-frequency prior over round-2 colors added to the logits (counted,
+# never learned); DROP = word dropout in the window at TRAIN only (the constitution: regularize the reader). Bundles are rms'd: no rescale.
+_V0C = ("PRIOR" if PRIOR else "") + (f"DROP{int(DROP * 100)}" if DROP > 0 else "")
+TAG = os.environ.get("P0_TAG", f"PRISM_F0C_{ENC}_{_V0C}_{ARM}_s{SEED}" if _V0C else
+                     (f"PRISM_F0_{ARM}_s{SEED}" if ENC == "BIND" else f"PRISM_F0B_{ENC}_{ARM}_s{SEED}"))
+
+
+def _log_prior():
+  D = PF.DATA; tr = np.array(PF.splits()[0]); r2 = D["r2"][tr][D["mmask"][tr] > 0]; r2 = r2[r2 >= 0]
+  c = np.bincount(r2, minlength=C2 + 1).astype(np.float64) + 1.0
+  return Tensor(np.log(c / c.sum()).astype(np.float32))
+
+
+LOGP = _log_prior() if PRIOR else None
 BATCH, LR, EMA_D, CAP = 64, 1e-2, 0.999, 20000
 
 
@@ -43,10 +57,11 @@ def forward(Pd, bt):
   ur, ui = refl_m(Pd, "uv", *rms(mr, mi))
   if ENC == "BIND": zr, zi = rms(*cmul(regr, regi, ur, ui))            # Form 0: register x context (a conjunction)
   else: zr, zi = rms(ur + regr, ui + regi)                             # Form 0b: register + context (independent evidence)
-  if ARM == "DLIN": return zr.cat(zi, dim=-1) @ Pd["W"]
-  tau = Pd["log_tau"].exp()
-  cpr, cpi = refl_m(Pd, "up", CR, CI, adj=True)
-  return (zr @ cpr.T + zi @ cpi.T) * (tau / P)                        # (B, M, C2+1)
+  if ARM == "DLIN": lg = zr.cat(zi, dim=-1) @ Pd["W"]
+  else:
+    tau = Pd["log_tau"].exp(); cpr, cpi = refl_m(Pd, "up", CR, CI, adj=True)
+    lg = (zr @ cpr.T + zi @ cpi.T) * (tau / P)                         # (B, M, C2+1)
+  return lg + LOGP if PRIOR else lg
 
 
 def loss_fn(lg, bt):
@@ -95,7 +110,9 @@ if __name__ == "__main__":
   rng = np.random.default_rng(SEED); print(f"[f0] {TAG} | params {npar} | {Tensor.zeros(1).device}", flush=True)
   t0 = time.time(); ema_l = None; hist = {}; stop = CAP
   for step in range(1, CAP + 1):
-    lo = float(step_fn(*PF.pack(PF.batch(rng.choice(tr, BATCH), "F1"))).numpy())
+    bt = PF.batch(rng.choice(tr, BATCH), "F1")
+    if DROP > 0: bt["tmask"] = bt["tmask"] * Tensor((rng.random(bt["tmask"].shape) >= DROP).astype(np.float32))
+    lo = float(step_fn(*PF.pack(bt)).numpy())
     ema_l = lo if ema_l is None else ema_l + (lo - ema_l) * (1 - 0.5 ** (1 / 200)); hist[step] = ema_l
     if step % 500 == 0:
       print(f"[f0] {TAG} step {step} loss {lo:.4f} ema {ema_l:.4f} ({(time.time() - t0) / step:.3f} s/step)", flush=True)
@@ -106,6 +123,6 @@ if __name__ == "__main__":
   M = metrics(te, run_eval(Pd, te))
   for k in Pd: Pd[k], E[k] = E[k], Pd[k]
   Mr = metrics(te, run_eval(Pd, te))
-  out = dict(tag=TAG, arm=ARM, enc=ENC, seed=SEED, steps=step, params=npar, train_ema_loss=ema_l, prior_loss=5.625, **M, raw=Mr)
+  out = dict(tag=TAG, arm=ARM, enc=ENC, prior=PRIOR, drop=DROP, seed=SEED, steps=step, params=npar, train_ema_loss=ema_l, prior_loss=5.625, **M, raw=Mr)
   json.dump(out, open(f".cache/{TAG}.json", "w"))
   print(f"[f0] {TAG} FINAL steps {step} train_ema {ema_l:.4f} (prior 5.625) | r1 {M['r1']:.4f} r2 {M['r2']:.4f} | raw r1 {Mr['r1']:.4f}", flush=True)
