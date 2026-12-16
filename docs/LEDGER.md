@@ -402,3 +402,9 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   before eval), LANES+TREE.
 - Bars: READ >= 0.4374 (30%), MAP and NAME >= +0.020 over base (40% / 50%). F0dW PASS.
 - Ruling note: TREE's learned-vs-learned score is allowed in the reader (the PURE BT ruling covers the BT only).
+
+## 2026-12-15 — VERDICT: Prism Form 0c READ / PRIOR / DROP all FAIL
+- PRIORDROP 0.372 / 0.367 (bar 0.4374); PRIOR +0.003 / +0.006; DROP +0.016 / +0.034.
+- The best canonical arm is PRIORDROP, the first canonical reader at about the majority class. The readout wall shrinks to
+  0.011 / 0.028 under regularization.
+- Census: filler refuted; the reader beats NB on rare classes and loses on class 51 (multiplied givens). Form 0d runs next.

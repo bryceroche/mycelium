@@ -1,0 +1,1 @@
+{"tag": "PRISM_F0C_ADD_PRIORDROP40_DLIN_s0", "arm": "DLIN", "enc": "ADD", "prior": true, "drop": 0.4, "seed": 0, "steps": 4000, "params": 1228544, "train_ema_loss": 0.37811664613150414, "prior_loss": 5.625, "r1": 0.38317757009345793, "r2": 0.24813084112149533, "raw": {"r1": 0.364018691588785, "r2": 0.22429906542056074}}

@@ -35,3 +35,26 @@ counted prior is a frozen statistic, not learned content meeting learned content
   or the size of the word table.
 - **Both levers FAIL:** memorization is not the word table's alone. Next: a census of what the reader gets wrong (which classes /
   window patterns).
+
+## VERDICT (12-15): F0c-READ FAIL, F0c-PRIOR FAIL, F0c-DROP FAIL (each decided per its both-seeds rule)
+
+| arm (ADD encoder) | s0 round 1 | s1 round 1 | s0 / s1 round 2 | train EMA (s0 / s1) |
+|---|---|---|---|---|
+| ADD (Form 0b) | 0.337 | 0.325 | 0.221 / 0.210 | 0.025 / 0.028 |
+| PRIOR | 0.340 | 0.331 | 0.219 / 0.218 | 0.022 / 0.019 |
+| DROP | 0.353 | 0.359 | 0.234 / 0.224 | 0.455 / 0.446 |
+| **PRIORDROP** | **0.372** | **0.367** | 0.238 / 0.231 | 0.415 / 0.410 |
+| PRIORDROP-DLIN | 0.383 | 0.395 | 0.248 / 0.250 | 0.378 / 0.371 |
+| majority / NB-LOCAL | 0.368 / 0.437 | | 0.280 / 0.305 | prior 5.625 |
+
+- **READ FAIL:** PRIORDROP 0.372 / 0.367 against 0.4374.
+- **PRIOR FAIL:** +0.003 / +0.006.
+- **DROP FAIL:** +0.016 / +0.034. Seed 0 misses the bar, but dropout cuts train fit about 18x and gives the best canonical arm when
+  combined with the prior (+0.035 / +0.042 over ADD).
+- **WALL:** PRIORDROP-DLIN - PRIORDROP = +0.011 / +0.028. The frozen-code readout's cost shrinks under regularization (it was 0.07-0.08).
+- **Census (descriptive, prism_f0_census.json and prism_f0_map; zero-GPU):**
+  - The filler hypothesis is refuted. Reader - NB is most negative in high-cue-share windows (-0.10 to -0.14 vs -0.03 to -0.08 low).
+  - The reader beats NB on every rare round-1 class and loses on the big class 51 (35%, about "multiplied givens": 0.60 vs NB 0.87).
+  - NB's lead is the words (words-only 0.408; number-only 0.367 = majority).
+  - Centroid-on-own-states vs own readout: -0.05 to +0.03 overall. +0.13 on class 51 in the arms with a prior.
+- Next: Form 0d (pinned before this verdict was banked).
