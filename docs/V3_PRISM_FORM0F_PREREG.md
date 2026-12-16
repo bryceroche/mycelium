@@ -49,3 +49,17 @@ as the reader's head.
   posteriors first (pairs over it; Juliet joint / vote decoding over it). The round-2 head and an offset-stamped lane are the next
   reader additions, each with its own bar.
 - **BEAT FAIL:** the exploration result does not replicate on fresh codes. Next: a census of the seed spread (the number law).
+
+## VERDICT AS IMPLEMENTED (12-15): F0f-BEAT FAIL (0.349 / 0.414 vs 0.4574). Under investigation: an unconverged fit
+
+| phase seed | C (CV) | CV acc | test round 1 | class 51 | rare | final train objective |
+|---|---|---|---|---|---|---|
+| 1 | 0.001 | 0.440 | 0.349 | 0.510 | 0.255 | 2.518 |
+| 2 | 0.001 | 0.421 | 0.414 | 0.751 | 0.218 | 2.961 |
+
+- **The suspected defect:** the full-batch Adam fit (600 steps, lr 0.01) has not converged at P=1024. The two convex objectives end far
+  apart (2.52 vs 2.96) and far above the witness's ~1.6. Test sits well below CV on seed 1. The witness checked 1500 steps at P=128,
+  not the run's settings: **a mis-specified witness**.
+- Running: sklearn's exact optimum on seed 1's features vs the tinygrad fit at 600 / 3000 steps (CPU).
+- **If confirmed:** the fix (a convergence criterion verified at the run's own P and steps) is pinned as a named amendment and re-run on
+  fresh phase seeds 3 and 4. This verdict stands as the record of the form as implemented.

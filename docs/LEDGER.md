@@ -438,3 +438,7 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Form 0f: the frozen-tile reader (P=1024, window / non-word / sentence lanes, one linear map), fresh phase seeds 1 and 2.
   Bar >= 0.4574 both seeds (75%). F0fW PASS.
 - Recorded: the linear readout becomes buildable forward once the word codes are frozen (my own pin's classification lifted).
+
+## 2026-12-15 — Prism Form 0f VERDICT AS IMPLEMENTED: F0f-BEAT FAIL (0.349 / 0.414); suspected unconverged fit (mis-specified witness)
+- Objectives 2.52 / 2.96 vs the witness's ~1.6; CV 0.440 / 0.421. The sklearn-optimum check is running. If confirmed, a named
+  amendment re-runs on fresh phase seeds 3 and 4.
