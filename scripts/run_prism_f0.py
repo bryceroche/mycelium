@@ -120,7 +120,7 @@ if __name__ == "__main__":
     if step >= stop: break
   if os.environ.get("P0_NOEVAL") == "1": print(f"[f0] {TAG} NOEVAL {step} ema {ema_l:.4f}", flush=True); sys.exit(0)
   for k in Pd: Pd[k], E[k] = E[k], Pd[k]
-  M = metrics(te, run_eval(Pd, te))
+  R2E = run_eval(Pd, te); np.save(f".cache/{TAG}_R2.npy", R2E.astype(np.float16)); M = metrics(te, R2E)   # test logits (EMA) for the error census
   for k in Pd: Pd[k], E[k] = E[k], Pd[k]
   Mr = metrics(te, run_eval(Pd, te))
   out = dict(tag=TAG, arm=ARM, enc=ENC, prior=PRIOR, drop=DROP, seed=SEED, steps=step, params=npar, train_ema_loss=ema_l, prior_loss=5.625, **M, raw=Mr)
