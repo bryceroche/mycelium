@@ -442,3 +442,10 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 ## 2026-12-15 — Prism Form 0f VERDICT AS IMPLEMENTED: F0f-BEAT FAIL (0.349 / 0.414); suspected unconverged fit (mis-specified witness)
 - Objectives 2.52 / 2.96 vs the witness's ~1.6; CV 0.440 / 0.421. The sklearn-optimum check is running. If confirmed, a named
   amendment re-runs on fresh phase seeds 3 and 4.
+
+## 2026-12-16 — Prism Form 0f Amendment A PINNED: the defect confirmed (sklearn optimum on seed 1: 0.4869 vs the 600-step 0.349)
+- A converged fit (witness at the run's own settings: objective 1.57388 vs 1.57383, agreement 0.996). C fixed at 0.001 (the train-only
+  CV choice in all three prior runs).
+- Fresh phase seeds 3 and 4; bar >= 0.4574 both (80%).
+- Gut reads (12-16): squishy toy = the L2 spring / state replaced each breath; new cutting board = lanes, new blender = a converged
+  optimizer; map-shuffle-reduce = how the cache and the Tree are counted.

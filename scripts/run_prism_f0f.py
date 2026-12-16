@@ -2,7 +2,9 @@
 exact value) owns a FROZEN random unit phasor (P dims; phase seed P0F_PSEED). A mention = three RMS-normalised lanes (window words |
 non-word features | own-sentence words) concatenated as [Re, Im] (6P reals). Readout: ONE linear map + bias to the round-1 classes,
 softmax CE + L2 (lambda = 1 / (2 C n), sklearn's objective), trained full-batch with Adam in tinygrad. C chosen by 5-fold CV over TRAIN
-problems (GroupKFold by problem) from the pinned grid. Envs: P0F_PSEED, P0F_P (1024), P0F_STEPS (600)."""
+problems (GroupKFold by problem) from the pinned grid. Envs: P0F_PSEED, P0F_P (1024).
+Amendment A (12-16): fit to convergence (fit() below); C FIXED at 0.001 (P0F_FIXC=1, default) = the train-only CV choice in all three
+prior CV runs (exploration seed, phase seeds 1 and 2); P0F_FIXC=0 restores the CV grid."""
 import os, sys, json, math, time, warnings
 warnings.filterwarnings("ignore")
 import numpy as np
@@ -10,8 +12,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tinygrad import Tensor, TinyJit, dtypes
 from tinygrad.nn.optim import Adam
 
-PSEED = int(os.environ.get("P0F_PSEED", "1")); P = int(os.environ.get("P0F_P", "1024")); STEPS = int(os.environ.get("P0F_STEPS", "600"))
-GRID = (0.0003, 0.001, 0.003); TAG = os.environ.get("P0F_TAG", f"PRISM_F0F_P{P}_ps{PSEED}")
+PSEED = int(os.environ.get("P0F_PSEED", "3")); P = int(os.environ.get("P0F_P", "1024"))
+GRID = (0.0003, 0.001, 0.003); TAG = os.environ.get("P0F_TAG", f"PRISM_F0F_A_P{P}_ps{PSEED}")
 
 
 def features(pseed, P):
@@ -37,17 +39,28 @@ def features(pseed, P):
   return Xtr, np.array(Ytr), grp, Xte, np.array(Yte)
 
 
-def fit(X, y, C, ncls, steps=STEPS, seed=0):
+def fit(X, y, C, ncls, steps=None, seed=0, tol=1e-6, max_steps=20000, check=200):
+  """Amendment A (12-16): train to CONVERGENCE, not a step count. Full-batch Adam, lr 0.05 halved whenever the objective rises
+  between checks; stop when the relative objective change over `check` steps < tol (or max_steps). `steps` (legacy) forces a count."""
   Tensor.manual_seed(seed); n, d = X.shape
   W = Tensor.zeros(d, ncls).contiguous().realize(); b = Tensor.zeros(ncls).contiguous().realize()
-  W.requires_grad = b.requires_grad = True; opt = Adam([W, b], lr=0.01)
+  W.requires_grad = b.requires_grad = True; lr = Tensor([0.05]).contiguous().realize(); opt = Adam([W, b], lr=0.05)
+  opt.lr = lr
   Xt, Yt = Tensor(X), Tensor(np.eye(ncls, dtype=np.float32)[y]); lam = 1.0 / (2 * C * n)
   @TinyJit
   def step():
     with Tensor.train():
       opt.zero_grad(); lg = Xt @ W + b
       lo = (lg.logsumexp(-1) - (lg * Yt).sum(-1)).mean() + lam * (W * W).sum(); lo.backward(); opt.step(); return lo.realize()
-  for _ in range(steps): lo = step()
+  prev, k = None, 0
+  for k in range(1, (steps or max_steps) + 1):
+    lo = step()
+    if steps is None and k % check == 0:
+      cur = float(lo.numpy())
+      if prev is not None:
+        if cur > prev: lr.assign(lr * 0.5).realize()
+        elif (prev - cur) / max(abs(prev), 1e-12) < tol: break
+      prev = cur
   return W.detach().numpy(), b.detach().numpy(), float(lo.numpy())
 
 
@@ -59,12 +72,12 @@ if __name__ == "__main__":
   t0 = time.time(); Xtr, ytr, grp, Xte, yte = features(PSEED, P); ncls = int(max(ytr.max(), yte.max())) + 1
   print(f"[f0f] {TAG} features {Xtr.shape} {Xte.shape} ({time.time() - t0:.0f}s) | {Tensor.zeros(1).device}", flush=True)
   cv = {}
-  for C in GRID:
+  for C in (GRID if os.environ.get("P0F_FIXC", "1") == "0" else ()):
     acc = []
     for a, b_ in GroupKFold(5).split(Xtr, ytr, grp):
       Wb = fit(Xtr[a], ytr[a], C, ncls); acc.append(float((predict(Wb, Xtr[b_]) == ytr[b_]).mean()))
     cv[C] = float(np.mean(acc)); print(f"[f0f] {TAG} C {C} cv {cv[C]:.4f}", flush=True)
-  Cb = max(GRID, key=lambda c: (cv[c], -c)); Wb = fit(Xtr, ytr, Cb, ncls); ok = predict(Wb, Xte) == yte
+  Cb = max(GRID, key=lambda c: (cv[c], -c)) if cv else 0.001; Wb = fit(Xtr, ytr, Cb, ncls); ok = predict(Wb, Xte) == yte
   out = dict(tag=TAG, P=P, pseed=PSEED, C=Cb, cv=cv, train_loss=Wb[2], r1=float(ok.mean()), big=float(ok[yte == 51].mean()),
              rare=float(ok[yte != 51].mean()), n_test=int(len(yte)))
   json.dump(out, open(f".cache/{TAG}.json", "w"))

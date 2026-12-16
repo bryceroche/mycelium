@@ -63,3 +63,18 @@ as the reader's head.
 - Running: sklearn's exact optimum on seed 1's features vs the tinygrad fit at 600 / 3000 steps (CPU).
 - **If confirmed:** the fix (a convergence criterion verified at the run's own P and steps) is pinned as a named amendment and re-run on
   fresh phase seeds 3 and 4. This verdict stands as the record of the form as implemented.
+
+## AMENDMENT A (12-16, pinned before any Amendment-A run): a converged fit; C fixed; fresh phase seeds 3 and 4
+- **The defect, confirmed (CPU):** sklearn's exact optimum on phase seed 1's features reads round 1 at **0.4869** (class 51 0.811),
+  against 0.349 from the 600-step fit. The encoding works; the optimizer did not converge.
+- **Fix:** fit() trains to convergence. Full-batch Adam, lr 0.05, halved when the objective rises between 200-step checks; stop at a
+  relative change < 1e-6 or 20000 steps.
+- **F0fW-A (GPU, the run's own settings: P=1024, full train, seed 1, C=0.001; no test labels): PASS**
+  (docs/artifacts/prism_f0f_witness_a.json).
+  - Train objective: tinygrad 1.57388 vs sklearn 1.57383.
+  - Train-prediction agreement: 0.996.
+  - Fit time: 1340 s.
+- **C fixed at 0.001.** Train-only 5-fold CV chose it in all three prior CV runs (exploration seed; phase seeds 1, 2). This selection
+  used no test labels. A converged CV grid would cost about 6 h per seed.
+- **Runs:** fresh phase seeds 3 and 4 (seeds 1 and 2 are spent). The bar is unchanged: F0f-BEAT r1 >= 0.4574 on both. Prediction 80%.
+- The as-implemented verdict above stays the record of the 600-step form.
