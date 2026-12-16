@@ -420,3 +420,9 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - LANES 0.379 (+0.007), ZIP 0.358 (-0.014), TREE 0.306 (-0.066; train 0.746) vs base 0.372. Better names don't help; Tree codes
   crowd and hurt fit.
 - Form 0e (reader on the cache) is running.
+
+## 2026-12-15 — VERDICT: Prism Form 0e F0e-BEAT FAIL (CACHE s0 0.329 < cache alone 0.409; remaining runs stopped)
+- A stacking overfit: the reader learned only as a cache corrector (alone 0.009). Its train-memorized corrections (spread 6.3 > cache
+  5.2) override the cache on test.
+- Form 0 family conclusion: the one-breath reader tops out near the majority class; the counted cache holds 0.437.
+- Next (named): the cache as the floor; test whether the organs (pairs / M family, then Juliet) add over it, with cross-fit stacking.

@@ -38,3 +38,26 @@ as a literal lookup: counted, never learned. The reader learns the residual.
   its own bar, and the cache moves into the Tree (tree_db) as its first real resident.
 - **BEAT FAIL:** at one breath, the reader adds less than 0.020 over the cache. The cache stays as the floor, and the next forms
   test whether the organs (pairs, Juliet, breaths) add over the cache, which is where the alternation's value would show.
+
+## VERDICT (12-15): F0e-BEAT FAIL (decided by CACHE seed 0; the remaining three runs were stopped: no result could change it)
+
+| quantity (test, round 1, seed 0) | value |
+|---|---|
+| cache alone (same metric) | 0.409 |
+| **reader + cache, trained (CACHE)** | **0.329** (bar 0.4574) |
+| reader part alone (logits - cache) | 0.009 |
+| per-mention logit spread: reader part / cache | 6.27 / 5.15 |
+| train EMA loss | 0.613 |
+
+- **Reading: a stacking overfit.** The reader learned only as a corrector of the cache (alone it reads nothing). Its corrections, fit on train
+  problems where its word phases have memorized the answers, override the cache on test (they are larger than the cache's own spread).
+  The leave-one-problem-out cache was honest on train; the reader was not. The trained combination is worse than the cache alone.
+- The proper stack cross-fits BOTH experts. The static product with an independently trained reader (audit_prism_cache) reached at most
+  +0.007 over the cache. Either way, **at one breath the canonical reader carries little beyond the cached word statistics.**
+- **The Form 0 family's conclusion (0, 0b, 0c, 0d, 0e):**
+  - The one-breath canonical reader tops out near the majority class (0.37-0.38 frozen; 0.39-0.41 linear readout).
+  - The cache (NB) holds 0.437.
+  - The cross join was a real harm (fixed by ADD). The prior, dropout, map, names and cache-stacking do not reach the bar.
+- **Next (named, per this pin's FAIL branch):** keep the cache as the FLOOR, a frozen counted resident of the Tree. Test whether the
+  ORGANS add over it: pair messages / the M family (relations between mentions, which a per-mention cache cannot see), then Juliet.
+  The reader's weights must be trained so their train-time outputs are not memorized: cross-fit or held-out stacking.
