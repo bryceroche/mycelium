@@ -391,3 +391,14 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 ## 2026-12-15 — Prism Form 0c PINNED before any run (docs/V3_PRISM_FORM0C_PREREG.md)
 - ADD + a fixed log-frequency prior and/or 40% word dropout on the reader; PRIORDROP-DLIN control.
 - Bars: READ PRIORDROP >= 0.4374 (35%), PRIOR and DROP each >= +0.020 over ADD (50% / 55%). F0cW PASS.
+
+## 2026-12-15 — Prism Form 0d PINNED before any run (docs/V3_PRISM_FORM0D_PREREG.md): the map and the street names (Bryce's gut)
+- Zero-GPU evidence:
+  - Centroid-on-own-states 0.364 vs own frozen readout 0.331 (class 51: 0.709 vs 0.579).
+  - The filler hypothesis is refuted (the reader trails NB most in cue-heavy windows).
+  - NB: words carry its lead (words-only 0.408, number-only 0.367 = majority).
+  - Class 51 ~ multiplied givens ("each", "times").
+- Arms over the Form 0c PRIORDROP base: LANES (pooled + stamped), ZIP (parent+child codes), TREE (Welford centroid codes, rebuilt
+  before eval), LANES+TREE.
+- Bars: READ >= 0.4374 (30%), MAP and NAME >= +0.020 over base (40% / 50%). F0dW PASS.
+- Ruling note: TREE's learned-vs-learned score is allowed in the reader (the PURE BT ruling covers the BT only).
