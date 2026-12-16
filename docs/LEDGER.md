@@ -408,3 +408,10 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - The best canonical arm is PRIORDROP, the first canonical reader at about the majority class. The readout wall shrinks to
   0.011 / 0.028 under regularization.
 - Census: filler refuted; the reader beats NB on rare classes and loses on class 51 (multiplied givens). Form 0d runs next.
+
+## 2026-12-15 — Bryce's "caching" gut: zero-GPU read + Prism Form 0e PINNED before any run (docs/V3_PRISM_FORM0E_PREREG.md)
+- Static reader x NB-cache product (untuned): 0.431-0.444 vs the cache's 0.437. Rare classes beat both halves; class 51 is dragged
+  down. A static product cannot stack the two.
+- Form 0e: the reader trained ON TOP of the cache (logits = reader + counted NB log posterior; leave-one-problem-out on train). Arms
+  CACHE / DLIN x 2 seeds.
+- Bar F0e-BEAT >= 0.4574 both seeds (30%). Cache witness PASS (LOO 9.5e-7); runner witness PASS.
