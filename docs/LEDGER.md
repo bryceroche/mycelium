@@ -472,3 +472,16 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - CLAUDE.md §3 + docs/CORE_THEORIES.md.
 - The gut chooses what to build and try; bars decide what is true. Hunches are labelled as Claude's gut with their reason. Conflicts
   with a ruling are flagged. GPU runs go out under the standing word once witnesses pass.
+
+## 2026-12-16 — Prism Weave W1 PINNED before any run (docs/V3_PRISM_WEAVE_W1_PREREG.md): weave, weave, weave
+- Three passes: reader -> Juliet vote marginals -> notebook lane -> reader. Cross-fit; warm starts only from the same fold.
+- Bars: W1-BRIDGE pass-1 ANS >= 0.0986 both seeds (75%); W1-WEAVE pass 3 - pass 1 >= +0.020 both (35%).
+- Claude's gut, labelled (the gut ruling): weave before the fine-role head. Witnesses: smoke PASS, warm-start PASS.
+
+## 2026-12-16 — Bryce's Slay-the-Spire gut: the synergy table (zero-GPU, descriptive; prism_synergy.json) — a negative on the form
+- A counted pairwise PMI over train round-2 roles, added to Juliet's state scores, hurts badly: ANS 0.115 -> 0.041 / 0.033 / 0.017
+  (lam 0.5 / 1 / 2); synergy alone 0.012.
+- PMI overrates rare pairs (one co-occurrence over two small marginals), and Juliet's state lists are full of exotic role
+  combinations. Closes the form, not the idea.
+- Next form: shrink each pair's score by its evidence, n/(n+kappa) (the ledger's shrinkage form).
+- Already canon: the ATOMS ruling (the Tree stores 2-4 op fragments) and the schema miner. Synergy = whether the atoms go together.
