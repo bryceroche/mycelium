@@ -50,3 +50,23 @@ not the reader (ruling text). It is allowed here. If the reader is ever folded i
 - **NAME PASS, READ FAIL:** keep the Tree codes. The map is the wall; next is its evidence (the census of class 51 under the new
   readout).
 - **Both FAIL:** the gut's map/name split does not carry at this scale. Next: the encoder's capacity (P, window), with the census.
+
+## VERDICT (12-15): F0d-READ FAIL, F0d-MAP FAIL, F0d-NAME FAIL, all decided by seed 0. The rest of the chain was stopped.
+
+| arm (seed 0) | steps | train EMA | round 1 | round 2 | raw round 1 | vs BASE (0.372) |
+|---|---|---|---|---|---|---|
+| LANES (map) | 7500 | 0.422 | 0.379 | 0.247 | 0.392 | +0.007 |
+| ZIP (frozen names) | 6000 | 0.445 | 0.358 | 0.225 | 0.366 | -0.014 |
+| TREE (names from the map) | 5500 | 0.746 | 0.306 | 0.201 | 0.293 | -0.066 |
+
+- **MAP FAIL:** +0.007 < 0.020.
+- **NAME FAIL:** -0.066.
+- **READ FAIL:** best seed-0 arm 0.379 < 0.4374.
+- **Stopped runs.** Each bar requires both seeds, so seed 0 decides all three. LANES+TREE s0 (stopped mid-run) and the four s1 runs were
+  not completed: no result could change a verdict. Form 0e starts sooner (the same reasoning as Form 1's skipped arms).
+- **Reading.** Better street names do not help at this scale. Shared-prefix codes blur siblings the reader must separate. Codes pulled
+  toward the reader's own centroids hurt fit as well (train 0.746 vs 0.415). Untested hypotheses: the class means share a large
+  common component, so the codes crowd together; and train-time codes (capped online means) differ from eval-time codes (exact
+  rebuild).
+- The gut's map/name split does not carry here. The census and the cache read (Form 0e's pin) point the other way: the reader's gap
+  is evidence that the cache already holds.

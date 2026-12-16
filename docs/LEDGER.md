@@ -415,3 +415,8 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Form 0e: the reader trained ON TOP of the cache (logits = reader + counted NB log posterior; leave-one-problem-out on train). Arms
   CACHE / DLIN x 2 seeds.
 - Bar F0e-BEAT >= 0.4574 both seeds (30%). Cache witness PASS (LOO 9.5e-7); runner witness PASS.
+
+## 2026-12-15 — VERDICT: Prism Form 0d READ / MAP / NAME all FAIL (decided by seed 0; remaining runs stopped)
+- LANES 0.379 (+0.007), ZIP 0.358 (-0.014), TREE 0.306 (-0.066; train 0.746) vs base 0.372. Better names don't help; Tree codes
+  crowd and hurt fit.
+- Form 0e (reader on the cache) is running.
