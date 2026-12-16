@@ -507,3 +507,14 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
      pairs. The tell: identical results across history sizes.
   3. Batching small problems can lose: a shared line search, and wider shapes.
   4. BEAM=2 does not finish in 20 min on these shapes.
+
+## 2026-12-16 — Prism Weave W1 VERDICT (L-BFGS runs): BRIDGE PASS, WEAVE FAIL as pinned (+0.0205 / +0.0171)
+- ANS by pass:
+  - Seed 5: 0.104 / 0.123 / 0.125.
+  - Seed 6: 0.113 / 0.128 / 0.130.
+  - The bar is +0.020 on both seeds; seed 6 is 0.003 short.
+- Consistent on both seeds (descriptive):
+  - The write-back lifts ANS, r1 (+0.013 to +0.015) and OOF r1.
+  - Saturates after one write-back: pass 3 adds +0.002.
+- The weave is real but small. Next: the fine-role head, then the weave over it.
+- The whole run took about 15 min (the L-BFGS fitter); the Adam rule took about 13 h.

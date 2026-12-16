@@ -70,3 +70,18 @@ next breath reads it); the bridge rule (soft evidence only biases: the lane is a
   - Time: six cold fits 122 s and six warm fits 27 s, against about 7,800 s for the six Adam fits of one pass. About 60x cold,
     about 290x warm.
 - **Runs:** phase seeds 5 and 6 under the new rule (TAG PRISM_W1L_*).
+
+## VERDICT (Amendment L runs, 12-16): W1-BRIDGE PASS; W1-WEAVE FAIL as pinned (seed 5 +0.0205, seed 6 +0.0171)
+| seed | pass-1 ANS | pass-2 ANS | pass-3 ANS | pass 3 - pass 1 | r1_all, passes 1 / 2 / 3 | OOF r1, passes 1 / 3 |
+|---|---|---|---|---|---|---|
+| 5 | 0.1043 | 0.1231 | 0.1248 | **+0.0205** | 0.4813 / 0.4939 / 0.4944 | 0.4647 / 0.4771 |
+| 6 | 0.1128 | 0.1282 | 0.1299 | **+0.0171** | 0.4818 / 0.4986 / 0.4967 | 0.4661 / 0.4727 |
+- **W1-BRIDGE PASS:** pass-1 ANS >= 0.0986 on both seeds (prediction 75%).
+- **W1-WEAVE FAIL:** the bar needs >= +0.020 on both seeds, and seed 6 fell short by 0.003 (prediction 35%). The bar does not bend.
+- **Descriptive, consistent on both seeds (the twin rule: unbarred reads consistent on both seeds bank directly):**
+  - The write-back helps every read: ANS +0.017 / +0.021, r1 +0.013 / +0.015, OOF r1 +0.007 / +0.012.
+  - The whole gain arrives at pass 2. Pass 3 adds +0.0017 on both seeds, so the loom saturates after one write-back.
+  - The effect is real and about one THE NUMBER in size, not two.
+- **What follows (pinned above):** WEAVE FAIL with BRIDGE PASS points to the fine-role head first (Juliet scoring fine roles),
+  with the weave re-tried over it. A paired per-problem read (pass 1 vs pass 3 on the same 585 problems) would be a new pinned read,
+  not a rescue of this bar.
