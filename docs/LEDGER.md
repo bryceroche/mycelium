@@ -518,3 +518,10 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   - Saturates after one write-back: pass 3 adds +0.002.
 - The weave is real but small. Next: the fine-role head, then the weave over it.
 - The whole run took about 15 min (the L-BFGS fitter); the Adam rule took about 13 h.
+
+## 2026-12-16 — Prism F2 PINNED before any run (docs/V3_PRISM_FINE_F2_PREREG.md): the fine-role head under the weave
+- Bars, on the same phase seeds 5 and 6 as the coarse W1L runs:
+  - F2-READ: fine pass-1 ANS beats coarse pass-1 ANS by >= +0.020 on both seeds (45%).
+  - F2-LOOM: the same at pass 3 (40%).
+- Claude's gut, labelled: fine evidence breaks ties among states that share every coarse role.
+- Smoke PASS. Fixture fact: 1.3% of test mentions carry a fine colour unseen in train.
