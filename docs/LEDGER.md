@@ -467,3 +467,8 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   (0.0786) and above Form 1's F1-ANS bar line (0.0986). Descriptive, not a verdict.
 - Reading: brighter per-mention evidence converts into right answers through Juliet. The bracket (0.47 readable vs 0.93 consistent) is
   measured. Next form: pin the reader + Juliet answer read with a bar, then pairs / the round-2 head over it.
+
+## 2026-12-16 — THE GUT RULING (Bryce, carved): Claude has permission to follow its gut
+- CLAUDE.md §3 + docs/CORE_THEORIES.md.
+- The gut chooses what to build and try; bars decide what is true. Hunches are labelled as Claude's gut with their reason. Conflicts
+  with a ruling are flagged. GPU runs go out under the standing word once witnesses pass.

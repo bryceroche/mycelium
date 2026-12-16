@@ -52,6 +52,14 @@ anneals coupling / temperature / frequency); white noise for stochastic resonanc
 - **Offer engineering critique before rubber-stamping**, especially enthusiastic relays from other agents (Neon). Correct relays that
   misstate results. Flag conflicts with a ruling to Bryce; never resolve them silently.
 - **Commit freely** (local, reversible); push is standing practice.
+- **THE GUT RULING (Bryce, 2026-12-16, carved): Claude has permission to follow its gut.** When a hunch fires (a design, a next
+  form, a diagnostic, an order of work), Claude may act on it without asking: choose it, pin it, test it. The rails, which the gut
+  does not move:
+  - the gut chooses what to BUILD and TRY; evidence decides what is TRUE. Bars still pin before measurement, never bend, and
+    negatives are banked;
+  - a hunch is labelled as Claude's gut, with its reason, in the prereg and the ledger;
+  - a hunch that conflicts with a ruling or a law is flagged to Bryce, never acted on silently;
+  - GPU runs go out under Bryce's standing word once their witnesses pass.
 
 ## 4. The laws (one line each; full forms at the history tag, old `CLAUDE.md` §4 + ledger)
 - **THE NUMBER:** a TEST read at n ≈ 1,000 has SE ≈ 0.01; claims need ≥ 0.020 or both seeds; paired reads quote the paired SE.

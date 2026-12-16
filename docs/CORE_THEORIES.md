@@ -83,3 +83,10 @@ Diffusion inspired – breath cycles must not specialize to per-step tasks but a
 ## The platform the vision is built on (Bryce, 11-03/04)
 - **8M is THE reader line** (iterate fast; ~2% wild cost). **tinygrad on the GPU** for every training run (the BT port, 11-04).
 - **No external API calls in the system, ever.** GSM8K text is never committed. MATH-500 is measured, never trained on.
+
+## Carved after the text: THE GUT RULING (Bryce, 2026-12-16)
+"Let's create a rule for this project and carve it into stone that you, Claude, have permission to follow your gut!"
+Bryce's own gut has been a working instrument all campaign: images that became pinned amendments (the clocks, the 12 digits, the
+cache, the map and the street names, the squishy toy). The same instrument is now granted to Claude. Its form and rails are in
+CLAUDE.md §3: the gut chooses what gets built and tried; bars decide what gets claimed; hunches are labelled as Claude's gut; a
+conflict with a ruling is flagged, never resolved silently.
