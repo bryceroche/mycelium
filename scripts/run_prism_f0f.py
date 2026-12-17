@@ -25,6 +25,13 @@ def features(pseed, P):
     return ph[k]
   keys = sorted({k for i in tr for m in range(len(FW[i])) for k in list(FW[i][m]) + [k for k in FS[i][m] if k.startswith("s:")]})
   for k in keys: code(k)                                      # codes drawn in a FIXED order (train keys, sorted)
+  KNOT = os.environ.get("P0F_KNOT", "0") == "1"               # V3_PRISM_KNOTS refit: a fourth lane of knot keys (default off)
+  if KNOT:
+    import prism_knots as PK
+    from audit_context_headroom import rows
+    KF = {i: PK.knot_feats(rows[i]) for i in tr + te}
+    KF = {i: [{**a, **c} for a, c in zip(*KF[i])] for i in KF}
+    for k in sorted({k for i in tr for x in KF[i] for k in x}): code("k|" + k)   # drawn AFTER the base codes: base lanes unchanged
   def lane(x, pred):
     v = np.zeros(P, complex)
     for k, n in x.items():
@@ -32,7 +39,8 @@ def features(pseed, P):
     r = np.sqrt((np.abs(v) ** 2).mean()); return v / r if r > 0 else v
   def enc(i, m):
     x = FW[i][m]; z = np.concatenate([lane(x, lambda k: k.startswith("w:")), lane(x, lambda k: not k.startswith("w:")),
-                                      lane(FS[i][m], lambda k: k.startswith("s:"))])
+                                      lane(FS[i][m], lambda k: k.startswith("s:"))]
+                                     + ([lane({"k|" + k: n for k, n in KF[i][m].items()}, lambda k: True)] if KNOT else []))
     return np.concatenate([z.real, z.imag]).astype(np.float32)
   Xtr = np.stack([enc(i, m) for i in tr for m in range(len(FW[i]))]); Xte = np.stack([enc(i, m) for i in te for m in range(len(FW[i]))])
   grp = np.array([i for i in tr for _ in FW[i]])

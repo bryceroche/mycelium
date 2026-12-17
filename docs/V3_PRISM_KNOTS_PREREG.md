@@ -55,3 +55,17 @@ tail, it is CROSSING.
   neighbour's size and the unit match.
 - **Next (by the rule):** a GPU refit of the F2 reader with a fourth frozen-code lane carrying the OVER-UNDER + CROSSING keys,
   seeds 5 and 6, bar +0.020 ANS over F2 on both seeds.
+
+## Amendment A (12-17, pinned before the refit): F2K, the F2 reader with a knot lane (GPU)
+- **Form:** F2 exactly (run_prism_w1.py, W1_HEAD=fine, W1_FIT=lbfgs, three passes, C by its own train-only CV), plus a fourth
+  frozen-code lane (P0F_KNOT=1 in run_prism_f0f.features): the OVER-UNDER + CROSSING keys of every mention (scripts/prism_knots.py,
+  the read's own keys), each key a frozen random unit phasor drawn AFTER the base codes, RMS-normalised like the other lanes.
+  Features 6P -> 8P (6,144 -> 8,192). Tags PRISM_F2K_P1024_ps{5,6}, with W1_DUMP=1.
+- **Witnesses (CPU, passed before launch):** K-1: the refactored keys (prism_knots.py) equal the banked read's keys on all 3,164
+  rows (0 mismatches). K-2: with the lane on, the three base lanes are bit-identical to F2's on train and test (seed 5); the knot
+  lane has RMS 1.0.
+- **The fire rule (both seeds, pass 1, against the banked F2 pass 1 = 0.1316 / 0.1385):**
+  - **F2K GO:** test ANS >= +0.020 on both seeds. The knot lane joins the reader of record.
+  - **NO:** under +0.010 on both seeds.
+  - **Anything else:** mixed; gut decides, labelled.
+- **Descriptive:** passes 2-3, fine accuracy by band, tail-problem ANS (from the dumps), the chosen C.
