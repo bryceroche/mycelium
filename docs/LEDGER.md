@@ -525,3 +525,9 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   - F2-LOOM: the same at pass 3 (40%).
 - Claude's gut, labelled: fine evidence breaks ties among states that share every coarse role.
 - Smoke PASS. Fixture fact: 1.3% of test mentions carry a fine colour unseen in train.
+
+## 2026-12-16 — Prism F2 VERDICT: F2-READ PASS (+0.027 / +0.026 over the coarse head); F2-LOOM FAIL (+0.014 / +0.034)
+- Juliet scored with fine colours lifts pass-1 ANS on both seeds: 0.132 / 0.139 vs coarse 0.104 / 0.113.
+- Fine test accuracy is 0.35-0.37 (NB 0.305). Coarse accuracy read through the fine head loses nothing.
+- The weave over fine is inconsistent: +0.007 / +0.026. Best read: seed 6 pass 3, ANS 0.164 (descriptive).
+- Next: pair messages over the fine weave.
