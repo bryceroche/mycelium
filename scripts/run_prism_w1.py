@@ -21,6 +21,7 @@ import run_prism_f0f as F
 PSEED = int(os.environ.get("W1_PSEED", "5")); P = int(os.environ.get("W1_P", "1024")); PASSES = int(os.environ.get("W1_PASSES", "3"))
 MAXSTEPS = int(os.environ.get("W1_MAXSTEPS", "20000")); C = 0.001; TOL = 1e-6
 FIT = os.environ.get("W1_FIT", "lbfgs"); HEAD = os.environ.get("W1_HEAD", "coarse"); GRID = (0.0003, 0.001, 0.003)
+DUMP = os.environ.get("W1_DUMP", "0") == "1"                     # save per-pass OOF / test probabilities (headroom reads)
 TAG = os.environ.get("W1_TAG", f"PRISM_{'F2' if HEAD == 'fine' else 'W1'}{'L' if FIT == 'lbfgs' else ''}_P{P}_ps{PSEED}")
 D = np.load(".cache/prism_f1_data.npz"); SUB = D["SUB"]; C2 = int(D["C2"]); C1 = int(D["C1"])
 PER = {x["i"]: x for x in json.load(open("docs/artifacts/prism_juliet.json"))["per"]}
@@ -96,7 +97,7 @@ if __name__ == "__main__":
   folds = list(GroupKFold(5).split(Xtr, ytr, grp))
   for a, b_ in folds: assert not set(grp[a]) & set(grp[b_])                                       # no problem straddles a fold
   Ltr = np.zeros((len(Xtr), 2 * P), np.float32); Lte = np.zeros((len(Xte), 2 * P), np.float32)
-  prevW = {f: None for f in range(5)}; prevFull = None; hist = []; cv = {}
+  prevW = {f: None for f in range(5)}; prevFull = None; hist = []; cv = {}; DP = {}
   if HEAD == "fine" and FIT == "lbfgs":                     # C once, train-only CV on the pass-1 design (fine accuracy)
     from prism_lbfgs import fit_batch
     X1 = np.concatenate([Xtr, Ltr], 1)
@@ -136,6 +137,7 @@ if __name__ == "__main__":
     rec = dict(ps=ps, r1_all=float((to_r1(PE).argmax(-1) == yte).mean()), r1_jul=pm / nm, joint_jul=jt / nm, ANS=ans / npb, n_ans=npb,
                oof_r1=float((to_r1(OOF).argmax(-1) == ytr).mean()), train_obj=lo, steps=steps, sec=round(time.time() - t0))
     if HEAD == "fine": rec.update(r2_all=float((PE.argmax(-1) == yh_te).mean()), oof_r2=float((OOF.argmax(-1) == yh_tr).mean()))
+    if DUMP: DP[f"oof{ps}"] = OOF.astype(np.float32); DP[f"te{ps}"] = PE.astype(np.float32)
     hist.append(rec); print(f"[w1] {TAG} pass {ps} " + json.dumps({k: (round(v, 4) if isinstance(v, float) else v) for k, v in rec.items()}), flush=True)
     if ps == PASSES: break
     # write back: train lanes from OUT-OF-FOLD posteriors, test lanes from the full fit
@@ -147,5 +149,6 @@ if __name__ == "__main__":
     for i in te:
       n = len(ROWS[i]["values"]); M, _, _ = weave_lane(i, PE[off_te[i]:off_te[i] + n], JS)
       Lte[off_te[i]:off_te[i] + n] = lane_vecs(M, codes) if M is not None else 0.0
+  if DUMP: np.savez(f".cache/{TAG}_probs.npz", **DP)
   json.dump(dict(tag=TAG, pseed=PSEED, P=P, C=C_, head=HEAD, cv=cv, passes=hist), open(f".cache/{TAG}.json", "w"))
   print(f"[w1] {TAG} FINAL ANS " + " / ".join(f"{h['ANS']:.4f}" for h in hist) + " | r1_all " + " / ".join(f"{h['r1_all']:.4f}" for h in hist), flush=True)
