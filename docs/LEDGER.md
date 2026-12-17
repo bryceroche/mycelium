@@ -597,3 +597,9 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   1,629 problems' choices.
 - Next: choke up on the loss. A few dozen shared weights under the structured loss, MU by out-of-fold ANS.
 - Ops: unattended python3.12 upgrade stripped the AM setcap (fixed by setup_am_driver.sh); `tee /dev/stderr` fails under systemd.
+
+## 2026-12-17 — Glare read (zero-GPU; pinned 528b65ef): NO (-0.010 / +0.009); the tail is empty, not hidden
+- Bryce's gut, "glare on the glass": subtract beta * log leaf frequency (logit adjustment) before Juliet sums; beta by train
+  out-of-fold ANS (0.5 / 0.25).
+- Pass-1 test ANS 0.1214 / 0.1470 vs 0.1316 / 0.1385. Train OOF gains +0.006 to +0.009; test scatters around zero.
+- Rare leaves (< 30) gain 0.000 -> 0.004-0.008 while common leaves lose 3-7 points: nothing was behind the glare.
