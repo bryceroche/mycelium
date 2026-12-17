@@ -12,7 +12,7 @@ from audit_context_headroom import tr, te
 from sklearn.model_selection import GroupKFold
 ROWS, D, PAR, C2, NC = AF.ROWS, AF.D, AF.PAR, AF.C2, AF.NC
 SEEDS = [int(s) for s in os.environ.get("TT_SEEDS", "5,6").split(",")]
-KAPPAS = (1, 3, 10, 30, 100); TAUS = (0.25, 0.5, 1, 2, 4); BETAS = (0, 0.25, 0.5, 1, 2); ARMS = ("T0", "T1", "T2", "T12")
+KAPPAS = (1, 3, 10, 30, 100); TAUS = (1e-4, 3e-4, 1e-3, 3e-3, 0.01, 0.03, 0.1, 0.25, 0.5, 1, 2, 4); BETAS = (0, 0.25, 0.5, 1, 2); ARMS = ("T0", "T1", "T2", "T12")
 
 # ---- the contract tree: parts per leaf (exact; one signature per leaf, checked) ----
 sig = {}

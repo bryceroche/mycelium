@@ -62,3 +62,16 @@ families?), reflections, and 2 Trees".
 - **Anything else:** mixed. Reported, and decided by the gut, labelled.
 - **Not covered:** the 28 test mentions with leaves unseen in train. The contract tree could compose a centroid for them, but
   that needs the class inventory at test time. Recorded here as the parts arm's later zero-shot read.
+
+## Amendment A (12-17, after the first run; instrument defect, before any verdict)
+- **The defect:** the pinned tau grid {0.25 ... 4} x d is too coarse. At tau = 0.25 every centroid arm predicts only the majority
+  leaf (1 distinct prediction; fine 0.2799 = that leaf's test share), on both seeds. Train out-of-fold log-likelihood chose the
+  grid's edge (0.25) in every arm. The first run's identical numbers across arms and seeds are this artifact, not a read.
+- **Disclosed:** while diagnosing, I printed T0's (no-shrink) TEST accuracy across tau on seed 5: 0.044 at 1e-4, 0.294 at 0.1,
+  0.280 at 0.25. That is a test peek at the no-shrink arm. The choice remains mechanical (train out-of-fold log-likelihood), and
+  the grid change was fixed by the edge hit, not by those numbers.
+- **The fix:** tau grid {1e-4, 3e-4, 1e-3, 3e-3, 0.01, 0.03, 0.1, 0.25, 0.5, 1, 2, 4} x d. Everything else, including the fire
+  rule, is unchanged.
+- **Banked from the first run (unaffected by tau):**
+  - The relay's arithmetic holds. 50.8% of the 585 Juliet problems carry at least one mention in a leaf seen fewer than 100 times.
+  - The reader's ANS on those problems is 0.081 / 0.094 (seeds 5 / 6), against 0.184 on the rest.
