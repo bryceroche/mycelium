@@ -581,3 +581,10 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   is +0.02). ANS +0.002 / -0.007.
 - The short swing beats the wide bound product (0.637 / 0.620) but not the bar. Five pair forms now top out near 0.66.
 - The pair line from surface text closes for now. Gold links are worth +0.04 ANS.
+
+## 2026-12-17 — Radius read (zero-GPU; pinned): NO for Juliet's vote; radius reads confidence (top quartile 2.5x the bottom)
+- Bryce's "confidence from radius": weight each mention's vote by rho^alpha, where rho is the radius of its soft notebook phasor.
+  Pass-1 test ANS -0.002 / +0.002, with alpha chosen on train.
+- The top-radius quartile is right 0.51-0.53, the bottom 0.20-0.24. Log-probabilities already carry it, so weighting
+  double-counts.
+- The radius belongs in the write-back and the commit dial, not the sum.
