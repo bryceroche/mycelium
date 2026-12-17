@@ -31,3 +31,29 @@ Arms, at pass 1 and pass 3:
   - **Anything else:** mixed. Report it and decide by the gut, labelled as such.
 - **Descriptive:** fine accuracy and coarse accuracy for every arm; the chosen tau and its test marginal accuracy; the relay's
   hunch that fine votes are "spiky" (the mean max-weight of Juliet's vote, fine vs the coarse W1 reading, if available).
+
+## VERDICT (12-16): MIXED by the pinned rule. PAIRS GO fails clearly; DIM PARTNERS misses by 0.002 on seed 6; temperature closed
+The reproduction check passed: the dump reproduces every banked F2 ANS exactly (both seeds, all three passes).
+| seed, pass | reader ANS | STACK0 | REAL - STACK0 | ORACLE - STACK0 | tau (train) | test marginal r2 at tau / at 1 |
+|---|---|---|---|---|---|---|
+| 5, 1 | 0.1316 | 0.1214 | +0.0085 | +0.0427 | 0.5 | 0.3225 / 0.3242 |
+| 5, 3 | 0.1385 | 0.1385 | -0.0051 | +0.0308 | 1.0 | 0.3407 / 0.3407 |
+| 6, 1 | 0.1385 | 0.1350 | -0.0051 | +0.0376 | 0.75 | 0.3335 / 0.3341 |
+| 6, 3 | 0.1641 | 0.1504 | +0.0068 | +0.0239 | 1.0 | 0.3445 / 0.3445 |
+- **The fire rule:**
+  - PAIRS GO fails: REAL adds +0.0085 and -0.0051 at pass 1.
+  - DIM PARTNERS: REAL is under +0.010 on both seeds, but ORACLE reaches +0.040 only on seed 5 (seed 6 +0.0376).
+  - NO ROOM fails: ORACLE is at least +0.024 everywhere.
+  - So the result is mixed, decided by the gut below.
+- **Partners' predicted fine roles carry nothing the stacker can use** (pass-1 mean +0.002). Their true roles are worth +0.04 at
+  pass 1 and +0.024 to +0.031 at pass 3. The room is real; the partners' predictions (0.35 accurate) are too dim to carry it.
+- **Temperature: closed.** Train OOF picks tau <= 1 every time: sharper at pass 1 (0.5 / 0.75), 1.0 at pass 3. The test marginal
+  moves by at most -0.002. The relay's "spiky fine votes" hunch is not supported: the argmax state's mean vote weight is only
+  0.16 at pass 1 and 0.26 at pass 3, and the train data prefers sharper votes, not smoother ones.
+- **Instrument caveat:** the stacker itself costs ANS against the raw reader on 3 of 4 reads (up to -0.014, seed 6 pass 3). All
+  arm comparisons are against STACK0, which carries the same cost.
+- **Claude's gut (the mixed clause; labelled):** the bottleneck is per-mention brightness. First-order message passing over 0.35
+  predictions has nothing to pass, and the weave already absorbs what a partner's prediction carries (REAL is about zero at
+  pass 3). Next: brighten the reader. The P=3072 stacked-bowls shape owes a C and convergence probe under the texture rule, and
+  the L-BFGS fitter makes that cheap. Pair messages are parked, not closed: they come back when per-mention accuracy rises,
+  because the oracle room is there.

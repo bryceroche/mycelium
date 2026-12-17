@@ -531,3 +531,15 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Fine test accuracy is 0.35-0.37 (NB 0.305). Coarse accuracy read through the fine head loses nothing.
 - The weave over fine is inconsistent: +0.007 / +0.026. Best read: seed 6 pass 3, ANS 0.164 (descriptive).
 - Next: pair messages over the fine weave.
+
+## 2026-12-16 — Pairs + temperature headroom over the fine head (zero-GPU, pinned 99c4699f): MIXED; pairs parked, temperature closed
+- The F2 dump re-run (W1_DUMP) reproduces every banked F2 ANS exactly.
+- Stacker deltas over STACK0, pass 1:
+  - REAL (partners' predicted fine roles): +0.0085 / -0.0051.
+  - ORACLE (partners' gold roles): +0.043 / +0.038.
+- At pass 3, REAL is -0.005 / +0.007 and ORACLE +0.031 / +0.024.
+- PAIRS GO fails. DIM PARTNERS misses its ORACLE clause by 0.002 on seed 6, so the result is mixed.
+- Temperature: train OOF picks tau <= 1 (sharper or unchanged); the test marginal is unmoved. The votes are not spiky: the argmax
+  state's mean weight is 0.16-0.27.
+- Claude's gut, labelled: brightness is the bottleneck. Next: brighten the reader (the P=3072 C/convergence probe owed by the
+  texture rule). Pairs return when per-mention accuracy rises.
