@@ -1,0 +1,64 @@
+# Prism two-trees headroom: Welford leaf centroids shrunk toward the family tree and the contract tree (zero-GPU; pinned 12-17, before any read)
+
+**Why:** the F2 dump shows a dead tail. Seed 6 pass-1 fine accuracy is 0.000 on leaves seen fewer than 30 times in train (11.7% of
+test mentions), 0.043 at 30-100 (7.6%), and 0.426 at 100 or more (80.7%). 201 of the 282 leaves have fewer than 5 train examples.
+The linear head treats leaves as unrelated buckets, and C = 0.001 shrinks the rare ones to nothing.
+
+**Bryce's gut (12-17):** "the two Trees encode the network's understanding of English, grown by Welford statistics. A DSL contract
+gives each leaf its inputs and outputs; a leaf's parent is the centroid of its family." Later, the same day: "musical keys (centroid
+families?), reflections, and 2 Trees".
+
+**Claude's reading (labelled):**
+- **Tree 1, the family tree:** leaf -> parent (the round-1 colour). The key is the family; the leaves are its notes.
+- **Tree 2, the contract tree:** leaf -> its parts.
+- **Reflections:** siblings mirror around the parent centroid. In a Welford family the parent is the count-weighted mean of its
+  leaves, so a leaf's deviation is balanced by its siblings'.
+
+**Fixture fact (measured before pinning, from the gold graphs):**
+- A leaf's contract is exact. It is its own round-1 colour plus the multiset of (its role in each incident factor: arg / min / sbt /
+  num / den / res, that factor's round-1 colour). This is the WL definition, so every leaf has exactly one signature.
+- There are 34 distinct parts, with a median of 3 per leaf.
+- 91% of the 252 leaves seen fewer than 30 times are built entirely from parts seen at least 100 times in train.
+
+**Theory lines served:**
+- The Tree: Welford centroids and coarse-to-fine levels, with shrinkage n/(n+kappa), the ledger's form.
+- Bind to combine: a leaf composed from shared parts. This is the parts arm's eventual Pure-BT form; it is not built here.
+
+## The read (scripts/audit_two_trees.py; numpy only; phase seeds 5 and 6; the F2 features: P=1024, three lanes)
+- **Features:** whitened per dimension (train mean and standard deviation).
+- **Centroids:**
+  - Per leaf: n_c and mu_c (Welford).
+  - Per parent: mu_par, merged over its leaves.
+  - Per part: mu_q, merged over every leaf that contains the part, weighted by count.
+  - Per leaf's parts: mu_parts(c), the mean of mu_q over c's parts.
+- **Arms:** mu~_c = (n_c mu_c + kappa * target) / (n_c + kappa), with
+  - T0: no target (kappa = 0);
+  - T1: target mu_par;
+  - T2: target mu_parts;
+  - T12: target (mu_par + mu_parts) / 2.
+
+  Score: logit_c = -||x - mu~_c||^2 / tau + log(n_c + 1). A leaf with n_c = 0 in a fold sits at its target under T1, T2 and T12,
+  and is absent under T0.
+- **Choices on train only:**
+  - kappa in {1, 3, 10, 30, 100} and tau in {0.25, 0.5, 1, 2, 4} x d, by out-of-fold log-likelihood. GroupKFold(5) on the same
+    problem groups as F2's folds.
+  - FUSED (per arm): log p = log p_LR + beta * log p_cent, with p_LR from the F2 dump at pass 1 (out-of-fold on train, full-fit on
+    test) and beta in {0, 0.25, 0.5, 1, 2} chosen by train out-of-fold fine accuracy.
+  - The best arm is chosen by train out-of-fold fine accuracy of its FUSED form. Never chosen on test.
+- **Reads (test):**
+  - fine accuracy overall and in the bands < 30, 30-100 and >= 100 (train counts);
+  - coarse accuracy;
+  - Juliet ANS for LR, for each centroid arm alone, and for each FUSED arm.
+- **The relay's arithmetic, checked:**
+  - the share of the 585 Juliet problems with at least one mention in a leaf seen fewer than 100 times;
+  - LR ANS on those problems vs the rest.
+
+## The fire rule (pinned now)
+- **TREE GO:** the train-chosen FUSED arm lifts fine accuracy on the < 100 band by >= +0.10 over LR on both seeds, AND overall
+  fine accuracy is >= LR - 0.005 on both. Then a GPU head is pinned next, with an ANS bar over F2. It is parent-plus-deviation if
+  T1 wins on train, parts-sharing if T2 or T12 wins.
+- **NO WAKE:** the < 100 band gains less than +0.03 on both seeds (any arm, fused). Sharing can't reach the tail on these features.
+  Next: brighter features.
+- **Anything else:** mixed. Reported, and decided by the gut, labelled.
+- **Not covered:** the 28 test mentions with leaves unseen in train. The contract tree could compose a centroid for them, but
+  that needs the class inventory at test time. Recorded here as the parts arm's later zero-shot read.
