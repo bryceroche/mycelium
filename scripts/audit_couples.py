@@ -13,7 +13,7 @@ from sklearn.model_selection import GroupKFold
 from sklearn.linear_model import LogisticRegression
 from sklearn.feature_extraction import DictVectorizer
 from joblib import Parallel, delayed
-ROWS, NC, PAR = AF.ROWS, AF.NC, AF.PAR; C1 = int(AF.D["C1"]); NJ = 6
+ROWS, NC, PAR = AF.ROWS, AF.NC, AF.PAR; C1 = int(AF.D["C1"]); NJ = 4                       # 4 workers: each 283-class L-BFGS fit holds ~1.6 GB (an OOM at 10 workers, 12-17)
 KC = {"fine": NC, "coarse": C1}
 Y = {"fine": (AF.Y_TR, AF.Y_TE), "coarse": (PAR[AF.Y_TR], PAR[AF.Y_TE])}
 grp = np.array([i for i in tr for _ in ROWS[i]["values"]]); FOLDS = list(GroupKFold(5).split(grp, grp, grp))
