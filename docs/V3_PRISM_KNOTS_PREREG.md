@@ -69,3 +69,26 @@ tail, it is CROSSING.
   - **NO:** under +0.010 on both seeds.
   - **Anything else:** mixed; gut decides, labelled.
 - **Descriptive:** passes 2-3, fine accuracy by band, tail-problem ANS (from the dumps), the chosen C.
+
+## VERDICT, Amendment A (12-17): F2K MIXED by the rule (+0.0137 / +0.0205 at pass 1); the knot lane enters the reader (gut, labelled)
+| seed, pass | F2 ANS | F2K ANS | diff (paired SE) | problems won / lost | tail problems F2 -> F2K | fine < 30 | 30-100 | >= 100 |
+|---|---|---|---|---|---|---|---|---|
+| 5, 1 | 0.1316 | 0.1453 | +0.0137 (0.0107) | 24 / 16 | 0.081 -> 0.111 | 0.000 -> 0.004 | 0.049 -> 0.062 | 0.429 -> 0.442 |
+| 5, 2 | 0.1436 | 0.1573 | +0.0137 (0.0110) | 25 / 17 | 0.111 -> 0.125 | 0.000 -> 0.016 | 0.099 -> 0.117 | 0.435 -> 0.450 |
+| 5, 3 | 0.1385 | 0.1504 | +0.0120 (0.0112) | 24 / 17 | 0.098 -> 0.118 | 0.004 -> 0.016 | 0.080 -> 0.124 | 0.431 -> 0.449 |
+| 6, 1 | 0.1385 | 0.1590 | +0.0205 (0.0105) | 24 / 12 | 0.094 -> 0.115 | 0.000 -> 0.004 | 0.043 -> 0.062 | 0.426 -> 0.452 |
+| 6, 2 | 0.1590 | 0.1590 | +0.0000 (0.0094) | 15 / 15 | 0.131 -> 0.115 | 0.016 -> 0.020 | 0.111 -> 0.148 | 0.441 -> 0.459 |
+| 6, 3 | 0.1641 | 0.1675 | +0.0034 (0.0095) | 16 / 14 | 0.118 -> 0.118 | 0.012 -> 0.028 | 0.124 -> 0.136 | 0.446 -> 0.462 |
+- **By the rule: mixed.** Seed 6 clears +0.020 at pass 1; seed 5 does not (+0.014). Neither is under +0.010. Nothing is claimed
+  as GO.
+- **Consistent where it is measured finely:** fine accuracy rises on every band on all six rows (>= 100: +1.3 to +2.6 points;
+  30-100: +1.2 to +4.4). Test ANS never falls at pass 1-3 on either seed.
+- **On seed 6 the write-back passes catch up** (pass 2 +0.000, pass 3 +0.003): the notebook lane recovers on that seed part of
+  what the knot lane gives at pass 1. On seed 5 the gain holds through pass 3 (+0.012 to +0.014). (Claude's note at seed 5 pass 2,
+  "stacks with the write-back", holds for seed 5 only.)
+- **Instrument vs torus:** the sparse instrument read +0.036; the torus +0.014 / +0.021. Claude's reading (labelled): the knot lane
+  folds ~21,000 train keys into one 1,024-phasor lane (2,048 reals), a random projection, so the linear map can no longer weight
+  each crossing key independently as the sparse fit did. The bridge keys (one key per exact phrase) lose the most.
+- **Claude's gut (labelled): the knot lane enters the reader as the new base** (it is new evidence; every band moves the same way
+  on both seeds; ANS never drops), with the mixed verdict stated wherever its numbers are quoted. **Next form:** give the
+  crossing keys their own lane (or a wider knot lane) so the projection stops costing the crossing its resolution; same bar.

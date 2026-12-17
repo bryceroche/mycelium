@@ -616,3 +616,9 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   CROSSING (+ bridge words to the nearest number each side, bridge key, neighbour decade, unit match) 0.169 (+0.036).
 - Tail problems 0.084 -> 0.141; the 30-100 band 0.049 -> 0.093; leaves seen < 30 times stay ~0.
 - The first new-evidence read to clear the bar after eight re-mix reads that didn't. Next: the F2 refit with a fourth frozen-code lane, seeds 5/6.
+
+## 2026-12-17 — F2K, the knot lane in the reader (GPU; Amendment A d93c8e44): MIXED (+0.014 / +0.021 at pass 1); enters as base (gut)
+- F2 + a fourth frozen-code lane of the knot keys. Pass-1 ANS 0.1453 / 0.1590 vs F2 0.1316 / 0.1385 (paired SE ~0.011).
+- Fine accuracy up on every band, every seed and pass; ANS never down. Seed 6's write-back passes catch up (pass 3 +0.003); seed 5 holds (+0.012).
+- The instrument read +0.036: one 1,024-phasor lane for ~21k keys is a random projection that blurs the per-key crossing weights.
+- Gut (labelled): the knot lane is the new reader base, verdict stated as mixed. Next: the crossing in its own (or a wider) lane.
