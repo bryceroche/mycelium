@@ -61,3 +61,17 @@ state's score.
   0.004-0.008 at pass 1) while the common leaves pay 3-7 points. The rare leaves were not hidden behind the common ones: the
   reader has no evidence for them to uncover. The tail is empty, not obscured. That points the long-tail work at evidence the
   reader doesn't have (contract parts, unseen-leaf codes), not at re-weighting the evidence it has.
+
+## VERDICT, part 2 (12-17): CANYON MIXED by the rule (ceiling +0.010 / +0.012, peeking at test); read as closed (gut, labelled)
+| seed | standalone ANS: READER / PARTS / PAIRS / PRIOR | margin Spearman READER~PARTS / READER~PAIRS / READER~PRIOR | union | test ceiling (at w_parts, w_pairs, beta) | train-chosen -> test |
+|---|---|---|---|---|---|
+| 5 | 0.132 / 0.094 / 0.007 / 0.044 | 0.843 / -0.018 / 0.630 | 0.174 | 0.1419, +0.0103 (0.25, 0.25, 0.25) | (0.25, 0.25, 0.5): -0.0017 |
+| 6 | 0.138 / 0.118 / 0.007 / 0.044 | 0.841 / -0.024 / 0.637 | 0.185 | 0.1504, +0.0120 (0, 0.25, 0.25) | (0, 0, 0.25): +0.0085 |
+- **By the rule: mixed.** Not OPEN (both under +0.020). Not CLOSED (seed 5's ceiling is +0.0103, 0.0003 over the line).
+- **The swells:** READER and PARTS are one wave (margin correlation 0.84 on both seeds; built from the same inputs). PAIRS is
+  independent (about 0) but cannot pick a state alone (0.007; pair bits barely separate states). The union of signals right is
+  0.17-0.18 vs the reader's 0.13-0.14, but no fixed weighting reaches it.
+- **Claude's gut (labelled): read as closed.** A fixed-weight stack that peeks at test reaches half the bar; the honest
+  train-chosen stack moves -0.002 / +0.009. The clutch (few-weight structured loss) would have to win through knobs the census
+  can't see (per-part weights), on swells that are mostly one wave. I hold it rather than build it. With the glare read, this
+  says the long tail needs evidence the reader doesn't have, not a better mix of the evidence it has.

@@ -1,0 +1,78 @@
+{
+ "ps5": {
+  "standalone": {
+   "READER": 0.13162393162393163,
+   "PARTS": 0.09401709401709402,
+   "PAIRS": 0.006837606837606838,
+   "PRIOR": 0.044444444444444446
+  },
+  "margin_spearman": {
+   "READER~PARTS": 0.843,
+   "READER~PAIRS": -0.018,
+   "READER~PRIOR": 0.63,
+   "PARTS~PAIRS": 0.007,
+   "PARTS~PRIOR": 0.528,
+   "PAIRS~PRIOR": -0.114
+  },
+  "complementary_vs_reader": {
+   "PARTS": 11,
+   "PAIRS": 4,
+   "PRIOR": 11
+  },
+  "union": 0.17435897435897435,
+  "n": 585,
+  "n_gold_present": 533,
+  "reader": 0.13162393162393163,
+  "ceiling": 0.14188034188034188,
+  "ceiling_at": [
+   0.25,
+   0.25,
+   0.25
+  ],
+  "chosen_at": [
+   0.25,
+   0.25,
+   0.5
+  ],
+  "chosen_train": 0.14298284205895292,
+  "chosen_test": 0.12991452991452992
+ },
+ "ps6": {
+  "standalone": {
+   "READER": 0.13846153846153847,
+   "PARTS": 0.11794871794871795,
+   "PAIRS": 0.006837606837606838,
+   "PRIOR": 0.044444444444444446
+  },
+  "margin_spearman": {
+   "READER~PARTS": 0.841,
+   "READER~PAIRS": -0.024,
+   "READER~PRIOR": 0.637,
+   "PARTS~PAIRS": -0.027,
+   "PARTS~PRIOR": 0.53,
+   "PAIRS~PRIOR": -0.114
+  },
+  "complementary_vs_reader": {
+   "PARTS": 17,
+   "PAIRS": 4,
+   "PRIOR": 8
+  },
+  "union": 0.18461538461538463,
+  "n": 585,
+  "n_gold_present": 533,
+  "reader": 0.13846153846153847,
+  "ceiling": 0.15042735042735042,
+  "ceiling_at": [
+   0,
+   0.25,
+   0.25
+  ],
+  "chosen_at": [
+   0,
+   0,
+   0.25
+  ],
+  "chosen_train": 0.13550373955125386,
+  "chosen_test": 0.147008547008547
+ }
+}

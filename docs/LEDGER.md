@@ -603,3 +603,9 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   out-of-fold ANS (0.5 / 0.25).
 - Pass-1 test ANS 0.1214 / 0.1470 vs 0.1316 / 0.1385. Train OOF gains +0.004 to +0.009; test scatters around zero.
 - Rare leaves (< 30) gain 0.000 -> 0.004-0.008 while common leaves lose 3-7 points: nothing was behind the glare.
+
+## 2026-12-17 — Canyon census (zero-GPU; pinned 528b65ef): MIXED by the rule, read as closed; the swells are one wave
+- Whole-signal stack READER + PARTS + PAIRS - PRIOR on a fixed grid. Test ceiling (a deliberate peek) +0.010 / +0.012; the
+  train-chosen point -0.002 / +0.009.
+- READER~PARTS gold-margin Spearman 0.84 (one wave); PAIRS independent but standalone ANS 0.007.
+- Gut (labelled): the clutch (few-weight structured loss) is held. The long tail needs new evidence, not a new mix.
