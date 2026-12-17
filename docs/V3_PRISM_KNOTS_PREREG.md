@@ -92,3 +92,15 @@ tail, it is CROSSING.
 - **Claude's gut (labelled): the knot lane enters the reader as the new base** (it is new evidence; every band moves the same way
   on both seeds; ANS never drops), with the mixed verdict stated wherever its numbers are quoted. **Next form:** give the
   crossing keys their own lane (or a wider knot lane) so the projection stops costing the crossing its resolution; same bar.
+
+## Amendment B (12-17, pinned before the run): F2X, the crossing on its own lane (GPU)
+- **Form:** F2K with the knot lane split in two (P0F_KNOT=2): an OVER-UNDER lane and a CROSSING lane, each its own frozen codes
+  (drawn after the base codes, OU then CR) and its own RMS normalisation. Features 8P -> 10P (10,240). Tags PRISM_F2X_P1024_ps{5,6},
+  dumps on. Claude's reading (labelled): one lane's unit RMS was shared by ~40 OVER-UNDER keys and ~10 crossing keys per mention,
+  and ~21k keys shared one 2,048-real projection; a lane of its own gives the crossing its own norm and its own planes.
+- **Witnesses (CPU, passed before launch):** X-1: with KNOT=1 under the refactored code the base lanes equal F2's (train, test).
+  X-2: with KNOT=2 the base lanes equal F2's bit-for-bit; both new lanes have RMS 1.0.
+- **The fire rule (both seeds, pass 1, against the banked F2 pass 1 = 0.1316 / 0.1385; unchanged from Amendment A):**
+  - **F2X GO:** test ANS >= +0.020 on both seeds. **NO:** under +0.010 on both. **Else:** mixed; gut decides, labelled.
+- **Descriptive:** F2X against F2K per seed and pass; passes 2-3 on seed 6 (does the crossing now give Juliet what the weave
+  could not reach alone?); bands and tail problems as in Amendment A.
