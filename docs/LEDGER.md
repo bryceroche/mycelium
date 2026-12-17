@@ -609,3 +609,10 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   train-chosen point -0.002 / +0.009.
 - READER~PARTS gold-margin Spearman 0.84 (one wave); PAIRS independent but standalone ANS 0.007.
 - Gut (labelled): the clutch (few-weight structured loss) is held. The long tail needs new evidence, not a new mix.
+
+## 2026-12-17 — Knots read (zero-GPU instrument; pinned 18ff274c): KNOT GO, CROSSING +0.036 ANS (paired SE 0.013)
+- Bryce's gut, "knots": the reader's +-6 window had no word order and deleted every neighbouring number.
+- Sparse-LR instrument, fine head: BASE 0.133 (F2 sits at 0.132 / 0.138); OVER-UNDER (side tags, +-1/+-2 tokens) 0.145 (+0.012);
+  CROSSING (+ bridge words to the nearest number each side, bridge key, neighbour decade, unit match) 0.169 (+0.036).
+- Tail problems 0.084 -> 0.141; the 30-100 band 0.049 -> 0.093; leaves seen < 30 times stay ~0.
+- The first new-evidence read to clear the bar after eight re-mix reads that didn't. Next: the F2 refit with a fourth frozen-code lane, seeds 5/6.

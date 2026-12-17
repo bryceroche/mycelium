@@ -37,3 +37,21 @@ here. THE NUMBER's other form governs: a single read needs >= +0.020.
 
 **Claude's guess (labelled, not a bar):** OVER-UNDER moves the 30-100 band more than the < 30 band; if anything reaches the rare
 tail, it is CROSSING.
+
+## VERDICT (12-17): KNOT GO. CROSSING +0.0359 test ANS over BASE (paired SE 0.0128); OVER-UNDER +0.0120 (SE 0.0124)
+| arm | features | C (train OOF) | train OOF ANS at C | test ANS | tail-problem ANS | fine | < 30 | 30-100 | >= 100 |
+|---|---|---|---|---|---|---|---|---|---|
+| BASE | 11,586 | 0.1 | 0.1333 | 0.1333 | 0.084 | 0.344 | 0.000 | 0.049 | 0.422 |
+| OVER-UNDER | 27,081 | 0.3 | 0.1487 | 0.1453 | 0.121 | 0.339 | 0.008 | 0.074 | 0.412 |
+| CROSSING | 33,014 | 0.1 | 0.1571 | 0.1692 | 0.141 | 0.371 | 0.004 | 0.093 | 0.450 |
+- **KNOT GO:** the train-chosen arm (CROSSING, by train OOF ANS) beats BASE by +0.036 on test, about 2.8 paired SEs. Train
+  out-of-fold agrees (+0.024 over BASE's 0.133).
+- **The instrument sits where F2 sits:** BASE 0.133 vs F2 pass 1 0.132 / 0.138.
+- **Where it lands:** tail problems (any leaf seen < 100 times) go 0.084 -> 0.141, and the 30-100 band nearly doubles (0.049 ->
+  0.093). The < 30 band stays near zero. Fine accuracy rises on the common leaves too (0.422 -> 0.450).
+- **Claude's guess, scored:** OVER-UNDER moved the 30-100 band more than the < 30 band (right). "If anything reaches the rare
+  tail, it is CROSSING": wrong for leaves seen < 30 times (0.004). CROSSING reaches the tail PROBLEMS through the mid band.
+- **Order alone (OVER-UNDER) is under the bar;** most of the gain is the crossing: the words to the neighbouring number, the
+  neighbour's size and the unit match.
+- **Next (by the rule):** a GPU refit of the F2 reader with a fourth frozen-code lane carrying the OVER-UNDER + CROSSING keys,
+  seeds 5 and 6, bar +0.020 ANS over F2 on both seeds.
