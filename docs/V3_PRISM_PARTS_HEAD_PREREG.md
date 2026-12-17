@@ -55,7 +55,7 @@ through what they share.
 ## The parts map (descriptive, after the verdict; scripts/audit_parts_map.py, seed 5, prism_parts_map.json)
 - **Argmax recall is the wrong instrument for parts at 3-5% prevalence**: at C = 0.001 the probability rarely crosses 0.5, so recall
   reads about 0 even where the signal is real. The threshold-free read is AUC of P(count > 0).
-- **The parts are readable:** AUC 0.70-0.91 for the 18 parts with test support (min:63639a 0.908, min:548020 0.903, num 0.86,
+- **The parts are readable:** AUC 0.70-0.91 for 18 of the 19 parts with test support; the 19th, den:a3ef98, has 7 train examples and sits at 0.50 (min:63639a 0.908, min:548020 0.903, num 0.86,
   den 0.84; add/mul arg parts 0.70-0.82).
 - **The tail is not darker at the part level:** AUC on tail mentions is 0.61-0.91, close to the overall AUC part by part.
 - **What fails is the conjunction:** all 26 counts are right on 17.2% of test mentions, and on 0.8% of tail mentions. A rare leaf
