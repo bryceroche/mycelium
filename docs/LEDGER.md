@@ -543,3 +543,15 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   state's mean weight is 0.16-0.27.
 - Claude's gut, labelled: brightness is the bottleneck. Next: brighten the reader (the P=3072 C/convergence probe owed by the
   texture rule). Pairs return when per-mention accuracy rises.
+
+## 2026-12-17 — Two-trees headroom (zero-GPU; pinned 9b64b602, Amendment A): NO WAKE; the tail is relational
+- Bryce's gut (Welford-grown Trees, leaf contracts, parent = centroid of the family; "musical keys, reflections, 2 Trees").
+- The contract parts were measured exact from the WL definition: 34 parts, median 3 per leaf. 91% of rare leaves are built from
+  common parts.
+- Welford leaf centroids shrunk toward the family tree, the contract tree, or both, then fused with F2. The rare band (< 100)
+  gains +0.000 on both seeds. The centroid reader alone reaches 0.29, against LR's 0.35.
+- Amendment A: the pinned tau grid hit its edge, and every arm predicted the majority leaf. The grid was extended. A test peek at
+  the no-shrink arm is disclosed in the prereg.
+- Relay arithmetic confirmed: 50.8% of Juliet problems carry a tail mention, and their ANS is 0.08-0.09 vs 0.18.
+- Claude's gut (flagged deviation from the pinned next step): the rare leaves differ by relational facts the local lanes can't
+  see. Next: a zero-GPU read of a linear parts head (Juliet scores states by contract parts).

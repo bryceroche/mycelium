@@ -75,3 +75,22 @@ families?), reflections, and 2 Trees".
 - **Banked from the first run (unaffected by tau):**
   - The relay's arithmetic holds. 50.8% of the 585 Juliet problems carry at least one mention in a leaf seen fewer than 100 times.
   - The reader's ANS on those problems is 0.081 / 0.094 (seeds 5 / 6), against 0.184 on the rest.
+
+## VERDICT (12-17, Amendment A grid): NO WAKE on both seeds
+| seed | arm (train-chosen) | kappa / tau / beta | centroid alone: fine / < 100 | FUSED: fine / < 100 / >= 100 / ANS | LR: fine / < 100 / ANS |
+|---|---|---|---|---|---|
+| 5 | T1 | 10 / 0.1 / 0.25 | 0.293 / 0.005 | 0.3505 / 0.0194 / 0.4296 / 0.1265 | 0.3500 / 0.0194 / 0.1316 |
+| 6 | T1 | 10 / 0.1 / 0 | 0.292 / 0.005 | 0.3472 / 0.0169 / 0.4262 / 0.1385 | 0.3472 / 0.0169 / 0.1385 |
+- **NO WAKE:** the < 100 band gains +0.000 on both seeds. T2 and T12 are within 0.003 of T1. Train out-of-fold chose beta = 0 or
+  0.25, so the centroid term is near-useless next to the linear head.
+- **The centroid instrument is weak on these features:** alone it reaches at most 0.29 overall, against LR's 0.35.
+  Sharper temperatures (seen in the Amendment A debug, on test) trade the common leaves away for 0.07 on the tail.
+- **The relay's arithmetic (banked in Amendment A):** half of the Juliet problems carry a tail mention, and those problems score
+  ANS 0.08-0.09 vs 0.18. The tail is where the answers are lost. This read did not reach it.
+- **Claude's gut (labelled; a flagged deviation from the pinned "next: brighter features"):**
+  - A rare leaf differs from its siblings by RELATIONAL facts: the types of the factors it sits in, and the roles of its
+    partners. The window and sentence lanes are local, so no centroid over them can separate siblings. The pair-headroom ORACLE
+    (+0.04 from partners' gold roles) points at the same wall.
+  - The parametric parts head is untested: a linear head over the 34 contract parts, each seen at least 100 times. Juliet would
+    score a state by the parts of its leaves, so a rare leaf is read through common parts.
+  - That is a zero-GPU read and gets its own pin. "Brighter features" stays next if it fails.
