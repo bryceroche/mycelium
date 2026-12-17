@@ -22,3 +22,15 @@ count twin.
 - **NO RING:** CHOKE pair AUC is under TEXT + 0.02. The short swing doesn't see wiring either; the pair line from the text closes
   for now.
 - **Anything else:** mixed. Reported, and decided by the gut, labelled.
+
+## VERDICT (12-17): NO RING
+| seed | reader ANS | TEXT AUC / ANS | CHOKE AUC / ANS | train-chosen |
+|---|---|---|---|---|
+| 5 | 0.1316 | 0.658 / 0.1299 | 0.665 / 0.1333 | CHOKE (+0.0017) |
+| 6 | 0.1385 | 0.658 / 0.1316 | 0.665 / 0.1350 | TEXT (-0.0068) |
+- **NO RING:** CHOKE adds +0.007 pair AUC over TEXT (the bar is +0.02). No arm lifts ANS by the bar; the chosen arm sits at +0.002 /
+  -0.007.
+- **The short swing beats the long one** (0.665 vs RES-B 0.637 / 0.620), as the gut said, but both stay near the text ceiling.
+- **The pair line from the surface text closes for now.** Across five pair forms (NB 0.632, TEXT 0.658, RES-S 0.662, CHOKE 0.665,
+  RES-B 0.62-0.64), "do these two numbers share a step" tops out near AUC 0.66 from local text. The gold links would be worth
+  +0.04 ANS.

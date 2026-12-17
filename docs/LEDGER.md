@@ -575,3 +575,9 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - ORACLE pair links: ANS 0.174 / 0.179 (+0.04).
 - A vocabulary asymmetry flatters the wide bound product in train cross-validation (out-of-fold ANS up, test down).
 - Next: Bryce's "choke up on the bat", the short-swing pair read (unit match, adjacent cues).
+
+## 2026-12-17 — Choke-up read (zero-GPU; pinned 82a2d13d): NO RING; the surface-text pair ceiling is about AUC 0.66
+- Bryce's "choke up on the bat": unit match, adjacent cues and +-2 shared words. Pair AUC 0.665 vs TEXT 0.658 (+0.007; the bar
+  is +0.02). ANS +0.002 / -0.007.
+- The short swing beats the wide bound product (0.637 / 0.620) but not the bar. Five pair forms now top out near 0.66.
+- The pair line from surface text closes for now. Gold links are worth +0.04 ANS.
