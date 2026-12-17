@@ -52,3 +52,23 @@ cues in one Pure-BT operation, with no cross-join table.
   - the chosen C and gamma;
   - ORACLE ANS;
   - TEXT's AUC against the banked 0.632 (the NB form), as an instrument sanity check.
+
+## VERDICT (12-17): NO RING on both seeds
+| seed | reader ANS | TEXT AUC / ANS | RES-S AUC / ANS | RES-B AUC / ANS | train-chosen | ORACLE ANS (best gamma) |
+|---|---|---|---|---|---|---|
+| 5 | 0.1316 | 0.658 / 0.1299 | 0.662 / 0.1282 | 0.637 / 0.1299 | RES-B (-0.0017) | 0.1744 (+0.043) |
+| 6 | 0.1385 | 0.658 / 0.1316 | 0.662 / 0.1333 | 0.620 / 0.1282 | RES-B (-0.0103) | 0.1795 (+0.041) |
+- **NO RING:** RES-B's pair AUC is BELOW TEXT on both seeds (-0.021 / -0.039). The full bound product over the +-6 window bundles
+  doesn't see wiring. RES-S adds +0.004 AUC on both seeds, which is noise for ANS. No arm lifts test ANS.
+- **Instrument checks:**
+  - TEXT reaches 0.658 as LR (the banked NB form had 0.632).
+  - TEXT and RES-S chose C at the grid's top edge (0.1), RES-B at its bottom (0.001). Neither edge rescues a form whose pair AUC is
+    already below or at TEXT.
+- **A train/test asymmetry (descriptive):** RES-B's train out-of-fold ANS rose (seed 6: 0.126 -> 0.139 at gamma 1) while test fell.
+  The likely cause is vocabulary. Frozen codes are drawn for every TRAIN word, so held-out train folds keep codes for words only
+  they contain, while test-only words get none. The 6144-feature bound product leans on those rare words, and cross-validation
+  flatters it.
+- **The room is real:** the gold pair links are worth +0.041 to +0.043 ANS over the F2 leaves.
+- **Bryce's gut after seed 5 (12-17): "choke up on the baseball bat."** Claude's reading (labelled): a shorter swing. The ring comes
+  from the word or two touching each number (unit match, adjacent cue words), with a dozen features instead of 6144. Pinned next
+  as its own read.

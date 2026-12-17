@@ -566,3 +566,12 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   0.5 threshold at low prevalence); AUC is the instrument.
 - Next (pinned): brighter relational features. The evidence that a mention's step-mates are what's missing now comes from four
   reads: the pair oracle, the lens census, two-trees and the parts map.
+
+## 2026-12-17 — Resonance read (zero-GPU; pinned 0be0a7a8): NO RING; gold pair links are worth +0.04 ANS
+- Bryce's gut, "missing a vibration or resonance", and the relay's bundle_A x conj(bundle_B). A pair model scored Juliet's per-pair
+  bits.
+- Pair AUC: TEXT 0.658, RES-S 0.662, and the bound product (RES-B) 0.637 / 0.620, BELOW text. Test ANS: no arm lifts it (-0.002 /
+  -0.010).
+- ORACLE pair links: ANS 0.174 / 0.179 (+0.04).
+- A vocabulary asymmetry flatters the wide bound product in train cross-validation (out-of-fold ANS up, test down).
+- Next: Bryce's "choke up on the bat", the short-swing pair read (unit match, adjacent cues).
