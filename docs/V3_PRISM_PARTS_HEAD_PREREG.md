@@ -38,3 +38,31 @@ through what they share.
 - **NO WAKE:** the < 100 band gains less than +0.03 on both seeds. The tail isn't readable from these local lanes even through
   common parts. Next: brighter relational features (as pinned in two-trees).
 - **Anything else:** mixed. Reported, and decided by the gut, labelled.
+
+## VERDICT (12-17): NO WAKE on both seeds
+| seed | arm | fine | < 30 | 30-100 | < 100 | >= 100 | coarse | ANS | ANS on tail problems |
+|---|---|---|---|---|---|---|---|---|---|
+| 5 | LR (F2 pass 1) | 0.3500 | 0.000 | 0.049 | 0.0194 | 0.429 | 0.486 | 0.1316 | 0.081 |
+| 5 | PARTS | 0.3313 | 0.000 | 0.049 | 0.0194 | 0.406 | 0.469 | 0.0940 | 0.057 |
+| 5 | FUSED (beta 0.5) | 0.3467 | 0.000 | 0.037 | 0.0145 | 0.426 | 0.481 | 0.1282 | 0.077 |
+| 6 | LR (F2 pass 1) | 0.3472 | 0.000 | 0.043 | 0.0169 | 0.426 | 0.483 | 0.1385 | 0.094 |
+| 6 | PARTS | 0.3360 | 0.000 | 0.056 | 0.0218 | 0.411 | 0.475 | 0.1197 | 0.067 |
+| 6 | FUSED (beta 0.25) | 0.3472 | 0.000 | 0.043 | 0.0169 | 0.426 | 0.480 | 0.1385 | 0.098 |
+- **NO WAKE:** FUSED - LR on the < 100 band is -0.005 / +0.000. Next as pinned: brighter relational features.
+- **Descriptive:** the parts head alone nearly matches the leaf head (0.331 / 0.336 vs 0.350 / 0.347) with 26 heads instead of
+  282 classes. It is still 0.000 on the leaves seen fewer than 30 times.
+
+## The parts map (descriptive, after the verdict; scripts/audit_parts_map.py, seed 5, prism_parts_map.json)
+- **Argmax recall is the wrong instrument for parts at 3-5% prevalence**: at C = 0.001 the probability rarely crosses 0.5, so recall
+  reads about 0 even where the signal is real. The threshold-free read is AUC of P(count > 0).
+- **The parts are readable:** AUC 0.70-0.91 for the 18 parts with test support (min:63639a 0.908, min:548020 0.903, num 0.86,
+  den 0.84; add/mul arg parts 0.70-0.82).
+- **The tail is not darker at the part level:** AUC on tail mentions is 0.61-0.91, close to the overall AUC part by part.
+- **What fails is the conjunction:** all 26 counts are right on 17.2% of test mentions, and on 0.8% of tail mentions. A rare leaf
+  needs about 3 rare-together parts exactly right; independent per-part reads at AUC ~0.8 multiply their errors.
+- **Reading (Claude, labelled):**
+  - Local lanes give each part a moderate signal. What pins down the conjunction is which other quantities share each step with
+    this one: the dataflow. The clocks + lens census found that about 3/4 of wrong picks are dataflow, and the pair ORACLE was
+    worth +0.04. The local reader can't supply it; Juliet's states supply it only as candidates.
+  - The next form must read between mentions. That is the pinned "brighter relational features", and the theory's
+    "composition = attention / binding".

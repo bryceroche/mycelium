@@ -555,3 +555,14 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Relay arithmetic confirmed: 50.8% of Juliet problems carry a tail mention, and their ANS is 0.08-0.09 vs 0.18.
 - Claude's gut (flagged deviation from the pinned next step): the rare leaves differ by relational facts the local lanes can't
   see. Next: a zero-GPU read of a linear parts head (Juliet scores states by contract parts).
+
+## 2026-12-17 — Parts head (zero-GPU; pinned 296f71ac): NO WAKE; the parts are readable (AUC 0.70-0.91), the conjunction is not
+- Leaves are exactly their multisets of 26 relational contract parts. Counts are needed: presence alone collides on 80.7% of test
+  mentions. This corrects two-trees' "34 parts".
+- A count head per part, Juliet scoring leaves by parts. FUSED - LR on the tail band (< 100) is -0.005 / +0.000. PARTS alone
+  reaches 0.331 / 0.336 fine accuracy (LR 0.350 / 0.347).
+- Parts map (seed 5): AUC of P(part) is 0.70-0.91, and tail mentions are about as readable. All counts are right on 17% of
+  mentions and 0.8% of tail mentions. The conjunction (dataflow) is what's missing. Argmax recall understated the parts (the
+  0.5 threshold at low prevalence); AUC is the instrument.
+- Next (pinned): brighter relational features. The evidence that a mention's step-mates are what's missing now comes from four
+  reads: the pair oracle, the lens census, two-trees and the parts map.
