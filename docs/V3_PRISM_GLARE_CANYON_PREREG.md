@@ -55,7 +55,7 @@ state's score.
 | 5, 3 | 0.25 | 0.1333 / 0.1385 | 0.098 / 0.098 | 0.004 -> 0.024 | 0.080 -> 0.136 | 0.431 -> 0.414 |
 | 6, 1 | 0.25 | 0.1470 / 0.1385 | 0.118 / 0.094 | 0.000 -> 0.004 | 0.043 -> 0.049 | 0.426 -> 0.398 |
 | 6, 3 | 0.5 | 0.1573 / 0.1641 | 0.128 / 0.118 | 0.012 -> 0.040 | 0.124 -> 0.185 | 0.446 -> 0.374 |
-- **NO:** under +0.010 on both seeds at pass 1. The train out-of-fold gain at the chosen beta is +0.006 to +0.009 on every row;
+- **NO:** under +0.010 on both seeds at pass 1. The train out-of-fold gain at the chosen beta is +0.004 to +0.009 on every row;
   test scatters around zero (SE ~0.014). Test values at other betas were printed (prism_glare.json) and are not chosen from.
 - **What the polarizer shows (Claude, labelled):** removing the glare buys the leaves seen < 30 times almost nothing (0.000 ->
   0.004-0.008 at pass 1) while the common leaves pay 3-7 points. The rare leaves were not hidden behind the common ones: the
