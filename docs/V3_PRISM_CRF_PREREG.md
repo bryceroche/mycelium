@@ -46,3 +46,29 @@ features (Pure BT).
   - **GO:** the structured loss enters the weave, with pair bits added to the state score, pinned with its own bar.
   - **FAIL:** the joint choice isn't learnable from these features by a linear map, and the line goes back to the features
     themselves (the relational lanes).
+
+## VERDICT (12-17): CRF-GO FAIL as pinned (+0.0034 / +0.0188 over F2 pass 1); the structured loss memorizes the choice
+Witnesses: W-1 PASS on both seeds (relative error <= 4e-9). W-2 PASS on both seeds (objective 2.33321 / 2.33578 vs F2 2.33479 /
+2.33634; test fine 0.3505 / 0.3467 vs 0.3500 / 0.3472).
+| seed | arm | test ANS | vs F2 pass 1 | test fine / coarse | train ANS (in-sample) | gold tops its list (train) | train fine |
+|---|---|---|---|---|---|---|---|
+| 5 | MU = 0 | 0.1350 | +0.0034 | 0.3505 / - | 0.2970 | 0.447 | 0.513 |
+| 5 | MU = 1 | 0.1350 | +0.0034 | 0.2981 / 0.4439 | 0.5856 | 0.981 | 0.651 |
+| 6 | MU = 0 | 0.1368 | -0.0017 | 0.3467 / - | 0.2956 | 0.447 | 0.511 |
+| 6 | MU = 1 | 0.1573 | +0.0188 | 0.3033 / 0.4575 | 0.5847 | 0.983 | 0.648 |
+- **CRF-GO FAIL:** seed 5 +0.0034 (+0.000 over its own MU = 0); seed 6 +0.0188 (+0.0205 over its own MU = 0). The bar does not
+  bend. The seeds disagree, so the seed-6 gain is not claimed.
+- **The mechanism works, and memorizes:**
+  - On train the gold state tops its candidate list 98% of the time (MU = 0: 45%).
+  - Train ANS doubles (0.30 -> 0.59), and test fine accuracy FALLS by 0.04-0.05.
+  - 1.74M free weights separate 1,629 problems' gold states from their near-misses through features that don't transfer.
+  - Even the per-mention reader shows the gap (train ANS 0.30 vs test 0.135). The reader memorizes problems more than it learns to
+    read them: the cross-join trap, measured.
+- **Run note:** the first chain's `tee /dev/stderr` failed under systemd after seed 5; seed 6 ran from a fixed chain (log file).
+  Before it, an unattended python3.12 upgrade had stripped the AM setcap; Bryce re-ran setup_am_driver.sh.
+- **Next form (Claude's gut, labelled): choke up on the LOSS.**
+  - Keep the structured loss, but give it few free weights. It re-weights a few dozen shared quantities (the reader's out-of-fold
+    log-probabilities as one input, the 26 contract parts, the pair cues, the radius) instead of the whole 6144 x 283 map.
+  - Choose MU by train out-of-fold ANS, never in-sample.
+  - Bryce's "noise-cancelling headphones" is the same move: train only on what differs between near-misses, with too few knobs to
+    memorize the hum.

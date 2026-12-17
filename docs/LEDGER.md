@@ -588,3 +588,12 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - The top-radius quartile is right 0.51-0.53, the bottom 0.20-0.24. Log-probabilities already carry it, so weighting
   double-counts.
 - The radius belongs in the write-back and the commit dial, not the sum.
+
+## 2026-12-17 — Prism CRF (pinned 381e5b98; witnesses PASS): CRF-GO FAIL (+0.003 / +0.019); the structured loss memorizes
+- The reader was trained on Juliet's choice: a state softmax over gold + near-miss competitors; target = the gold structure, not
+  the answer (nursery-rule flag recorded).
+- Test ANS 0.1350 / 0.1573 vs F2 0.1316 / 0.1385. Over its own MU = 0: +0.000 / +0.021. The seeds disagree; nothing is claimed.
+- Train: the gold state tops its list 98% (MU = 0: 45%), train ANS 0.30 -> 0.59, test fine accuracy -0.05. 1.74M weights memorize
+  1,629 problems' choices.
+- Next: choke up on the loss. A few dozen shared weights under the structured loss, MU by out-of-fold ANS.
+- Ops: unattended python3.12 upgrade stripped the AM setcap (fixed by setup_am_driver.sh); `tee /dev/stderr` fails under systemd.
