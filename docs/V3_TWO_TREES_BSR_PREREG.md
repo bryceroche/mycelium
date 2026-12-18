@@ -89,3 +89,9 @@ the pair's label) -> SHUFFLE (group by key) -> REDUCE (counts per label): Welfor
   conjugate match, the notebook, the relative address); the tree carries the vocabulary.
 - **Added descriptive arm TREE:** decode with the tree evidence alone (tau_T = 1, BT score 0): what the lookup table does by
   itself end-to-end. BSR0 (mu = 0) keeps the tree. Bars unchanged.
+
+## Amendment B (12-18, after witness W1 fired, before any training): the stop rule
+W1 read 422 / 649 = 0.650 (bar 0.95): "every given used and exactly one result unconsumed" also holds PART-WAY through problems
+whose later steps reuse a result, so forced gold paths were cut short. Fix: a branch that satisfies the stop condition is
+recorded as FINISHED and ALSO continues; among finished branches the winner is the CONSISTENT one with the highest MEAN step
+log-probability (no bias toward short chains). The forced-path witness reads the finished item at the gold length. Bars unchanged.
