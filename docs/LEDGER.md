@@ -628,3 +628,8 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Seed 5's CV picked C 0.0003 over 0.001 by 0.0004 (a tie), shifting accuracy to common leaves; its split effect is confounded.
 - Gut (labelled): F2X is the reader base (disjoint planes; never below F2K like for like). Next reader runs pin C = 0.001.
 - Ops: an OOM kill (two CPU reads at ~10 workers beside the GPU run; ~1.6 GB per 283-class L-BFGS fit). CPU reads now run one at a time.
+
+## 2026-12-17 — Keys census (zero-GPU; pinned): KEY HEADROOM. The gold set of parents takes ANS 0.14-0.16 -> 0.45-0.46
+- Bryce's gut "musical notes / keys": a problem-level key (which round-1 classes sound) as an oracle filter on Juliet's states (F2X).
+- K-SIZE (5 values) +0.051 / +0.041; K-SET (512) +0.304 / +0.299; K-BAG +0.313 / +0.304; fine set (reference) +0.35.
+- Juliet's failures are mostly chords in the wrong key. 86% of test K-SET keys occur in train. Next: a key reader from whole-problem text.
