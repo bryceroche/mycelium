@@ -1,0 +1,76 @@
+{
+ "TEXT+STRUCT": {
+  "C": 0.1,
+  "train_oof": 0.6274995403136565,
+  "test": 0.6363636363636364,
+  "test_leaf": 0.6658878504672897,
+  "test_mixed": 0.5687885010266941,
+  "test_pure": 0.7493036211699164,
+  "div->mul": 124,
+  "sub->add": 105,
+  "mul->div": 83,
+  "add->sub": 61
+ },
+ "ROLES": {
+  "C": 0.1,
+  "train_oof": 0.6311997646405921,
+  "test": 0.6368204659661946,
+  "test_leaf": 0.6635514018691588,
+  "test_mixed": 0.5708418891170431,
+  "test_pure": 0.7520891364902507,
+  "div->mul": 119,
+  "sub->add": 99,
+  "mul->div": 94,
+  "add->sub": 57,
+  "top_role_feats": {
+   "add": [
+    "P:same_unit",
+    "P:rates=00",
+    "R1:notebook",
+    "R1:unit=taller",
+    "R1:unit=colored",
+    "R1:q_unit",
+    "R0:notebook",
+    "R0:nb_unit=pigs",
+    "R0:unit=purchasing",
+    "R1:unit=bone"
+   ],
+   "div": [
+    "P:rates=01",
+    "R0:q_unit",
+    "R1:unit=ml",
+    "R1:rate=0",
+    "R1:unit=machines",
+    "R1:nb_unit=ml",
+    "R0:unit=loads",
+    "R0:nb_unit=value",
+    "R0:nb_unit=shared",
+    "R0:nb_unit=cents"
+   ],
+   "mul": [
+    "R1:q_unit",
+    "R0:nb_unit=plates",
+    "P:rates=10",
+    "P:u0=den1",
+    "R0:nb_unit=cartons",
+    "R1:unit=fleas",
+    "P:rates=01",
+    "R0:unit=meter",
+    "R0:rate=1",
+    "R0:nb_unit=fleas"
+   ],
+   "sub": [
+    "R0:nb_unit=tests",
+    "R1:unit=customer",
+    "R0:unit=tests",
+    "R1:notebook",
+    "R0:unit=pears",
+    "P:rates=11",
+    "R0:nb_unit=cases",
+    "R0:nb_unit=pineapples",
+    "R0:nb_unit=centerpieces",
+    "R0:unit=centerpieces"
+   ]
+  }
+ }
+}

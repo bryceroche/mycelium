@@ -682,3 +682,8 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - OP 0.498 (structure prior) -> 0.636 with window words; mixed chain 0.374 -> 0.569. The data's operator words, unedited:
   add more/altogether/total; sub less/fewer/left/remaining/difference; mul times/each/per/dozen; div half/into/every/average.
 - Errors are DIRECTION (div->mul 124/364: "each/per"; sub->add 105/333: "more/than"): a word bound to roles, not a bag.
+
+## 2026-12-18 — Steps with roles (A: +0.029 MIXED; B, concept-plane units: +0.0005 NO): surface units do not decide direction
+- Direction errors (each/per -> mul or div; more/than -> add or sub) do not yield to units read off the text; the weight goes to
+  memorised nouns. Descriptive (unpinned): top-2 OP 0.848; every step of a problem within top-2: 0.624 (top-1: 0.285), ~20
+  assignments per problem: the reader narrows to the inverse pair, the solver should decide it (ALTERNATION). Next: beam + solver.

@@ -85,3 +85,21 @@ alphabetic and (document frequency < 5, or s(w) below the median s of words with
 within 4 tokens after the mention (skipping rate markers); RATE DENOMINATOR = the first concept-plane word within 3 tokens after
 the rate marker; QUESTION UNIT = the first concept-plane word after "many" / "much". Bar as Amendment A (vs TEXT+STRUCT 0.636:
 GO >= +0.05 and div->mul <= 83; NO under +0.02).
+
+## Amendment B VERDICT (12-18): NO (+0.0005: 0.6364 -> 0.6368); surface units do not decide direction
+| arm | test OP | leaf | mixed | pure | div->mul | sub->add | mul->div | add->sub |
+|---|---|---|---|---|---|---|---|---|
+| TEXT+STRUCT | 0.636 | 0.666 | 0.569 | 0.749 | 124 | 105 | 83 | 61 |
+| ROLES, concept-plane units | 0.637 | 0.664 | 0.571 | 0.752 | 119 | 99 | 94 | 57 |
+The extractor now finds nouns (728 concept-plane words; units like ml, machines, cartons, fleas), and the structural pair
+features take the expected signs (same_unit -> add; u0 = den1 and rate flags -> mul), but they do not move accuracy: the weight
+goes to memorised noun identities. Errors trade between the inverse pairs (div->mul 124 -> 119, mul->div 83 -> 94). NO.
+
+## Descriptive, unpinned and labelled as such (12-18, read after both verdicts): the alternation lever
+TEXT+STRUCT OP, test, oracle wiring: top-1 0.636, **top-2 0.848** (leaf 0.874, mixed 0.801, pure 0.916). Problems with EVERY
+step right: top-1 0.285, **every step within its top 2: 0.624**, at a mean of 2^steps = 20.6 op assignments per problem.
+- **Claude's reading (labelled):** the reader narrows each step to its inverse pair, and the inverse pair is exactly what a
+  symbolic check can decide: execute each assignment and see which one yields a consistent world (non-negative, integral where
+  counts are, the question's quantity). Neural proposes the pair; symbolic disposes. That is the ALTERNATION RULING, and the
+  direction errors are its natural job, not the reader's. Next read (to pin): the beam + solver census (oracle wiring): execute
+  the top-2 beam, rank by reader score among the consistent candidates, measure answer accuracy; then remove the oracle wiring.
