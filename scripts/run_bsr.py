@@ -13,8 +13,8 @@ from tinygrad import Tensor, TinyJit, dtypes
 from tinygrad.nn.optim import Adam
 from mycelium.wave_v3.pure_bt import _CRefl, _cmul, _unit
 
-ARM = os.environ.get("BSR_ARM", "bsr"); SEED = int(os.environ.get("BSR_SEED", "1")); B = 32; STEPS = int(os.environ.get("BSR_STEPS", "6000"))
-PREP = f".cache/bsr_prep_P{P}.pkl"; TAG = f"bsr_{ARM}_s{SEED}"
+ARM = os.environ.get("BSR_ARM", "bsr"); SEED = int(os.environ.get("BSR_SEED", "1")); B = 32; STEPS = int(os.environ.get("BSR_STEPS", "3000"))
+PREP = f".cache/bsr_prep_sk_P{P}.pkl"; TAG = f"bsr_{ARM}_s{SEED}"
 
 
 # ------------------------------------------------------------------ prep (CPU): problems, gold trajectories, trees, arrays
@@ -32,8 +32,8 @@ def prep():
   for f, (_, b) in enumerate(GroupKFold(5).split(trc, groups=trc)):
     for j in b: folds[trc[j]] = f
   full = BD.build_tree(trc, cache); parts = {f: BD.build_tree([i for i in trc if folds[i] == f], cache) for f in range(5)}
-  prior = full[1] / full[1].sum(); trees = {f: BD.Tree(BD.tree_minus(full, parts[f])[0], prior) for f in range(5)}
-  trees["all"] = BD.Tree(full[0], prior)
+  prior = full[1] / full[1].sum(); trees = {f: BD.TreeSK(BD.tree_minus(full, parts[f])[0], prior) for f in range(5)}
+  trees["all"] = BD.TreeSK(full[0], prior)
   print(f"[bsr] tree: {len(full[0])} keys, label counts {full[1].tolist()} ({time.time() - t0:.0f}s)", flush=True)
   arrays = {i: BD.problem_arrays(cache[i][0], cache[i][2], trees[folds.get(i, "all")]) for i in cache}
   print(f"[bsr] arrays done ({time.time() - t0:.0f}s)", flush=True)
@@ -169,7 +169,7 @@ def beam_scorer(model, zero_mu):
 # ------------------------------------------------------------------ train
 def train(D, model, probs, steps, zero_mu, log=True, dev=None):
   SL = state_list(D, probs); rng = np.random.default_rng(SEED)
-  opt = Adam(model.params(), lr=3e-3)
+  opt = Adam(model.params(), lr=1e-3)
   @TinyJit
   def step(*xs):
     with Tensor.train():
@@ -180,7 +180,7 @@ def train(D, model, probs, steps, zero_mu, log=True, dev=None):
     xs = batch_arrays([D["arrays"][i] for i, *_ in ch], zero_mu) + [np.stack([am for _, _, am, _ in ch]), np.stack([Y for *_, Y in ch])]
     ts = to_t(xs[:-2]) + [Tensor(xs[-2]).realize(), Tensor(xs[-1]).realize()]
     lo = float(step(*ts).numpy())
-    if dev is not None and it % 500 == 0:
+    if dev is not None and it % 250 == 0:
       m = eval_tf(model, D, dev, zero_mu, evalf); hist.append(dict(step=it, train_loss=lo, **m))
       if m["loss"] < best[0]: best = (m["loss"], [p.numpy().copy() for p in model.params()])
       if log: print(f"[bsr] {TAG} step {it} train {lo:.4f} dev loss {m['loss']:.4f} top1 {m['top1']:.4f} op {m['op_at_gold_pair']:.4f} ({time.time() - t0:.0f}s)", flush=True)

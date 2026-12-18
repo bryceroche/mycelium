@@ -100,3 +100,17 @@ log-probability (no bias toward short chains). The forced-path witness reads the
 W1 0.650 FAILED as first built -> Amendment B -> 633 / 649 = 0.975 (bar 0.95). W2 same word |mu - 1| = 0; |mu| <= 0.25 for
 1.00000 of 100k (bar 0.999). W3 max norm change 7.6e-6. W4 parity 0.0. W5 overfit 64 problems: teacher-forced top-1 0.996 (bar
 0.80). (docs/artifacts/bsr_witness.json holds W2-W5 and the pre-amendment W1.) The chain fires: bsr s1, s2; bsr0 s1, s2; TREE.
+
+## Amendment C (12-18, after killing the first chain at seed 1 step 3000, no verdict read): Bryce's single-key tree + the schedule
+**The kill (Bryce, "i think we might want to kill and restart"):** seed 1 over-fit from its first checkpoint (dev loss 3.61 @500 ->
+4.64 @3000; train 2.2), and the role x word table splits each word's evidence ~4.4 ways (5,201 words, 23,016 keys), Bryce's
+"mini cross join" worry (one code per word, bind the role on the fly). Partial log kept in .cache/bsr_chain.log; no end-to-end
+number was read.
+- **Tree:** TreeSK (bsr_data.py): ONE entry per word: pooled label counts + a phasor memory sum ROLE(r) * OPCODE(op) (ops only:
+  binding 'none' too buried the ops in crosstalk, 232k occurrences vs a P = 512 bus); role reads by conjugate unbind, shrunk
+  toward the word's pooled counts. Chosen on DEV (held-out train problems, teacher-forced, tree alone), before any GPU run:
+  role x word mean 0.049 / 0.508 (top-1 / op at gold pair); role x word naive-Bayes sum 0.056 / 0.463; single-key with 'none'
+  bound 0.020 / 0.227 (crosstalk); **single-key ops-only 0.054 / 0.519 (adopted)**; pooled word counts with no roles 0.020 /
+  0.479 (roles matter, and binding them on the fly keeps them).
+- **Schedule:** Adam lr 1e-3 (was 3e-3), 3,000 steps (was 6,000), dev checkpoint every 250 (was 500). Everything else, the bars
+  and the arms, unchanged. Witnesses re-run before the chain.

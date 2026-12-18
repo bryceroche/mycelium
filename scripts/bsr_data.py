@@ -261,3 +261,33 @@ def decode(prob, tree, score_fn, beam=8, steps_force=None):
   def cons(it): return all(s.val >= 0 for s in it[1]) and ans(it).denominator == 1
   best = max(pool, key=lambda it: (cons(it), it[0] / len(it[3])))   # Amendment B: mean step log-probability
   return ans(best), cons(best), bool(fin)
+
+
+ROLES = [f"A|{o}" for o in OFFS] + [f"B|{o}" for o in OFFS] + ["BR", "Q"]
+_rr = np.random.default_rng(SEED + 7)
+ROLEC = {r: np.exp(1j * _rr.uniform(-np.pi, np.pi, P)).astype(np.complex64) for r in ROLES}
+LABC = np.exp(1j * _rr.uniform(-np.pi, np.pi, (5, P))).astype(np.complex64)
+
+
+class TreeSK:
+  """Amendment C: the SINGLE-KEY word tree. One entry per WORD: a role-free label count (every occurrence pools) and a phasor
+  memory mem_w = sum over occurrences of ROLE(r) * LABEL(op) over the four OPS only (roles bound on the fly, never a key; 'none',
+  232k occurrences, would bury the ops in crosstalk: the bus-capacity limit). A role-specific read unbinds conj(ROLE(r)) * mem_w,
+  cleaned up against the frozen op codes; 'none' is scaled from the word's pooled ratio; the child is shrunk toward the word's
+  pooled counts, which shrink toward the label prior. Built from the map -> shuffle -> reduce counts; linear, so folds subtract."""
+  def __init__(self, counts, prior, alpha=2.0):
+    W = collections.defaultdict(lambda: np.zeros(5)); M = collections.defaultdict(lambda: np.zeros(P, np.complex64))
+    for k, n in counts.items():
+      r, w = k.rsplit("|", 1); W[w] += n; m = n.copy(); m[0] = 0
+      M[w] += (ROLEC[r][None, :] * LABC * m[:, None].astype(np.float32)).sum(0)
+    self.W, self.M, self.prior, self.alpha = dict(W), dict(M), prior, alpha
+  def evidence(self, K):
+    lp = []
+    for k in K:
+      r, w = k.rsplit("|", 1); n = self.W.get(w)
+      if n is None: continue
+      pooled = (n + self.alpha * self.prior) / (n.sum() + self.alpha)
+      c = np.maximum(((self.M[w] * ROLEC[r].conj())[None, :] * LABC.conj()).real.mean(-1), 0).astype(np.float64)
+      c[0] = pooled[0] * max(c[1:].sum(), 1) / max(pooled[1:].sum(), 1e-9)
+      lp.append(np.log((c + self.alpha * pooled) / (c.sum() + self.alpha)))
+    return (np.mean(lp, 0) if lp else np.log(self.prior))[1:].astype(np.float32)
