@@ -95,3 +95,8 @@ W1 read 422 / 649 = 0.650 (bar 0.95): "every given used and exactly one result u
 whose later steps reuse a result, so forced gold paths were cut short. Fix: a branch that satisfies the stop condition is
 recorded as FINISHED and ALSO continues; among finished branches the winner is the CONSISTENT one with the highest MEAN step
 log-probability (no bias toward short chains). The forced-path witness reads the finished item at the gold length. Bars unchanged.
+
+## Witnesses (12-18): all pass
+W1 0.650 FAILED as first built -> Amendment B -> 633 / 649 = 0.975 (bar 0.95). W2 same word |mu - 1| = 0; |mu| <= 0.25 for
+1.00000 of 100k (bar 0.999). W3 max norm change 7.6e-6. W4 parity 0.0. W5 overfit 64 problems: teacher-forced top-1 0.996 (bar
+0.80). (docs/artifacts/bsr_witness.json holds W2-W5 and the pre-amendment W1.) The chain fires: bsr s1, s2; bsr0 s1, s2; TREE.
