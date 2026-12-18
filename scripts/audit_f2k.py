@@ -21,9 +21,10 @@ def per_problem(P):
   return np.array(v), np.array(t)
 
 
+NEW, BASE = os.environ.get("F2K_NEW", "F2K"), os.environ.get("F2K_BASE", "F2L")      # the dumps compared (default: F2K vs F2)
 out = {}; rng = np.random.default_rng(0)
 for s in (5, 6):
-  A = np.load(f".cache/PRISM_F2L_P1024_ps{s}_dump_probs.npz"); B = np.load(f".cache/PRISM_F2K_P1024_ps{s}_probs.npz")
+  A = np.load(f".cache/PRISM_F2L_P1024_ps{s}_dump_probs.npz" if BASE == "F2L" else f".cache/PRISM_{BASE}_P1024_ps{s}_probs.npz"); B = np.load(f".cache/PRISM_{NEW}_P1024_ps{s}_probs.npz")
   for p in (1, 2, 3):
     a, tm = per_problem(A[f"te{p}"].astype(np.float64)); b, _ = per_problem(B[f"te{p}"].astype(np.float64)); d = b - a
     idx = rng.integers(0, len(d), (2000, len(d)))
@@ -33,4 +34,4 @@ for s in (5, 6):
                bands={k: [round(float(oa[m].mean()), 4), round(float(ob[m].mean()), 4)] for k, m in BANDS.items()})
     rec = {k: (round(float(v), 4) if not isinstance(v, (dict, int)) else v) for k, v in rec.items()}
     print(f"[f2k] ps{s} pass{p} " + json.dumps(rec), flush=True); out[f"ps{s}_pass{p}"] = rec
-json.dump(out, open("docs/artifacts/prism_f2k.json", "w"), indent=1)
+json.dump(out, open(f"docs/artifacts/prism_{NEW.lower()}{'_vs_' + BASE.lower() if BASE != 'F2L' else ''}.json", "w"), indent=1)

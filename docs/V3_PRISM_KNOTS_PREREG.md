@@ -104,3 +104,24 @@ tail, it is CROSSING.
   - **F2X GO:** test ANS >= +0.020 on both seeds. **NO:** under +0.010 on both. **Else:** mixed; gut decides, labelled.
 - **Descriptive:** F2X against F2K per seed and pass; passes 2-3 on seed 6 (does the crossing now give Juliet what the weave
   could not reach alone?); bands and tail problems as in Amendment A.
+
+## VERDICT, Amendment B (12-17): F2X MIXED by the rule (+0.0120 / +0.0256 at pass 1 over F2); the split is not distinguishable from F2K
+| seed, pass | F2 | F2K | F2X | F2X - F2 (SE) | F2X - F2K (SE) | F2X fine: 30-100 / >= 100 (F2 -> F2X) |
+|---|---|---|---|---|---|---|
+| 5, 1 | 0.1316 | 0.1453 | 0.1436 | +0.0120 (0.0114) | -0.0017 (0.0099) | 0.049 -> 0.037 / 0.429 -> 0.459 |
+| 5, 2 | 0.1436 | 0.1573 | 0.1538 | +0.0103 (0.0125) | -0.0034 (0.0099) | 0.099 -> 0.093 / 0.435 -> 0.470 |
+| 5, 3 | 0.1385 | 0.1504 | 0.1538 | +0.0154 (0.0136) | +0.0034 (0.0109) | 0.080 -> 0.111 / 0.431 -> 0.471 |
+| 6, 1 | 0.1385 | 0.1590 | 0.1641 | +0.0256 (0.0115) | +0.0051 (0.0092) | 0.043 -> 0.080 / 0.426 -> 0.449 |
+| 6, 2 | 0.1590 | 0.1590 | 0.1675 | +0.0085 (0.0119) | +0.0085 (0.0091) | 0.111 -> 0.136 / 0.441 -> 0.452 |
+| 6, 3 | 0.1641 | 0.1675 | 0.1709 | +0.0068 (0.0122) | +0.0034 (0.0094) | 0.124 -> 0.136 / 0.446 -> 0.460 |
+(prism_f2x.json, prism_f2x_vs_f2k.json; scripts/audit_f2k.py with F2K_NEW / F2K_BASE.)
+- **By the rule: mixed.** Seed 6 clears +0.020 at pass 1 (+0.026); seed 5 does not (+0.012).
+- **Two things changed on seed 5, not one.** Its CV chose C = 0.0003 over 0.001 by 0.0004 fine accuracy (0.3521 vs 0.3517, a tie);
+  F2K chose 0.001 on both seeds, as did F2X on seed 6. On seed 5 the tighter C moved accuracy toward the common leaves (>= 100:
+  +3.0 to +4.1 points) and away from the 30-100 band at passes 1-2 (0.049 -> 0.037). The split's effect on seed 5 cannot be told
+  apart from the C coin flip.
+- **Like for like (seed 6, same C as F2K):** F2X - F2K = +0.005 / +0.009 / +0.003 over the three passes, each under one SE. The
+  separate crossing lane is at most a small gain over the shared lane; not distinguishable here.
+- **Claude's gut (labelled):** F2X becomes the reader base (equal to F2K within noise, never below it on the like-for-like seed,
+  and it keeps the bands on disjoint planes, which the couples and the constitution both want). The C selection is a coin flip
+  at this margin; the next reader runs pin C = 0.001 (the choice in 3 of 4 knot-lane CVs) rather than re-drawing it, flagged.

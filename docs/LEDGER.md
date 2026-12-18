@@ -622,3 +622,9 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Fine accuracy up on every band, every seed and pass; ANS never down. Seed 6's write-back passes catch up (pass 3 +0.003); seed 5 holds (+0.012).
 - The instrument read +0.036: one 1,024-phasor lane for ~21k keys is a random projection that blurs the per-key crossing weights.
 - Gut (labelled): the knot lane is the new reader base, verdict stated as mixed. Next: the crossing in its own (or a wider) lane.
+
+## 2026-12-17 — F2X, the crossing on its own lane (GPU; Amendment B): MIXED (+0.012 / +0.026 at pass 1); ~= F2K
+- Pass-1 ANS 0.1436 / 0.1641 vs F2 0.1316 / 0.1385; vs the shared lane (F2K) -0.002 / +0.005 (SE ~0.010).
+- Seed 5's CV picked C 0.0003 over 0.001 by 0.0004 (a tie), shifting accuracy to common leaves; its split effect is confounded.
+- Gut (labelled): F2X is the reader base (disjoint planes; never below F2K like for like). Next reader runs pin C = 0.001.
+- Ops: an OOM kill (two CPU reads at ~10 workers beside the GPU run; ~1.6 GB per 283-class L-BFGS fit). CPU reads now run one at a time.
