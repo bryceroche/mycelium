@@ -687,3 +687,7 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Direction errors (each/per -> mul or div; more/than -> add or sub) do not yield to units read off the text; the weight goes to
   memorised nouns. Descriptive (unpinned): top-2 OP 0.848; every step of a problem within top-2: 0.624 (top-1: 0.285), ~20
   assignments per problem: the reader narrows to the inverse pair, the solver should decide it (ALTERNATION). Next: beam + solver.
+
+## 2026-12-18 — Beam + solver census (zero-GPU; oracle wiring): MIXED (+0.062: 0.296 -> 0.357); beam ceiling 0.639
+- Top-2 op beam, exact executor (oracle ops 1.000), select the most probable non-negative integral answer. The check leaves a
+  median of 4 candidate answers: the gap to the ceiling is selection. Next: a second witness (Juliet's role score) to dispose.
