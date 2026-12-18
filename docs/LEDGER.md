@@ -647,4 +647,4 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Bryce's "Romeo and Juliet couples, map shuffle reduce", "mixed doubles", "the unet". Chosen level/ECHO +0.0085 (SE 0.012).
 - Band couples (WIN/SENT/ORDER/CROSS) lose to one joint reader on every arm (-0.024 to -0.051); shuffles lift map-only +0.02-0.03.
 - Level couples (COARSE + FINE) +0.009 to +0.014 on all five arms; adding the coarse vote alone gives +0.010.
-- Self-echo = JOINT exactly: reading back only your own decode cannot change the decision (the no-double-hit rule, literally).
+- Self-echo = JOINT exactly; likely because reading back only your own decode cannot change the decision (unverified; check queued).

@@ -71,9 +71,10 @@ only), FINE 0.171 (= JOINT). Band gold-margin Spearman: 0.57-0.80 (WIN~ORDER 0.8
 - **The ping-pong predictions (Claude's, labelled), scored:** CROSS >= ECHO holds for level couples on test (0.1846 vs 0.1795)
   and fails for band couples (0.1419 vs 0.1470); train OOF prefers ECHO in both families. TURBO >= CROSS-3 fails in both
   (equal or lower).
-- **JOINT-ECHO = JOINT exactly is mechanism, not a bug (Claude, labelled):** a reader reading back only its own Juliet's marginal
+- **JOINT-ECHO = JOINT exactly: most likely mechanism, not verified (Claude, labelled):** a reader reading back only its own Juliet's marginal
   raises the leaves of the state Juliet already chose, so the chosen state stays chosen: self-echo sharpens, it cannot change a
-  decision. The no-double-hit rule, literally. The weave's write-back gains (F2 passes 2-3) need something new in the message
+  decision. The no-double-hit rule, literally. (Unverified: a refit could in principle move a few argmaxes; a direct check of
+  the message weights is queued before this is cited.) The weave's write-back gains (F2 passes 2-3) need something new in the message
   (cross-fit out-of-fold differences, other passes), not echo alone.
 - **Claude's gut (labelled):** the level couple is the live thread: a coarse Juliet vote added to the fine reader (+0.010 on the
   instrument, consistent across all five level arms) costs one more head on the GPU reader. It is pinned with the reader's next
