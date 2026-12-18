@@ -49,3 +49,17 @@ Confusions (test, true -> predicted): div -> mul 124 of 364; sub -> add 105 of 3
   from structure alone, with almost no text: they need the notebook (what the earlier result IS), not more words.
 - **Next (Claude's gut, labelled):** step recognition with roles: read each step as (operator word, its role toward a0, its role
   toward a1, the unknown's position: what the question asks for), and the wiring read (which numbers feed which step).
+
+## Amendment A (12-18, pinned before the read): steps with roles and units (concept tree meets transformation tree)
+(scripts/audit_steps_roles.py; same steps, folds, C grid, oracle wiring.) Neon's dimensional-analysis point adopted: "per"
+narrows to {mul, div}; whether the other argument carries the rate's denominator or numerator unit decides which.
+- **Units (from text, no lists):** a given's UNIT = the first alphabetic word after its mention within 3 tokens; a given is a
+  RATE if "per" / "each" / "every" / "a" / "an" follows within 3 tokens, and its RATE DENOMINATOR = the word after that marker.
+  The QUESTION UNIT = the first alphabetic word after "many" / "much" in the question (else the question's last noun-slot word).
+- **The notebook tag (the register, typed):** a derived argument carries the units of the givens beneath it in the gold graph
+  (its producer subtree, as a set), so a chain step sees WHAT its notebook values are, not only that they exist.
+- **Role features:** per port: unit, rate flag, rate denominator; pairwise: same-unit, a0's unit = a1's rate denominator and
+  vice versa, a0's unit = a1's unit-of-rate (numerator side: the rate's own unit); question unit = either argument's unit / rate
+  denominator; mention order (a0 before a1).
+- **Arm ROLES** = TEXT+STRUCT + role features. **ROLES GO:** OP test >= TEXT+STRUCT (0.636) + 0.05 AND div->mul confusions cut by
+  >= 1/3 (124 -> <= 83). **NO:** under +0.02. Else mixed. Reported by step kind (pure chain: does the typed tag help?).
