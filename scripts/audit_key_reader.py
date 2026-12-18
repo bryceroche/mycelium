@@ -72,7 +72,7 @@ if __name__ == "__main__":
   # KEY-SET heads: C by OOF log-loss over all classes
   best = None
   for C in CS:
-    R = Parallel(n_jobs=4, backend="loky")(delayed(oof_fit)(Xtr, Xte, YS[:, c], C, folds, "bin") for c in range(C1))
+    R = Parallel(n_jobs=4, backend="threading")(delayed(oof_fit)(Xtr, Xte, YS[:, c], C, folds, "bin") for c in range(C1))
     O = np.stack([r[0][:, 1] for r in R], 1); T = np.stack([r[1][:, 1] for r in R], 1)
     ll = float(np.mean([log_loss(YS[:, c], O[:, c], labels=[0, 1]) for c in range(C1)]))
     print(f"[kr] SET C {C}: OOF logloss {ll:.4f}", flush=True)
