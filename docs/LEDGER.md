@@ -667,3 +667,8 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Surface similarity matches TOPIC, which is independent of the math: the concept plane must be projected out before the
   transformation plane can be matched (the binding theorem, in data). The top-50 templates per mention count cover 55% of test.
 - Next: split the vocabulary between the trees by information about the template (out-of-fold), retrieve on the transformation plane.
+
+## 2026-12-18 — Motif census (zero-GPU; Bryce's "combine several common motifs per problem"): NO as pinned; composition closes the world
+- 32 one-step motifs (op + argument kinds + result kind) compose 100% of test problems (25 cover 96%); 98.9% of test two-step
+  chords occur in train; only 54.7% of test whole shapes do. Top-50 M2 covers 0.296 (bar 0.80 was mis-set: 422 chords).
+- Problems are ~3.4 steps; the combinations are mostly unique (764 of 1,026 once): store the steps, compose the problem.
