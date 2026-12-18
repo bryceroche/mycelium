@@ -49,3 +49,24 @@ Rule: states whose key matches the gold key are kept; if none match, Juliet keep
   **Else:** mixed, gut decides, labelled.
 - **Descriptive:** presence-head AUC; exact-set accuracy of the most likely set among each problem's states; SET-only and SIZE-only
   arms; tail-problem ANS; the paired bootstrap SE.
+
+## VERDICT, Amendment A (12-17): KEY READER MIXED by the rule (+0.0120 / +0.0034); the predicted key keeps a sliver of the oracle's +0.30
+| seed | arm (g_set, g_size by train OOF) | train OOF ANS (vs 0) | test ANS (vs F2X pass 1) | diff (paired SE) |
+|---|---|---|---|---|
+| 5 | BOTH (0.5, 0.5) | 0.1535 (0.1430) | 0.1556 (0.1436) | +0.0120 (0.0104) |
+| 5 | SET (0.25, 0) | 0.1465 | 0.1436 | +0.0000 (0.0064) |
+| 5 | SIZE (0, 0.5) | 0.1434 | 0.1470 | +0.0034 (0.0069) |
+| 6 | BOTH (0.25, 0.5) | 0.1601 (0.1509) | 0.1675 (0.1641) | +0.0034 (0.0081) |
+| 6 | SET (0.25, 0) | 0.1562 | 0.1624 | -0.0017 (0.0070) |
+| 6 | SIZE (0, 0.5) | 0.1540 | 0.1590 | -0.0051 (0.0061) |
+- **Heads:** presence (KEY-SET) mean AUC 0.743, C = 0.03; count (KEY-SIZE) accuracy 0.532 vs majority 0.485, C = 0.03. Both
+  chose the tightest grid point (a grid edge; flagged).
+- **By the rule: mixed** (seed 5 +0.012 is over +0.010; seed 6 +0.003). Train out-of-fold gains +0.009 to +0.011 on both seeds;
+  test keeps +0.012 / +0.003.
+- **Claude's reading (labelled):**
+  - The oracle census was partly circular: the set of parents is a large part of the answer's structure, so its +0.30 measures
+    how much of Juliet's error is structural, not how much a key reader can hear. The honest ceiling is what text can predict.
+  - Heard from the whole problem's words, the key is noisy (AUC 0.74 per parent; the count barely beats the majority). A soft
+    vote from noisy presence bits barely moves which chord wins.
+  - The key line stays open only in a form that hears the key from evidence the per-mention reader lacks (e.g. the question's
+    target and the operator phrases in sequence). Held; not fired from this read.

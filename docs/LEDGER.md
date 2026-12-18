@@ -637,3 +637,8 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 ## 2026-12-17 — Lens read (zero-GPU instrument; pinned 1da472df): NO (-0.022 vs CROSSING, SE 0.012); the rings over-fit
 - Bryce's gut "lenses, stretch not tear": side x log-distance rings over the whole sentence + the crossing on rings, no far cut-off.
 - 60,678 keys; train CV picked the loosest C (1.0); train OOF +0.006, test 0.1470 vs 0.1692. The hard window was not the limit.
+
+## 2026-12-17 — Key reader (zero-GPU; Amendment A 4223f8fd): MIXED (+0.012 / +0.003); the oracle's +0.30 is mostly unhearable
+- Whole-problem text -> p(each round-1 class sounds) (mean AUC 0.743) and p(how many) (0.532 vs majority 0.485). Juliet adds the key.
+- Test ANS 0.1556 / 0.1675 vs F2X 0.1436 / 0.1641; set-only +0.000 / -0.002; size-only +0.003 / -0.005.
+- The oracle census was partly circular (the parent set is much of the answer's structure). Key line held, not closed.
