@@ -677,3 +677,8 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Top template-telling words: each as to if than many more half twice total times; bottom: wedding albert crates orchard piano.
 - Recall@10 0.214 -> 0.267 (POP 0.345); Juliet +0.000 / -0.007. Whole-problem retrieval closed as a form (open world: 45% of
   test shapes unseen); the unit is the step. Next: step recognition at the operator moment.
+
+## 2026-12-18 — Step recognition (zero-GPU; oracle wiring): MIXED (OP +0.138, bar +0.15; chain steps +0.195, bar +0.10)
+- OP 0.498 (structure prior) -> 0.636 with window words; mixed chain 0.374 -> 0.569. The data's operator words, unedited:
+  add more/altogether/total; sub less/fewer/left/remaining/difference; mul times/each/per/dozen; div half/into/every/average.
+- Errors are DIRECTION (div->mul 124/364: "each/per"; sub->add 105/333: "more/than"): a word bound to roles, not a bag.

@@ -27,3 +27,25 @@ the text) and CHAIN steps (one or both arguments are results already in the note
   names steps; the next reads are wiring (which numbers feed which step) and the notebook (pure chain steps).
 - **NO:** under +0.05 overall. **Else:** mixed.
 - **Descriptive:** per-kind accuracies; the confusion between ops; the top-weighted words per op.
+
+## VERDICT (12-18): MIXED by the rule (OP +0.138 overall, bar +0.15; mixed chain +0.195, bar +0.10). The words name the steps
+Steps: train 8,647 / test 2,189 (leaf 856, mixed chain 974, pure chain 359).
+| target / arm | test | leaf (g,g) | mixed chain | pure chain (d,d) |
+|---|---|---|---|---|
+| OP / STRUCT (prior) | 0.498 | 0.551 | 0.374 | 0.710 |
+| OP / TEXT+STRUCT | **0.636** | 0.666 | **0.569** | 0.749 |
+| M1 (32) / STRUCT | 0.502 | 0.551 | 0.382 | 0.710 |
+| M1 (32) / TEXT+STRUCT | 0.637 | 0.685 | 0.560 | 0.735 |
+Top-weighted features per op (TEXT+STRUCT), unedited:
+- add: more, altogether, total, another, left, than, twice. - sub: less, fewer, left, remaining, difference, already, than.
+- mul: times, each, per, dozen, as, weeks, days, hours. - div: half, into, every, average, each (question), order=rev.
+Confusions (test, true -> predicted): div -> mul 124 of 364; sub -> add 105 of 333; mul -> add 115 of 781.
+- **MIXED:** +0.138 overall misses +0.15 by 0.012; the mixed-chain bar is cleared (+0.195). The chain steps (Neon's point) are
+  where the text adds most: the structure prior is weakest there (0.37) and the words lift it to 0.57.
+- **The finding (Claude, labelled): the remaining errors are DIRECTION, not vocabulary.** "each" / "per" mark both mul and div;
+  "more" / "than" mark both add and sub. The word is right; which argument plays which role around it decides the op ("4 per
+  pack, 12 bulbs" -> div; "4 per pack, 3 packs" -> mul). That is the binding theorem at the step, and Neon's direction guardrail
+  (12-17): a step is a word BOUND to roles, and a bag of window words cannot see the binding. The pure chain steps sit at 0.75
+  from structure alone, with almost no text: they need the notebook (what the earlier result IS), not more words.
+- **Next (Claude's gut, labelled):** step recognition with roles: read each step as (operator word, its role toward a0, its role
+  toward a1, the unknown's position: what the question asks for), and the wiring read (which numbers feed which step).

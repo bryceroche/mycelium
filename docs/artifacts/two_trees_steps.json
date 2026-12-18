@@ -1,0 +1,139 @@
+{
+ "n_steps": {
+  "train": 8647,
+  "test": 2189
+ },
+ "test_kinds": {
+  "leaf": 856,
+  "mixed": 974,
+  "pure": 359
+ },
+ "op/STRUCT": {
+  "C": 0.3,
+  "train_oof": 0.48953198915474544,
+  "test": 0.49840109639104613,
+  "test_leaf": 0.5514018691588785,
+  "test_mixed": 0.3737166324435318,
+  "test_pure": 0.7103064066852368
+ },
+ "op/TEXT+STRUCT": {
+  "C": 0.1,
+  "train_oof": 0.6274995403136565,
+  "test": 0.6363636363636364,
+  "test_leaf": 0.6658878504672897,
+  "test_mixed": 0.5687885010266941,
+  "test_pure": 0.7493036211699164,
+  "confusion": {
+   "add": {
+    "mul": 83,
+    "add": 544,
+    "sub": 61,
+    "div": 23
+   },
+   "div": {
+    "div": 153,
+    "mul": 124,
+    "sub": 31,
+    "add": 56
+   },
+   "mul": {
+    "mul": 536,
+    "div": 83,
+    "add": 115,
+    "sub": 47
+   },
+   "sub": {
+    "mul": 45,
+    "add": 105,
+    "div": 23,
+    "sub": 160
+   }
+  },
+  "top_words": {
+   "add": [
+    "R:more",
+    "a1R:more",
+    "q:altogether",
+    "a1R:minutes",
+    "S:k=dd",
+    "a1L:another",
+    "a1R:miles",
+    "q:total",
+    "q:do",
+    "a0R:left",
+    "a0R:than",
+    "R:twice",
+    "R:red",
+    "a0L:he",
+    "R:left"
+   ],
+   "div": [
+    "a1L:half",
+    "a1R:as",
+    "L:half",
+    "L:into",
+    "a1L:every",
+    "B:order=rev",
+    "a0R:half",
+    "q:each",
+    "a1R:of",
+    "L:every",
+    "a1L:into",
+    "a0R:miles",
+    "q:would",
+    "a1L:one",
+    "q:average"
+   ],
+   "mul": [
+    "R:as",
+    "R:times",
+    "a0R:as",
+    "R:weeks",
+    "L:each",
+    "R:days",
+    "R:per",
+    "R:dozen",
+    "R:number",
+    "R:each",
+    "a0R:times",
+    "a0R:that",
+    "a0R:dozen",
+    "R:hours",
+    "R:of"
+   ],
+   "sub": [
+    "a1R:less",
+    "a1R:fewer",
+    "R:less",
+    "R:fewer",
+    "q:more",
+    "q:left",
+    "a1R:than",
+    "a1R:years",
+    "a1L:already",
+    "L:total",
+    "q:difference",
+    "q:blue",
+    "q:remaining",
+    "B:gets",
+    "L:already"
+   ]
+  }
+ },
+ "m1/STRUCT": {
+  "C": 1,
+  "train_oof": 0.489185235208965,
+  "test": 0.5020557332115121,
+  "test_leaf": 0.5514018691588785,
+  "test_mixed": 0.38193018480492813,
+  "test_pure": 0.7103064066852368
+ },
+ "m1/TEXT+STRUCT": {
+  "C": 0.1,
+  "train_oof": 0.6251856631351612,
+  "test": 0.6372772955687529,
+  "test_leaf": 0.6845794392523364,
+  "test_mixed": 0.5595482546201233,
+  "test_pure": 0.7353760445682451
+ }
+}

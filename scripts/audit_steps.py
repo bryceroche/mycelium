@@ -14,7 +14,7 @@ norm = lambda w: "#" if isnum(w) else w
 
 
 def steps(i):
-  r = ROWS[i]; f = r["fnf"]; given = {x["var"]: k for k, x in enumerate(x2["var"] for x2 in f if x2["ftype"] == "given")}
+  r = ROWS[i]; f = r["fnf"]
   gv = [x["var"] for x in f if x["ftype"] == "given"]; gidx = {v: k for k, v in enumerate(gv)}
   rel = [x for x in f if x["ftype"] == "rel"]; prod = {x["result"]: k for k, x in enumerate(rel)}; T = r["toks"]; q = r["query"]
   depth = {}
