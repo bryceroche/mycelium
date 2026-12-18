@@ -1,0 +1,76 @@
+{
+ "TEXT+STRUCT": {
+  "C": 0.1,
+  "train_oof": 0.6274995403136565,
+  "test": 0.6363636363636364,
+  "test_leaf": 0.6658878504672897,
+  "test_mixed": 0.5687885010266941,
+  "test_pure": 0.7493036211699164,
+  "div->mul": 124,
+  "sub->add": 105,
+  "mul->div": 83,
+  "add->sub": 61
+ },
+ "ROLES": {
+  "C": 0.1,
+  "train_oof": 0.662540410608558,
+  "test": 0.6651439013248058,
+  "test_leaf": 0.6857476635514018,
+  "test_mixed": 0.6160164271047228,
+  "test_pure": 0.7493036211699164,
+  "div->mul": 125,
+  "sub->add": 109,
+  "mul->div": 79,
+  "add->sub": 66,
+  "top_role_feats": {
+   "add": [
+    "P:same_unit",
+    "R1:unit=more",
+    "R1:nb_unit=as",
+    "R1:nb_unit=times",
+    "R1:q_unit",
+    "R1:nb_unit=fewer",
+    "R0:unit=more",
+    "R1:unit=in",
+    "R1:unit=how",
+    "R0:nb_unit=times"
+   ],
+   "div": [
+    "R1:unit=the",
+    "R1:unit=of",
+    "R1:unit=as",
+    "R1:unit=that",
+    "R0:unit=to",
+    "R0:unit=worth",
+    "R0:unit=in",
+    "R0:unit=he",
+    "R1:unit=were",
+    "R0:nb_unit=to"
+   ],
+   "mul": [
+    "R1:unit=times",
+    "R0:unit=as",
+    "R1:unit=inches",
+    "R1:unit=days",
+    "R1:unit=bills",
+    "R0:nb_unit=plates",
+    "R1:nb_unit=days",
+    "R1:unit=weeks",
+    "R1:unit=cans",
+    "P:u0=den1"
+   ],
+   "sub": [
+    "R1:unit=less",
+    "R1:q_unit",
+    "R1:nb_unit=and",
+    "R1:unit=fewer",
+    "R1:unit=of",
+    "R0:unit=marbles",
+    "R1:unit=to",
+    "R1:nb_unit=of",
+    "R1:unit=discount",
+    "R0:unit=how"
+   ]
+  }
+ }
+}

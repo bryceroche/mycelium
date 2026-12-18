@@ -10,10 +10,17 @@ from audit_motifs import ROWS, tr, te
 from audit_steps import steps
 RATE = {"per", "each", "every", "a", "an"}
 alpha = lambda w: w.isalpha()
+if os.environ.get("STEP_UNITS") == "concept":
+  from audit_retrieval import docs, t_bag
+  from audit_retrieval_tp import mi_weights
+  _TB = {i: t_bag(i) for i in tr}; _TW = {i: docs(i)[0].split() for i in tr}; _S = mi_weights(tr, _TB, _TW)
+  _med = float(np.median(list(_S.values())))
+  alpha = lambda w: w.isalpha() and (w not in _S or _S[w] < _med)
+  print(f"[sr] concept-plane units: {sum(1 for v in _S.values() if v < _med)} of {len(_S)} df>=5 words below median s {_med:.5f}", flush=True)
 
 
 def mention_info(T, m):
-  unit = next((T[m + o] for o in range(1, 4) if m + o < len(T) and alpha(T[m + o]) and T[m + o] not in RATE), None)
+  unit = next((T[m + o] for o in range(1, 5) if m + o < len(T) and alpha(T[m + o]) and T[m + o] not in RATE), None)
   rate, den = False, None
   for o in range(1, 4):
     if m + o < len(T) and T[m + o] in RATE:
@@ -80,4 +87,4 @@ if __name__ == "__main__":
       rec["top_role_feats"] = {c: [names[j] for j in sorted(rf, key=lambda j: -m.coef_[k][j])[:10]] for k, c in enumerate(m.classes_)}
     out[arm] = rec; print(f"[sr] {arm} " + json.dumps({k: v for k, v in rec.items() if k != "top_role_feats"}), flush=True)
   for c, ws in out["ROLES"]["top_role_feats"].items(): print("[sr] roles", c, " ".join(ws))
-  json.dump(out, open("docs/artifacts/two_trees_steps_roles.json", "w"), indent=1)
+  json.dump(out, open("docs/artifacts/two_trees_steps_roles" + ("_concept" if os.environ.get("STEP_UNITS") == "concept" else "") + ".json", "w"), indent=1)

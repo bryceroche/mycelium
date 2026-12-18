@@ -63,3 +63,25 @@ narrows to {mul, div}; whether the other argument carries the rate's denominator
   denominator; mention order (a0 before a1).
 - **Arm ROLES** = TEXT+STRUCT + role features. **ROLES GO:** OP test >= TEXT+STRUCT (0.636) + 0.05 AND div->mul confusions cut by
   >= 1/3 (124 -> <= 83). **NO:** under +0.02. Else mixed. Reported by step kind (pure chain: does the typed tag help?).
+
+## Amendment A VERDICT (12-18): MIXED (+0.029: 0.636 -> 0.665); the direction errors did NOT move (div->mul 124 -> 125)
+| arm | test OP | leaf | mixed chain | pure chain | div->mul | sub->add | mul->div | add->sub |
+|---|---|---|---|---|---|---|---|---|
+| TEXT+STRUCT | 0.636 | 0.666 | 0.569 | 0.749 | 124 | 105 | 83 | 61 |
+| ROLES | 0.665 | 0.686 | 0.616 | 0.749 | 125 | 109 | 79 | 66 |
+- **MIXED:** +0.029 (bar +0.05; NO under +0.02); train OOF agrees (+0.035). The gain sits in the mixed chain steps (+0.047); the
+  pure chain steps did not move (the typed notebook tag added nothing as built).
+- **The dimensional-analysis test was NOT cleanly made (Claude, labelled; why the confusions stayed):** the top role features
+  show the unit extractor reading function words as units (unit=the / of / as / more / to / in): "the first word after the
+  number" is often not the noun ("5 more", "3 times", "2 of the"). Units were mostly not found, so the rate/denominator match
+  rarely fired. A noun detector without a hand list is the missing organ, and the data already offers one: the concept plane.
+- **Amendment B (next):** UNIT = the first word after the mention that lives on the CONCEPT plane (low template-information
+  s(w) from the 12-18 split, or rare), i.e. the concept tree supplies the units the transformation tree's operators need.
+
+## Amendment B (12-18, pinned before the read): units from the concept plane
+(scripts/audit_steps_roles.py with STEP_UNITS=concept; everything else as Amendment A.) s(w) = the out-of-fold-free train MI of
+the word with T-BAG (audit_retrieval_tp.mi_weights on all train problems; labels from train only). A word is CONCEPT-plane if
+alphabetic and (document frequency < 5, or s(w) below the median s of words with df >= 5). UNIT = the first concept-plane word
+within 4 tokens after the mention (skipping rate markers); RATE DENOMINATOR = the first concept-plane word within 3 tokens after
+the rate marker; QUESTION UNIT = the first concept-plane word after "many" / "much". Bar as Amendment A (vs TEXT+STRUCT 0.636:
+GO >= +0.05 and div->mul <= 83; NO under +0.02).
