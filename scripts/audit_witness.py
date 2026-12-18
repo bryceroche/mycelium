@@ -65,7 +65,7 @@ if __name__ == "__main__":
       c = colours(ROWS[i], ops); return float(sum(np.log(max(Pm[off[i] + k, c[k]], 1e-9)) for k in range(len(c))))
     J = {i: [jul(i, x[2]) for x in CAND[i]] for i in CAND}
     def acc(P, a, b, vec=False):
-      v = np.array([CAND[i][int(np.argmax([x[0] + a * x[1] + b * j for x, j in zip(CAND[i], J[i])]))][3] == gold(ROWS[i]) for i in P])
+      v = np.array([int(CAND[i][int(np.argmax([x[0] + a * x[1] + b * j for x, j in zip(CAND[i], J[i])]))][3] == gold(ROWS[i])) for i in P])
       return v if vec else float(v.mean())
     arms = {"CHORD": [(a, 0) for a in GRID[1:]], "JULIET": [(0, b) for b in GRID[1:]], "BOTH": [(a, b) for a in GRID[1:] for b in GRID[1:]]}
     trv = {g: acc(list(PO), *g) for g in set(sum(arms.values(), [])) | {(0, 0)}}

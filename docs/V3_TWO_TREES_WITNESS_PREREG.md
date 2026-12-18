@@ -20,3 +20,21 @@ JULIET only a = 0; BOTH). Test answer accuracy on all 649 test problems and on t
 - **WITNESS GO:** the train-chosen arm (over CHORD / JULIET / BOTH) beats BEAM+SOLVER (0.357) by >= +0.10 test on both seeds.
 - **NO:** under +0.03. **Else:** mixed. Descriptive: each witness alone; the fixture check (the gold assignment's colours
   reproduce the fixture's r2 for every given).
+
+## VERDICT (12-18): NO by the rule (JULIET chosen on both seeds, +0.029 test, SE 0.013; NO under +0.03): a hair under the line
+Fixture check: the candidate-colour function reproduces the fixture's labels on every problem (0 differ). All 649 test problems
+carry Prism probabilities.
+| seed | SOLVER (train / test) | CHORD a=0.25 | JULIET b=0.5 (chosen) | BOTH (train-chosen weights) |
+|---|---|---|---|---|
+| 5 | 0.332 / 0.357 | 0.330 / 0.364 | 0.365 / **0.387** | 0.357 / 0.394 (a 0.25, b 1) |
+| 6 | 0.332 / 0.357 | 0.330 / 0.364 | 0.368 / **0.387** | 0.361 / 0.384 (a 0.25, b 1) |
+- **NO by the rule:** +0.029 on both seeds (the bar for NO is under +0.03). Train OOF agrees (+0.034 / +0.036). Recorded as
+  NO; the margin is one thousandth.
+- **CHORD adds nothing (+0.006 test, -0.002 train):** chord frequency cannot tell the inverse pair apart: mul(g,g) and
+  div(g,g) are both common, so a frequent-chord prior just prefers the popular op. Counts know what is common, not what is said.
+- **JULIET adds +0.03:** the role colours carry some of the direction (div's num/den roles are part of the colour), but the
+  frozen reader's per-mention colour probabilities are themselves mostly wrong at the fine level (pass-1 fine accuracy ~0.37).
+- **Where this leaves selection (Claude, labelled):** 0.39 of a 0.64 ceiling at oracle wiring; neither cheap witness closes it.
+  The direction is decided by which quantity the text says is per which: the binding between a rate word and its two numbers,
+  read in order. That is a reader job at the step (the Pure-BT's binding), not a prior. Selection is parked here with its
+  numbers; the next read is the wiring (which numbers feed which step), the larger unknown.

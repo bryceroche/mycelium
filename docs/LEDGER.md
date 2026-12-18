@@ -691,3 +691,7 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 ## 2026-12-18 — Beam + solver census (zero-GPU; oracle wiring): MIXED (+0.062: 0.296 -> 0.357); beam ceiling 0.639
 - Top-2 op beam, exact executor (oracle ops 1.000), select the most probable non-negative integral answer. The check leaves a
   median of 4 candidate answers: the gap to the ceiling is selection. Next: a second witness (Juliet's role score) to dispose.
+
+## 2026-12-18 — Second witnesses for the solver (zero-GPU; oracle wiring): NO by the rule (JULIET +0.029, bar 0.03)
+- Chord counts +0.006 (frequency cannot split an inverse pair); frozen Juliet role colours +0.029 on both seeds: 0.357 -> 0.387
+  of a 0.639 ceiling. Selection parked with its numbers; direction is a binding read at the step. Next: the wiring read.
