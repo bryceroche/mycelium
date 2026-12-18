@@ -34,3 +34,18 @@ Rule: states whose key matches the gold key are kept; if none match, Juliet keep
   K-SET key is learnable in principle: 86% of test keys occur in train. It also factorizes: "which notes sound" is 102 presence
   bits, each readable from the whole problem's text.
 - **Next (by the rule):** a key reader: whole-problem text -> p(key), added to Juliet's state score.
+
+## Amendment A (12-17, pinned before the read): the key reader (scripts/audit_key_reader.py; CPU, sklearn as the instrument)
+- **Features (whole problem):** every word (a:), the question sentence's words (q:), the number of mentions (n:), and every
+  mention's CROSSING keys pooled (m:; the operator phrases between numbers). Train-key vocabulary only.
+- **Heads:** KEY-SET = one binary LR per round-1 class (presence among the problem's mentions; classes never present in train get
+  p = 1e-4); KEY-SIZE = a 5-class LR on the number of distinct round-1 classes. C for each head family by out-of-fold log-loss
+  over {0.03, 0.1, 0.3, 1}. Folds: the reader's own problem folds (GroupKFold(5)), so a train problem's key probabilities come
+  from heads that never saw it.
+- **Juliet:** s(state) = sum_m log p_F2X(leaf_m) + g_set * log p(SET(state)) + g_size * log p(SIZE(state)), with log p(SET) =
+  sum_c [c in set] log p_c + [c not in set] log(1 - p_c). g_set in {0, 0.25, 0.5, 1, 2}, g_size in {0, 0.5, 1, 2}, chosen by
+  train out-of-fold ANS (F2X pass-1 out-of-fold probabilities + out-of-fold key probabilities), per seed.
+- **The fire rule:** **KEY GO:** test ANS >= +0.020 over F2X pass 1 (0.1436 / 0.1641) on both seeds. **NO:** under +0.010 on both.
+  **Else:** mixed, gut decides, labelled.
+- **Descriptive:** presence-head AUC; exact-set accuracy of the most likely set among each problem's states; SET-only and SIZE-only
+  arms; tail-problem ANS; the paired bootstrap SE.
