@@ -26,7 +26,7 @@ def features(pseed, P):
   keys = sorted({k for i in tr for m in range(len(FW[i])) for k in list(FW[i][m]) + [k for k in FS[i][m] if k.startswith("s:")]})
   for k in keys: code(k)                                      # codes drawn in a FIXED order (train keys, sorted)
   KNOT = os.environ.get("P0F_KNOT", "0")                      # V3_PRISM_KNOTS: "1" = one knot lane (F2K); "2" = OVER-UNDER and
-  if KNOT in ("1", "2"):                                       # CROSSING on two lanes (F2X, Amendment B); "0" (default) = off
+  if KNOT in ("1", "2"):                                       # CROSSING on two lanes (F2X, Amendment B); "3" = F2B; "0" = off
     import prism_knots as PK
     from audit_context_headroom import rows
     KR = {i: PK.knot_feats(rows[i]) for i in tr + te}
@@ -35,6 +35,24 @@ def features(pseed, P):
                 {i: [{"c|" + k: n for k, n in c.items()} for c in KR[i][1]] for i in KR}]
     for L in KL:
       for k in sorted({k for i in tr for x in L[i] for k in x}): code(k)          # drawn AFTER the base codes: base lanes unchanged
+  elif KNOT == "3":                                            # V3_PRISM_BIND (F2B): roles on their own planes, ONE code per word
+    import prism_knots as PK                                   # (the window lane's w: code, shared by every role); no role x word key
+    from audit_context_headroom import rows
+    KR = {i: PK.knot_feats(rows[i]) for i in tr + te}; FLAGS = ("none", "far")
+    def split(a, c):
+      g = {n: {} for n in ("L", "R", "XL", "XR", "SH", "TR")}
+      def add(lane, k, n): g[lane][k] = g[lane].get(k, 0) + n
+      for k, n in a.items():
+        if k[:3] in ("wl:", "wr:"): add("L" if k[1] == "l" else "R", "w:" + k[3:], n); add("SH", "w:" + k[3:], n)
+        elif k.endswith(":#"): add("TR", "t|" + k, n)                            # number adjacency (no word in it)
+      for k, n in c.items():
+        if k[:3] in ("xl:", "xr:") and k[3:] not in FLAGS:
+          add("XL" if k[1] == "l" else "XR", "w:" + k[3:], n); add("SH", "w:" + k[3:], n)
+        else: add("TR", "t|" + k, n)                                              # bridge phrase keys, decades, unit match, flags
+      return [g[n] for n in ("L", "R", "XL", "XR", "SH", "TR")]
+    G = {i: [split(a, c) for a, c in zip(*KR[i])] for i in KR}
+    KL = [{i: [x[j] for x in G[i]] for i in G} for j in range(6)]
+    for k in sorted({k for i in tr for x in G[i] for d in x for k in d}): code(k)  # only missing words / TR keys are new
   else: KL = []
   def lane(x, pred):
     v = np.zeros(P, complex)

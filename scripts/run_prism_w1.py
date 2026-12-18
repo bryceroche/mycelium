@@ -98,7 +98,8 @@ if __name__ == "__main__":
   for a, b_ in folds: assert not set(grp[a]) & set(grp[b_])                                       # no problem straddles a fold
   Ltr = np.zeros((len(Xtr), 2 * P), np.float32); Lte = np.zeros((len(Xte), 2 * P), np.float32)
   prevW = {f: None for f in range(5)}; prevFull = None; hist = []; cv = {}; DP = {}
-  if HEAD == "fine" and FIT == "lbfgs":                     # C once, train-only CV on the pass-1 design (fine accuracy)
+  if os.environ.get("W1_C"): C_ = float(os.environ["W1_C"]); print(f"[w1] {TAG} C pinned {C_}", flush=True)   # V3_PRISM_BIND
+  elif HEAD == "fine" and FIT == "lbfgs":                   # C once, train-only CV on the pass-1 design (fine accuracy)
     from prism_lbfgs import fit_batch
     X1 = np.concatenate([Xtr, Ltr], 1)
     for Cg in GRID:
