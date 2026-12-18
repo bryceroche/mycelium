@@ -18,3 +18,14 @@ train out-of-fold ANS, GroupKFold(5) by problem, Juliet reads the probabilities)
 - **The fire rule:** **LENS GO:** LENS >= +0.020 test ANS over CROSSING. **NO:** under +0.010. **Else:** mixed; gut decides,
   labelled. **Descriptive:** paired bootstrap SE, bands, tail problems.
 - A GO earns the pure-BT form on the GPU: distance as a phase rotation of each word's frozen code (binding, not bucketing).
+
+## VERDICT (12-17): LENS NO. -0.0222 test ANS vs CROSSING (paired SE 0.0116); the rings over-fit
+| arm | features | C (train OOF) | train OOF ANS | test ANS | tail problems | fine | < 30 | 30-100 | >= 100 |
+|---|---|---|---|---|---|---|---|---|---|
+| CROSSING (re-run; banked 0.1692 reproduced) | 33,014 | 0.1 | 0.1571 | 0.1692 | 0.141 | 0.371 | 0.004 | 0.093 | 0.450 |
+| LENS | 60,678 | 1.0 | 0.1632 | 0.1470 | 0.135 | 0.365 | 0.012 | 0.093 | 0.442 |
+- **NO:** the lens is below CROSSING on test (-0.022, about 1.9 SE), though higher in train out-of-fold (+0.006).
+- **Claude's reading (labelled):** side x ring x word over the whole sentence nearly doubles the keys, and train CV went to the grid
+  edge (C = 1.0, the loosest). The out-of-fold gain did not carry to test. The stretch kept far words that the hard edge had
+  dropped, and they added keys faster than evidence. The hard +-6 window is not what limits the reader; the crossing was.
+- The pure-BT form (distance as a phase rotation) is not earned by this read.

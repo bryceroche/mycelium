@@ -633,3 +633,7 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Bryce's gut "musical notes / keys": a problem-level key (which round-1 classes sound) as an oracle filter on Juliet's states (F2X).
 - K-SIZE (5 values) +0.051 / +0.041; K-SET (512) +0.304 / +0.299; K-BAG +0.313 / +0.304; fine set (reference) +0.35.
 - Juliet's failures are mostly chords in the wrong key. 86% of test K-SET keys occur in train. Next: a key reader from whole-problem text.
+
+## 2026-12-17 — Lens read (zero-GPU instrument; pinned 1da472df): NO (-0.022 vs CROSSING, SE 0.012); the rings over-fit
+- Bryce's gut "lenses, stretch not tear": side x log-distance rings over the whole sentence + the crossing on rings, no far cut-off.
+- 60,678 keys; train CV picked the loosest C (1.0); train OOF +0.006, test 0.1470 vs 0.1692. The hard window was not the limit.
