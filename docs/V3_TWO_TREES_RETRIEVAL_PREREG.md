@@ -64,3 +64,14 @@ Juliet + retrieved prior (train-chosen): seed 5 BOW/K50/lam 0.25: 0.1590 vs 0.16
   word belongs to the transformation plane in proportion to how much its presence tells about the template (information about
   T-BAG / T-GRAPH, measured out-of-fold on train), and to the concept plane when it spreads evenly over templates. Retrieval then
   runs on the transformation plane only. Then the semantic chord vectors.
+
+## Amendment A (12-18, pinned before the read): the transformation plane, split from the concept plane by data
+(scripts/audit_retrieval_tp.py; the census's keys, folds, POP baseline, Juliet prior and fire rule unchanged.)
+- **The split, from data:** each word w (and each chord key) gets s(w) = the mutual information between its presence and the
+  problem's T-BAG, from Dirichlet-smoothed counts (alpha 0.5 per cell), document frequency >= 5, computed on training problems
+  only: per fold for train queries (from the other four folds), on all train for test queries. High s = the word tells which
+  template (transformation plane); s near 0 = it spreads evenly over templates (concept plane: topic).
+- **Arms:** TP-WORDS (binary word presence x s(w), cosine), TP-CHORD (chord keys x s), TP-BOTH (both, concatenated). Reported
+  beside the census's BOW and POP.
+- **Descriptive:** the 30 highest- and 30 lowest-s words (does the data's split look like transformation vs concept?).
+- Fire rule as pinned above (LOOKUP GO / RETRIEVABLE / NOT YET).
