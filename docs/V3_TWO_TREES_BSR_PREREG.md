@@ -1,0 +1,73 @@
+# Two trees, step 6: the BINDING STEP READER (BSR): the first two-trees GPU build, both clocks wired (pinned 12-18, before any run)
+
+**Bryce (12-18):** "word given. and dont forget to wire both clocks in." **Source of the form:** the CPU census arc of 12-18
+(retrieval, motifs, steps, roles, beam, witnesses, wiring): 32 steps compose every problem; the remaining gaps (direction 0.636
+-> top-2 0.848; wiring 0.567) are both ORDERED BINDING: which quantity attaches to which, through which word, in what order.
+Neon's three guardrails adopted: (1) the notebook is in the loop (chain steps read typed notebook slots); (2) no F2B trap: ONE
+frozen code per word shared by every role, roles enter by binding, no per-role word weights; (3) the bar is end-to-end executed
+answers against the frozen Prism (F2X, C = 0.001, pass 1: 0.1658 / 0.1641), with a 5-given column Prism cannot score.
+**Claude's gut (labelled):** the unit-match that the CPU roles read could not use (it memorised nouns) is a CONJUGATE BIND here:
+code(x) * conj(code(y)) is 1 when the words are the same and noise otherwise, whatever the word: a word-agnostic "same unit"
+that generalises to unseen nouns. Dimensional analysis as interference.
+
+## The form (scripts/run_bsr.py; pure-BT compliant: §11 checklist below)
+- **Reader side (frozen, no learned embedding):** every word owns a FROZEN unit phasor (P = 512; seeded by a hash of the word, so
+  test-only words get codes too); numbers in text are '#'.
+- **PRIME CLOCK (address / when):** frozen prime stamps (pure_bt.prime_stamp_angles, gears 3 5 7 11 13). A given's WINDOW BUS =
+  sum over offsets o in [-4, 4] \ 0 of stamp(o) * code(word at m + o), over every mention m (superposed). The BRIDGE BUS between
+  two givens = their in-between words stamped by position from the left mention (<= 8). The QUESTION BUS = question words stamped
+  by position (<= 12). Each slot carries an ADDRESS stamp (a given: its first mention's token index; a notebook slot: 200 + k);
+  a pair reads its RELATIVE address stamp(pos_a) * conj(stamp(pos_b)) (order and distance, by the clock).
+- **LOG-10 CLOCK (scale / altitude):** a given's MAGNITUDE = the 12-digit register (Amendment D of Prism Form 1: frozen digit codes
+  bound to frozen decade codes 10^-4 .. 10^7, superposed, unit-normalised). ALTITUDE = the slot's depth in the computation (given
+  0; a notebook result 1 + max of its operands), coded on a base-10 gear (plane j: angle 2 pi h_j depth / 10, h_j = 1 + j mod 9).
+- **Slot content (a wave packet: prime + log-10 + level):** given: unit(rho_W * window bus + rho_V * magnitude) * altitude(0).
+  NOTEBOOK slot (message passing, Neon's guardrail 1): unit(op_code * (rho_0 * content(arg0) + rho_1 * content(arg1))) *
+  altitude(depth): a result carries what it was made of and how. All rho and op codes FROZEN.
+- **Match terms (the conjugate bind):** for an ordered pair (a, b): mu[o, o'] = max over the words a carries at offset o and b
+  carries at offset o' (o, o' in {-2, -1, +1, +2, +3}; a notebook slot carries the union of its operands' words per offset) of
+  Re mean(code(x) * conj(code(y))); and mu_q[side, o] = the same against the question's words. 35 scalars, each riding a frozen
+  role code: sum_k mu_k * rho_k.
+- **The pair packet:** z0 = unit(phi_A * c_a + phi_B * c_b + phi_BR * bridge + phi_Q * question + phi_M * (sum_k mu_k rho_k) +
+  phi_D * relative address), phi_* LEARNED unit phasors (binding with a learned phase: elementwise, no matrix).
+- **Breaths:** 3 weight-tied breaths, state REPLACED: z <- unit(z0 * M(z)), M = 16 complex Householder reflections + a diagonal
+  phase (pure_bt._CRefl): no dense matrix, no MLP, no residual.
+- **Scores (vs FROZEN codes only):** s(pair, op) = tau * Re mean(conj(opcode_op) * M_out(z)), ops add / sub / mul / div (sub and
+  div ordered a0 = a, a1 = b). No learned content is scored against learned content.
+- **Loss (local, step-validating; no global answer loss):** teacher-forced over the gold steps: at each state (givens + the gold
+  results so far), softmax over every ordered slot pair (a = b allowed) x 4 ops; target = the marginal over the VALID set (every
+  gold step not yet done whose operands are ready; add / mul in both orders).
+- **PLACEBO BSR0:** identical, mu = 0 (no conjugate match terms).
+- **Training:** Adam lr 3e-3, batch 64 states, 6,000 steps; 10% of train problems held out as dev; the checkpoint with the best dev
+  teacher-forced loss (every 500 steps) is the one evaluated. Init seeds 1 and 2; frozen codes fixed (seed 20261218).
+- **Decode (alternation; neural proposes, symbolic disposes):** beam 8 over (pair, op) steps; each step is EXECUTED exactly
+  (Fractions; division by zero kills the branch) and written back as a notebook slot; a branch stops when every given has been
+  used and exactly one result is unconsumed (cap 10 steps); among finished branches the highest-scoring CONSISTENT one (all values
+  non-negative, integral answer) wins, else the highest-scoring.
+
+## Witnesses (must pass before the GPU run; scripts/run_bsr.py --witness)
+- W1 harness: forcing the gold steps (in gold order), the decoder's stop rule fires and the executed answer equals gold on
+  >= 0.95 of test problems (the census: 104 of 3,164 problems have more than one unconsumed result, so ~0.967 is the ceiling).
+- W2 conjugate match: same word -> mu = 1.000; different words: |mu| <= 0.25 for 99.9% of 100k random pairs (P = 512).
+- W3 unitary: the reflection map preserves the norm within 1e-4.
+- W4 forward parity: the tinygrad forward used in decode equals the training forward on 64 states (max abs diff 1e-4).
+- W5 it can learn: on 64 train problems, teacher-forced valid-step top-1 >= 0.80 after 1,500 steps.
+
+## Measured (test)
+- End-to-end answer accuracy: on Prism's 585 problems (<= 4 givens with Juliet states), paired against frozen Prism F2X (C =
+  0.001, pass 1) per seed; on all 649; on the 5-given column (64).
+- Teacher-forced: valid-step top-1 (pair x op); op accuracy at the gold pair (CPU reader 0.636); first-pair TOP-1 on >= 3 givens
+  (CPU 0.567).
+
+## The fire rule
+- **BSR GO:** end-to-end ANS >= Prism + 0.020 on the 585 set on BOTH init seeds (paired vs Prism's seeds 5 / 6 respectively),
+  AND BSR >= BSR0 + 0.020 on both seeds (the conjugate match carries the gain).
+- **NO:** BSR below Prism on both seeds. **Else:** mixed; gut decides, labelled.
+
+## §11 checklist (as built; what is NOT in this form is stated)
+- Zero dot products between learned contents (scores vs frozen op codes; matches are frozen-code vs frozen-code); zero RoPE;
+  zero residual (state replaced); zero MLP; zero dense matrices (reflections + diagonal phases + learned phasors).
+- Packets bind prime clock + log-10 clock + tree level (altitude): yes. Breaths weight-tied: yes.
+- NOT in this form (stated): the 5 R&J couples as heads, the 6 x 60 degree tier rotation (the next form, per Neon), the snap,
+  tree descent one level per breath. The concept / transformation trees enter as: slot contents (concept words, magnitudes) and
+  the frozen op codes + notebook messages (transformation leaves). The alternation enters at decode (execute + write back).
