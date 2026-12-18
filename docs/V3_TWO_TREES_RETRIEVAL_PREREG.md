@@ -41,3 +41,26 @@ per seed; base = the frozen Prism reader (F2X at C = 0.001, pass 1).
   "gave away" / "spent" / "lost" land together.
 - **Neon's horizon (recorded):** whole-problem retrieval tests the <= 4-number slice; the larger gain is 2-3-step motifs chained
   through the register, which reaches problems the Prism fixture never held.
+
+## VERDICT (12-18): NOT YET. Raw-text neighbours find templates LESS often than guessing the popular ones
+| recall over 585 test problems | T-GRAPH @1 / @10 / @50 | T-BAG @1 / @10 / @50 |
+|---|---|---|
+| BOW neighbours | 0.038 / 0.142 / 0.342 | 0.051 / 0.214 / 0.463 |
+| CHORD neighbours | 0.022 / 0.116 / 0.272 | 0.029 / 0.185 / 0.383 |
+| BOTH | 0.034 / 0.157 / 0.313 | 0.048 / 0.239 / 0.434 |
+| POP (most frequent keys, same mention count) | 0.036 / 0.241 / 0.434 | 0.080 / 0.345 / 0.552 |
+Juliet + retrieved prior (train-chosen): seed 5 BOW/K50/lam 0.25: 0.1590 vs 0.1658 (-0.0068, SE 0.0089); seed 6 BOTH/K10/lam 0.25:
+0.1658 vs 0.1641 (+0.0017, SE 0.0089). Train OOF gains ~0 on both seeds.
+- **NOT YET:** best recall@10 (T-BAG, BOTH 0.239) is BELOW POP@10 (0.345), not 0.10 above it. Per the rule (Neon's caveat), this
+  does not kill the trees; it says raw text cannot find templates.
+- **Claude's reading (labelled), the finding behind the number:** surface similarity is ANTI-informative about structure. Two
+  problems that share words share a TOPIC (apples, bulbs, wages), and the topic is independent of the math; TF-IDF weights the
+  topic words highest because they are rare. That is the binding theorem from the ledger again (concepts are bindings, not
+  classifiable from surface), and it is the two trees' disjoint planes in data: the concept plane (topic) must be projected out
+  before the transformation plane can be matched.
+- **And a second finding:** templates are concentrated. The 50 most frequent fine-leaf bags per mention count cover 55% of test
+  problems; the 10 most frequent cover 35%. A small motif library carries a large share of the fixture.
+- **Next (by the rule, in the data-driven form):** split the vocabulary between the two trees by the data, not by a word list: a
+  word belongs to the transformation plane in proportion to how much its presence tells about the template (information about
+  T-BAG / T-GRAPH, measured out-of-fold on train), and to the concept plane when it spreads evenly over templates. Retrieval then
+  runs on the transformation plane only. Then the semantic chord vectors.

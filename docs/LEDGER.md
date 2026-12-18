@@ -656,3 +656,14 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
   both over +0.020. A confirmation run, not a retroactive GO for Amendment B. F2X at C = 0.001 is the base; best pass 0.1761.
 - Changing only C moved seed 5 by 0.022: hyperparameter noise is the size of the bar.
 - Ops: the harvest read's HARVEST fit was killed by the harness under memory pressure (tree keys ~3x the features); not restarted.
+
+## 2026-12-18 — TWO TREES adopted (Bryce): Prism reader FROZEN as baseline (F2X at C = 0.001, 0.1658 / 0.1641)
+- Concept tree + transformation tree, Welford per node merged by Chan's formula (map -> shuffle -> reduce, exact in any order);
+  splits only when the data pays; motifs = upper transformation nodes with typed slots (no cross join), gated by count; problems
+  never stored; the per-problem register is volatile.
+
+## 2026-12-18 — Template retrieval census (zero-GPU; pinned 20b600ad): NOT YET; raw-text neighbours are worse than popularity
+- recall@10 of the fine-leaf bag: BOW 0.214, CHORD 0.185, BOTH 0.239 vs POP 0.345; Juliet + retrieved prior -0.007 / +0.002.
+- Surface similarity matches TOPIC, which is independent of the math: the concept plane must be projected out before the
+  transformation plane can be matched (the binding theorem, in data). The top-50 templates per mention count cover 55% of test.
+- Next: split the vocabulary between the trees by information about the template (out-of-fold), retrieve on the transformation plane.
