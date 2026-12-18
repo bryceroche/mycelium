@@ -1,0 +1,23 @@
+JOINT
+  JOINT: C 0.1 train OOF 0.1571 test 0.1709
+  JOINT-ECHO: train OOF 0.1571 test 0.1709
+BAND couples
+  map WIN: C 0.3 own OOF ANS 0.1227 test 0.1145
+  map SENT: C 1.0 own OOF ANS 0.1038 test 0.1009
+  map ORDER: C 1.0 own OOF ANS 0.1258 test 0.1111
+  map CROSS: C 1.0 own OOF ANS 0.0963 test 0.0803
+  REDUCE: train OOF 0.1293 test 0.1197
+  ECHO: train OOF 0.1509 test 0.1470
+  CROSS: train OOF 0.1452 test 0.1419
+  CROSS-3: train OOF 0.1430 test 0.1436
+  TURBO: train OOF 0.1430 test 0.1419
+LEVEL couples (U-Net)
+  map COARSE: C 0.3 own OOF ANS 0.1390 test 0.1265
+  map FINE: C 0.1 own OOF ANS 0.1571 test 0.1709
+  REDUCE: train OOF 0.1632 test 0.1812
+  ECHO: train OOF 0.1676 test 0.1795
+  CROSS: train OOF 0.1654 test 0.1846
+  CROSS-3: train OOF 0.1645 test 0.1846
+  TURBO: train OOF 0.1637 test 0.1829
+  band margin Spearman {"WIN~SENT": 0.69, "WIN~ORDER": 0.797, "WIN~CROSS": 0.641, "SENT~ORDER": 0.683, "SENT~CROSS": 0.567, "ORDER~CROSS": 0.606}
+CHOSEN level/ECHO (train OOF 0.1676): test 0.1795 vs JOINT 0.1709 -> +0.0085 (se 0.0116)

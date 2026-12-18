@@ -41,3 +41,40 @@ keys -> round-2 leaves.
 - **Descriptive (the ping-pong predictions, Claude's, labelled):** CROSS >= ECHO, and TURBO >= CROSS-3. Band couples vs level
   couples. JOINT-ECHO vs JOINT (does the current self write-back help on this instrument?). Gold-margin Spearman between the
   band couples at round 1 (do the bands make different mistakes?). Paired bootstrap SE for the chosen arm vs JOINT.
+
+## VERDICT (12-17): COUPLES NO by the rule (chosen level/ECHO +0.0085, SE 0.0116); the U-Net level couples beat JOINT on every arm
+JOINT (the reference) re-ran at 0.1709 test (banked 0.1692; within the pinned 0.002; one problem of 585). JOINT-ECHO: identical
+to JOINT on train and test (0.1571 / 0.1709).
+
+| family / arm | train OOF ANS | test ANS | vs JOINT (paired SE) |
+|---|---|---|---|
+| band REDUCE (map only) | 0.1293 | 0.1197 | -0.051 (0.013) |
+| band ECHO | 0.1509 | 0.1470 | -0.024 (0.012) |
+| band CROSS | 0.1452 | 0.1419 | -0.029 (0.013) |
+| band CROSS-3 | 0.1430 | 0.1436 | -0.027 (0.012) |
+| band TURBO | 0.1430 | 0.1419 | -0.029 (0.012) |
+| level REDUCE (coarse + fine vote, no shuffle) | 0.1632 | 0.1812 | +0.010 (0.012) |
+| **level ECHO (train-chosen)** | **0.1676** | **0.1795** | **+0.0085 (0.0116)** |
+| level CROSS | 0.1654 | 0.1846 | +0.014 (0.012) |
+| level CROSS-3 | 0.1645 | 0.1846 | +0.014 (0.012) |
+| level TURBO | 0.1637 | 0.1829 | +0.012 (0.013) |
+Band couples' solo maps (test): WIN 0.115, SENT 0.101, ORDER 0.111, CROSS 0.080. Level maps: COARSE 0.127 (Juliet over parents
+only), FINE 0.171 (= JOINT). Band gold-margin Spearman: 0.57-0.80 (WIN~ORDER 0.80 highest, SENT~CROSS 0.57 lowest).
+- **NO by the rule:** the train-chosen arm (level ECHO) is +0.0085 over JOINT, under +0.010. Test values of other arms were
+  printed and are not chosen from.
+- **Band couples lose to one joint reader on every arm (-0.024 to -0.051).** Splitting the evidence costs more than the shuffle
+  recovers. The bands do make partly different mistakes (margin correlations 0.57-0.80, vs 0.84 for READER~PARTS), and every
+  shuffle lifts the vote over map-only (+0.02 to +0.03), but a linear reader that sees all bands at once already combines them.
+- **The U-Net level couples beat JOINT on all five arms (+0.009 to +0.014).** Most of it needs no shuffle: adding the coarse
+  couple's vote (Juliet scoring states by their parents) to the fine reader gives +0.010 alone. The coarse level is a second
+  opinion the fine head does not give itself: same text, a coarser question.
+- **The ping-pong predictions (Claude's, labelled), scored:** CROSS >= ECHO holds for level couples on test (0.1846 vs 0.1795)
+  and fails for band couples (0.1419 vs 0.1470); train OOF prefers ECHO in both families. TURBO >= CROSS-3 fails in both
+  (equal or lower).
+- **JOINT-ECHO = JOINT exactly is mechanism, not a bug (Claude, labelled):** a reader reading back only its own Juliet's marginal
+  raises the leaves of the state Juliet already chose, so the chosen state stays chosen: self-echo sharpens, it cannot change a
+  decision. The no-double-hit rule, literally. The weave's write-back gains (F2 passes 2-3) need something new in the message
+  (cross-fit out-of-fold differences, other passes), not echo alone.
+- **Claude's gut (labelled):** the level couple is the live thread: a coarse Juliet vote added to the fine reader (+0.010 on the
+  instrument, consistent across all five level arms) costs one more head on the GPU reader. It is pinned with the reader's next
+  form rather than fired alone, since one arm under the bar does not earn a GPU pair by itself.

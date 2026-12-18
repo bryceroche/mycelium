@@ -642,3 +642,9 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Whole-problem text -> p(each round-1 class sounds) (mean AUC 0.743) and p(how many) (0.532 vs majority 0.485). Juliet adds the key.
 - Test ANS 0.1556 / 0.1675 vs F2X 0.1436 / 0.1641; set-only +0.000 / -0.002; size-only +0.003 / -0.005.
 - The oracle census was partly circular (the parent set is much of the answer's structure). Key line held, not closed.
+
+## 2026-12-17 — Couples read (zero-GPU instrument; pinned 40eead56): NO by the rule; the U-Net level couples beat JOINT on all arms
+- Bryce's "Romeo and Juliet couples, map shuffle reduce", "mixed doubles", "the unet". Chosen level/ECHO +0.0085 (SE 0.012).
+- Band couples (WIN/SENT/ORDER/CROSS) lose to one joint reader on every arm (-0.024 to -0.051); shuffles lift map-only +0.02-0.03.
+- Level couples (COARSE + FINE) +0.009 to +0.014 on all five arms; adding the coarse vote alone gives +0.010.
+- Self-echo = JOINT exactly: reading back only your own decode cannot change the decision (the no-double-hit rule, literally).
