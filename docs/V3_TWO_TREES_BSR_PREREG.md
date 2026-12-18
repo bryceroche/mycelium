@@ -71,3 +71,21 @@ that generalises to unseen nouns. Dimensional analysis as interference.
 - NOT in this form (stated): the 5 R&J couples as heads, the 6 x 60 degree tier rotation (the next form, per Neon), the snap,
   tree descent one level per breath. The concept / transformation trees enter as: slot contents (concept words, magnitudes) and
   the frozen op codes + notebook messages (transformation leaves). The alternation enters at decode (execute + write back).
+
+## Amendment A (12-18, before any code ran): the transformation tree as a lookup table (where the vocabulary lives)
+**Why (Claude, labelled, from a capacity count while writing the code):** the form above learns ~40k numbers (16-reflection maps,
+a diagonal phase, six phasors). Reflections cannot hold a vocabulary: which words mean which op (each/per/half/more/left ...) is
+FACT, and the constitution says where facts go: "overfit the Tree, regularise the reader". So the vocabulary moves into the
+TRANSFORMATION TREE as a literal lookup table, built by MAP (each teacher-forced state's candidate pairs emit their role keys with
+the pair's label) -> SHUFFLE (group by key) -> REDUCE (counts per label): Welford counts, exact in any order.
+- **Keys (roles x words, never role x word x word: no cross join):** ("A", o, w) / ("B", o, w) for the words slot a / b carries at
+  offset o (o in -2, -1, +1, +2, +3; a notebook slot carries its operands' union); ("BR", w) bridge words; ("Q", w) question words.
+  Labels: none / add / sub / mul / div (the ordered gold pair's op; add and mul in both orders; every other available pair none).
+- **Evidence:** E(pair, op) = mean over the pair's keys of log p(op | key), p smoothed toward the label prior (alpha = 2); keys
+  unseen in the table are skipped.
+- **Cross-fit:** train and dev states read tables built on the OTHER four folds (GroupKFold(5) by problem); test reads the table
+  built on all train problems. (The Form 0e lesson: a table that saw the label trains the reader to trust it.)
+- **Score:** s(pair, op) = tau_T * E(pair, op) + the BT score as pinned (tau_T learned). The BT carries the binding (clocks, the
+  conjugate match, the notebook, the relative address); the tree carries the vocabulary.
+- **Added descriptive arm TREE:** decode with the tree evidence alone (tau_T = 1, BT score 0): what the lookup table does by
+  itself end-to-end. BSR0 (mu = 0) keeps the tree. Bars unchanged.
