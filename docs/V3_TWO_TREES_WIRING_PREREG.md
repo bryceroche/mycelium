@@ -27,3 +27,22 @@ wiring). Chain wiring (which result joins which given next) is the following rea
 - **WIRING GO:** TEXT TOP-1 >= 0.80 and LEAF-SET >= 0.60: the first step's wiring is readable from text; the chain read follows.
 - **WALL:** TEXT TOP-1 < 0.50 or LEAF-SET < 0.30: wiring, not direction, is the first job of the trees + notebook.
 - **Else:** mixed. Descriptive: TEXT vs ADJACENT (is wiring more than proximity?).
+
+## VERDICT (12-18): MIXED (TOP-1 0.567, LEAF-SET 0.483 on >= 3 givens). Not a wall, not a road: proximity does most of it
+| test, problems with >= 3 givens (543) | TOP-1 leaf pair | LEAF-SET (oracle count) |
+|---|---|---|
+| ADJACENT (closest mentions) | 0.525 | 0.425 |
+| TEXT (C 0.1; train OOF TOP-1 0.593) | **0.567** | **0.483** |
+| TEXT by givens: 3 (314) / 4 (166) / 5 (63) | 0.596 / 0.548 / 0.476 | 0.551 / 0.416 / 0.317 |
+Pair AUC: TEXT 0.758, ADJACENT 0.622. 2-given problems: 1.000 (trivial). Use count per given: TEXT 0.822 vs majority 0.799.
+- **MIXED:** above the wall lines (0.50 / 0.30), below GO (0.80 / 0.60). Text adds +0.04 / +0.06 over pure proximity; the top
+  pair features are proximity (rank=0, dist=1) plus scattered words; reuse (a number used twice) is barely readable (+0.02).
+- **A measurement caveat, counted after the verdict (labelled):** 95 of the 543 problems (17.5%) have their leaf step feeding
+  the same associative op with another given ((a+b)+c vs a+(b+c)): there the "gold leaf pair" is one of several equivalent
+  wirings, so TOP-1 under-counts. The verdict stands as pinned; an equivalence-aware score (execute, compare answers) is the
+  fair form for the next read.
+- **What it says (Claude, labelled):** wiring degrades with every given added (0.60 -> 0.55 -> 0.48) and is mostly carried by
+  "which numbers sit near each other". With the direction result (a binding read at the step) this points one way: wiring and
+  direction are both ORDERED BINDING problems: which quantity attaches to which, through which word. Neither yields to bags of
+  window words. That is the job the Pure-BT's binding (phase-bound roles, the notebook carrying typed results) was built for,
+  and it is now measured as the bottleneck from two sides.

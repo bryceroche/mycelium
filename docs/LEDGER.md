@@ -695,3 +695,7 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 ## 2026-12-18 — Second witnesses for the solver (zero-GPU; oracle wiring): NO by the rule (JULIET +0.029, bar 0.03)
 - Chord counts +0.006 (frequency cannot split an inverse pair); frozen Juliet role colours +0.029 on both seeds: 0.357 -> 0.387
   of a 0.639 ceiling. Selection parked with its numbers; direction is a binding read at the step. Next: the wiring read.
+
+## 2026-12-18 — Wiring read (zero-GPU): MIXED (leaf pair TOP-1 0.567, LEAF-SET 0.483 on >= 3 givens); proximity 0.525 / 0.425
+- Text adds +0.04 over nearest-mentions; degrades with givens (0.60 / 0.55 / 0.48 at 3 / 4 / 5); reuse barely readable.
+  17.5% of leaf pairs are associativity-ambiguous (TOP-1 under-counts). Wiring + direction = ordered binding: the bottleneck.
