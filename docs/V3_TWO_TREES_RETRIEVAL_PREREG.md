@@ -75,3 +75,16 @@ Juliet + retrieved prior (train-chosen): seed 5 BOW/K50/lam 0.25: 0.1590 vs 0.16
   beside the census's BOW and POP.
 - **Descriptive:** the 30 highest- and 30 lowest-s words (does the data's split look like transformation vs concept?).
 - Fire rule as pinned above (LOOKUP GO / RETRIEVABLE / NOT YET).
+
+## Amendment A VERDICT (12-18): NOT YET (TP-WORDS recall@10 0.267 vs POP 0.345); the data split the trees on its own
+- **The split, unlabelled by us:** highest-s words: each as to and if in than many a for of more is has half he twice the much
+  have she on did total does are his that times will. Lowest-s: wedding transport albert george crates hill julia orchard
+  doughnuts piano bears trays ... alice. Function and quantity words (each, than, more, half, twice, total, times) carry the
+  template; nouns and names are scenery. The concept / transformation planes are in the data.
+- **Recall moved the right way, not far enough:** T-BAG@10: BOW 0.214 -> TP-WORDS 0.267 (+0.053); @1 0.051 -> 0.092; T-GRAPH@1
+  0.038 -> 0.062. Still below POP@10 0.345. TP-CHORD fell (0.185 -> 0.162). Juliet + prior: +0.000 / -0.007 (train OOF +0.004).
+- **Why it stops there (Claude, labelled), joined with the motif census (V3_TWO_TREES_MOTIFS_PREREG.md):** whole-problem
+  retrieval cannot win in an open world: 45% of test shapes never occur in train, so no neighbour holds them. The unit is the
+  STEP (32 motifs, closed). The transformation-plane words found here are the step-level evidence ("each" -> mul, "than"/"more"
+  -> add/sub, "half"/"twice" -> div/mul): they belong next to the operator moment, not pooled over the problem.
+- Whole-problem retrieval is closed as a form. Next: step recognition (motif census, next read).

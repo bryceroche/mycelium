@@ -672,3 +672,8 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - 32 one-step motifs (op + argument kinds + result kind) compose 100% of test problems (25 cover 96%); 98.9% of test two-step
   chords occur in train; only 54.7% of test whole shapes do. Top-50 M2 covers 0.296 (bar 0.80 was mis-set: 422 chords).
 - Problems are ~3.4 steps; the combinations are mostly unique (764 of 1,026 once): store the steps, compose the problem.
+
+## 2026-12-18 — Retrieval Amendment A (transformation plane by out-of-fold MI): NOT YET; the data split the trees itself
+- Top template-telling words: each as to if than many more half twice total times; bottom: wedding albert crates orchard piano.
+- Recall@10 0.214 -> 0.267 (POP 0.345); Juliet +0.000 / -0.007. Whole-problem retrieval closed as a form (open world: 45% of
+  test shapes unseen); the unit is the step. Next: step recognition at the operator moment.
