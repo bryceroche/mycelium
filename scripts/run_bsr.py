@@ -14,7 +14,7 @@ from tinygrad.nn.optim import Adam
 from mycelium.wave_v3.pure_bt import _CRefl, _cmul, _unit
 
 ARM = os.environ.get("BSR_ARM", "bsr"); SEED = int(os.environ.get("BSR_SEED", "1")); B = 32; STEPS = int(os.environ.get("BSR_STEPS", "3000"))
-PREP = f".cache/bsr_prep_sk_P{P}.pkl"; TAG = f"bsr_{ARM}_s{SEED}"
+PREP = f".cache/bsr_prep_skd_P{P}.pkl"; TAG = f"bsr_{ARM}_s{SEED}"
 
 
 # ------------------------------------------------------------------ prep (CPU): problems, gold trajectories, trees, arrays
@@ -52,13 +52,14 @@ for _p, (_a, _b) in enumerate(PAIRS):
 class BSR:
   def __init__(self, seed):
     Tensor.manual_seed(seed)
-    self.th = Tensor.uniform(6, P, low=-math.pi, high=math.pi, dtype=dtypes.float32)
+    self.th = Tensor.uniform(7, P, low=-math.pi, high=math.pi, dtype=dtypes.float32)
     self.m, self.mo = _CRefl(P, 16), _CRefl(P, 16)
     self.log_tau = Tensor([math.log(10.0), 0.0], dtype=dtypes.float32)
     self.SA, self.SB, self.SBR = _const(SA), _const(SB), _const(SBR)
     self.RMr, self.RMi = _const(BD.RHO_M.real), _const(BD.RHO_M.imag); self.OPr, self.OPi = _const(BD.OPC.real), _const(BD.OPC.imag)
+    self.OM = _const(BD.OMEGA); self.ORr, self.ORi = _const(BD.ORDER.real), _const(BD.ORDER.imag)
   def params(self): return [self.th, self.m.vr, self.m.vi, self.m.alpha, self.mo.vr, self.mo.vi, self.mo.alpha, self.log_tau]
-  def scores(self, Cr, Ci, Ar, Ai, BRr, BRi, Qr, Qi, MU, ET):
+  def scores(self, Cr, Ci, Ar, Ai, BRr, BRi, Qr, Qi, MU, ET, TP):
     n = Cr.shape[0]
     sel = lambda S, X: S.unsqueeze(0).expand(n, *S.shape) @ X
     car, cai, cbr, cbi = sel(self.SA, Cr), sel(self.SA, Ci), sel(self.SB, Cr), sel(self.SB, Ci)
@@ -67,8 +68,13 @@ class BSR:
     mtr, mti = MU @ self.RMr, MU @ self.RMi                                    # match scalars riding frozen role codes
     dar, dai, dbr, dbi = sel(self.SA, Ar), sel(self.SA, Ai), sel(self.SB, Ar), sel(self.SB, Ai)
     adr, adi = dar * dbr + dai * dbi, dai * dbr - dar * dbi                     # relative prime address: a * conj(b)
+    d = (self.SA.unsqueeze(0).expand(n, *self.SA.shape) @ TP.unsqueeze(-1) - self.SB.unsqueeze(0).expand(n, *self.SB.shape) @ TP.unsqueeze(-1))
+    ang = (1 + d.abs()).log2() * (1 / math.log2(10)) * self.OM                  # Amendment D: log-10 distance clock
+    fw = (d > 0).cast(dtypes.float32)
+    orr_, ori_ = fw * self.ORr[1] + (1 - fw) * self.ORr[0], fw * self.ORi[1] + (1 - fw) * self.ORi[0]
+    ldr, ldi = _cmul(orr_, ori_, ang.cos(), ang.sin())
     c, s = self.th.cos(), self.th.sin(); zr, zi = 0, 0
-    for t, (xr, xi) in enumerate(((car, cai), (cbr, cbi), (brr, bri), (qr, qi), (mtr, mti), (adr, adi))):
+    for t, (xr, xi) in enumerate(((car, cai), (cbr, cbi), (brr, bri), (qr, qi), (mtr, mti), (adr, adi), (ldr, ldi))):
       br_, bi_ = _cmul(c[t], s[t], xr, xi); zr, zi = zr + br_, zi + bi_
     z0r, z0i = _unit(zr, zi); zr, zi = _unit(*self.m(z0r, z0i))
     for _ in range(2): zr, zi = _unit(*_cmul(z0r, z0i, *self.m(zr, zi)))       # breaths: state REPLACED, weight-tied
@@ -87,7 +93,7 @@ def batch_arrays(arrs, zero_mu):
   st = lambda k: np.stack([a[k] for a in arrs])
   C, A, BR, Q = st("C"), st("A"), st("BR"), st("Q")
   MU = st("MU") * (0.0 if zero_mu else 1.0)
-  return [C.real, C.imag, A.real, A.imag, BR.real, BR.imag, Q.real, Q.imag, MU, st("ET")]
+  return [C.real, C.imag, A.real, A.imag, BR.real, BR.imag, Q.real, Q.imag, MU, st("ET"), st("TP")]
 
 
 def to_t(xs): return [Tensor(np.ascontiguousarray(x, dtype=np.float32)).realize() for x in xs]
@@ -202,6 +208,8 @@ def witness():
   rng = np.random.default_rng(1); same = max(abs(float((BD.code(w) * BD.code(w).conj()).real.mean()) - 1) for w in ("per", "each", "apples"))
   diff = np.array([float((BD.code(str(a)) * BD.code(str(b)).conj()).real.mean()) for a, b in rng.integers(0, 10 ** 9, (100000, 2))])
   out["W2"] = dict(same_dev=same, diff_frac_le_025=float((np.abs(diff) <= 0.25).mean())); print(f"[bsr] W2 conjugate match: same-word |mu-1| {same:.2e}; |mu| <= 0.25 for {out['W2']['diff_frac_le_025']:.5f} of 100k (bar 0.999)", flush=True)
+  near = abs(float((BD.logd_code(1) * BD.logd_code(2).conj()).real.mean())); far = abs(float((BD.logd_code(1) * BD.logd_code(40).conj()).real.mean()))
+  out["W6_logd"] = dict(near_1_2=near, far_1_40=far); print(f"[bsr] W6 log-10 distance: cos(1,2) {near:.3f} > cos(1,40) {far:.3f}; order flips sign code", flush=True)
   m = BSR(1); zr, zi = Tensor.randn(4, P), Tensor.randn(4, P); orr, ori = m.m(zr, zi)
   dn = float(((orr * orr + ori * ori).sum(-1).sqrt() - (zr * zr + zi * zi).sum(-1).sqrt()).abs().max().numpy())
   out["W3_unitary"] = dn; print(f"[bsr] W3 unitary: max norm change {dn:.2e} (bar 1e-4 relative to ~32)", flush=True)

@@ -44,8 +44,10 @@ def magnitude(v):
 
 
 class Slot:
-  __slots__ = ("val", "c", "sets", "pos", "depth", "given")
-  def __init__(self, val, c, sets, pos, depth, given): self.val, self.c, self.sets, self.pos, self.depth, self.given = val, c, sets, pos, depth, given
+  __slots__ = ("val", "c", "sets", "pos", "depth", "given", "tpos")
+  def __init__(self, val, c, sets, pos, depth, given, tpos=0):
+    self.val, self.c, self.sets, self.pos, self.depth, self.given = val, c, sets, pos, depth, given
+    self.tpos = tpos                                           # Amendment D: text frontier (a result: the later operand's)
 
 
 def topo(rel):
@@ -72,7 +74,7 @@ class Problem:
             W += STAMP[o + WIN] * code(norm(T[m + o]))
             if o in sets and not isnum(T[m + o]): sets[o].add(T[m + o])
       c = unit(RHO_W * rmsn(W) + RHO_V * magnitude(gval[v])) * ALT[0]
-      self.givens.append(Slot(gval[v], c, sets, M[k][0] if M[k] else 0, 0, True))
+      self.givens.append(Slot(gval[v], c, sets, M[k][0] if M[k] else 0, 0, True, M[k][0] if M[k] else 0))
     self.bridge = np.zeros((len(GPAIRS), P), np.complex64); self.bwords = {}
     for (a, b), k in GPI.items():
       if b >= self.ng: continue
@@ -92,7 +94,7 @@ def result_slot(a, b, op, k):
   sets = {o: a.sets[o] | b.sets[o] for o in OFFS}
   x, y = a.val, b.val
   val = x + y if op == "add" else x - y if op == "sub" else x * y if op == "mul" else (x / y if y != 0 else None)
-  return Slot(val, c, sets, 200 + k, depth, False)
+  return Slot(val, c, sets, 200 + k, depth, False, max(a.tpos, b.tpos))
 
 
 def slot_index(prob, k): return k if k < prob.ng else None
@@ -206,13 +208,21 @@ def tree_minus(full, part):
 def problem_arrays(prob, L, tree):
   """Per-problem inputs for the GPU forward: contents C, address stamps A (SMAX, P), bridge (10, P), question (P), MU (NP_, NMU),
   tree evidence ET (NP_, 4)."""
-  C = np.zeros((SMAX, P), np.complex64); A = np.zeros((SMAX, P), np.complex64)
+  C = np.zeros((SMAX, P), np.complex64); A = np.zeros((SMAX, P), np.complex64); TP = np.zeros(SMAX, np.float32)
   for s, sl in enumerate(L):
-    if sl is not None: C[s] = sl.c; A[s] = STAMP[sl.pos]
+    if sl is not None: C[s] = sl.c; A[s] = STAMP[sl.pos]; TP[s] = sl.tpos
   ET = np.zeros((NP_, 4), np.float32)
   for p, (a, b) in enumerate(PAIRS):
     if L[a] is not None and L[b] is not None: ET[p] = tree.evidence(keys(prob, L, a, b))
-  return dict(C=C, A=A, BR=prob.bridge, Q=prob.q, MU=mu_table(prob, L), ET=ET)
+  return dict(C=C, A=A, BR=prob.bridge, Q=prob.q, MU=mu_table(prob, L), ET=ET, TP=TP)
+
+
+# Amendment D: DISTANCE ON THE LOG-10 CLOCK (scale), not the prime clock (identity). angle_j = OMEGA_j * log10(1 + |d|): smooth in
+# log-distance (near distances are neighbours), periods 0.5..8 decades; the ORDER (a before / after b) binds a frozen sign code.
+OMEGA = (2 * np.pi / (0.5 * 2.0 ** ((np.arange(P) % 5)))).astype(np.float32) * (1 + (np.arange(P) // 5) % 3).astype(np.float32) / 3.0
+_ro = np.random.default_rng(SEED + 13); ORDER = np.exp(1j * _ro.uniform(-np.pi, np.pi, (2, P))).astype(np.complex64)
+def logd_code(d):
+  return (ORDER[int(d > 0)] * np.exp(1j * OMEGA * np.log10(1 + abs(d)))).astype(np.complex64)
 
 
 def stop_ok(prob, L, used, nres):

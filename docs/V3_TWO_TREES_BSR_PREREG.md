@@ -115,3 +115,18 @@ number was read.
 - **Schedule:** Adam lr 1e-3 (was 3e-3), 3,000 steps (was 6,000), dev checkpoint every 250 (was 500). Everything else, the bars
   and the arms, unchanged. Witnesses re-run before the chain.
 Witnesses after Amendment C (12-18): W1 0.975, W2 1.00000, W3 7.6e-6, W4 0.0, W5 0.996: all pass; the chain fires.
+
+## Amendment D (12-18; chain 2 killed by Bryce after seed 1's teacher-forced test read, before its end-to-end decode): distance on the log-10 clock
+**Recorded from the killed chain (seed 1, Amendment C form, dev-best checkpoint):** teacher-forced TEST: valid-step top-1 0.144,
+op at the gold pair 0.531 (CPU reader 0.636), first pair on >= 3 givens **0.322** (CPU text reader 0.567; nearest mentions alone
+0.525). No end-to-end number was read. Dev loss best near step 1,000 (3.60), then rose (3.81 at 3,000).
+**Diagnosis (Claude, labelled):** the pair is chosen worse than "pair the closest numbers", the strongest cue the wiring read
+found. The relative address rides the PRIME clock, which is built for identity: coprime gears make every distance distinct, but
+distance 1 and distance 40 are not near or far to it, just different phase patterns. That is the two-clocks division of labour:
+prime = WHICH (address), log-10 = HOW FAR (scale).
+**The change (one term added; nothing else):** a seventh pair term, bound by its own learned phasor: ORDER(a before / after b) *
+exp(i * OMEGA * log10(1 + |d|)), d = the slots' text positions (a given: its first mention; a notebook result: the later of its
+operands' positions: the text frontier it has reached). OMEGA: per-plane frequencies with periods 0.5 to 8 decades (frozen).
+Measured on the frozen code before any run: cos(d=1, d=2) 0.737, cos(1, 5) 0.398, cos(1, 40) 0.055; reversed order ~0.
+New witness W6 (smoothness, as above). Bars, arms, schedule unchanged. Prep cache: .cache/bsr_prep_skd_P512.pkl.
+**Held, per Bryce: prepared, not started.**
