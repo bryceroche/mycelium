@@ -114,3 +114,4 @@ number was read.
   0.479 (roles matter, and binding them on the fly keeps them).
 - **Schedule:** Adam lr 1e-3 (was 3e-3), 3,000 steps (was 6,000), dev checkpoint every 250 (was 500). Everything else, the bars
   and the arms, unchanged. Witnesses re-run before the chain.
+Witnesses after Amendment C (12-18): W1 0.975, W2 1.00000, W3 7.6e-6, W4 0.0, W5 0.996: all pass; the chain fires.
