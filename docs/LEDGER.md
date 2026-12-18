@@ -648,3 +648,11 @@ below 10^4. So 12 / 60 / 24 / 7 (role cues) were indistinguishable.
 - Band couples (WIN/SENT/ORDER/CROSS) lose to one joint reader on every arm (-0.024 to -0.051); shuffles lift map-only +0.02-0.03.
 - Level couples (COARSE + FINE) +0.009 to +0.014 on all five arms; adding the coarse vote alone gives +0.010.
 - Self-echo = JOINT exactly; likely because reading back only your own decode cannot change the decision (unverified; check queued).
+
+## 2026-12-17 — Bind (GPU; pinned cfceb4f9): BIND NO (-0.039 / -0.024 vs control); the control confirms the crossing lane
+- F2B (roles on planes, one code per word, sharing left to the L2 penalty) over-fits: train objective 1.68, test below control.
+  The no-cross-join principle is not refuted by this form; the next form ties the readout's word weights across roles.
+- Control F2X at C = 0.001 (pre-committed): pass-1 ANS 0.1658 / 0.1641 vs F2 0.1316 / 0.1385 = +0.034 / +0.026 (SE ~0.012),
+  both over +0.020. A confirmation run, not a retroactive GO for Amendment B. F2X at C = 0.001 is the base; best pass 0.1761.
+- Changing only C moved seed 5 by 0.022: hyperparameter noise is the size of the bar.
+- Ops: the harvest read's HARVEST fit was killed by the harness under memory pressure (tree keys ~3x the features); not restarted.
